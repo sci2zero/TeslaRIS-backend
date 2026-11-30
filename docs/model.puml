@@ -675,14 +675,46 @@ package institution {
   }
   OrganisationUnitTrustConfiguration "0..1" --> "1" OrganisationUnit
 
-  class OrganisationUnitOutputConfiguration {
+  /' Shared institutional association rules for publications, projects and research infrastructure.
+     Renames OrganisationUnitOutputConfiguration; visibility remains independently configurable
+     for each domain. These settings define association and display, not editing permissions.
+
+     Enabled association criteria are combined with OR:
+     - includeBySpecifiedAffiliation: the institution is explicitly linked through
+       PersonContribution.institutions; do not infer links from free-text affiliationStatement.
+     - includeByEmploymentDuringContribution: employment at the institution overlaps
+       the relevant contribution period, including qualifying former employees (alumni).
+     - includeByCurrentEmployment: the contributor is currently employed at the institution,
+       regardless of whether the contribution predates that employment.
+     Apply the existing institutional subunit hierarchy scope to these criteria.
+
+     Relevant period for includeByEmploymentDuringContribution:
+     - Publications: use the publication year to preserve existing behaviour.
+     - Projects: use the person's contribution period; if absent, use the project period.
+     - Research infrastructure: use the person's contribution period. Do not substitute
+       the infrastructure's entire operational lifetime when contribution dates are missing.
+     If dates are insufficient to establish overlap, this criterion does not establish
+     association; specified affiliation or current employment may still do so.
+
+     Direct organisation contributions to projects or infrastructure establish association
+     independently of these person-based criteria. On the institutional infrastructure tab,
+     show direct associations by default; an optional checkbox adds indirect associations
+     through persons using these shared rules. Deduplicate resources across all matching paths.
+
+     Migration: preserve existing publication visibility and criterion values, mapping
+     showByPublicationYearEmployments to includeByEmploymentDuringContribution.
+     Default all visibility flags and association criteria to true when unconfigured.
+  '/
+  class OrganisationUnitAssociationConfiguration {
     Boolean showOutputs
-    Boolean showBySpecifiedAffiliation
-    Boolean showByPublicationYearEmployments
-    Boolean showByCurrentEmployments
+    Boolean showProjects
+    Boolean showResearchInfrastructure
+    Boolean includeBySpecifiedAffiliation
+    Boolean includeByEmploymentDuringContribution
+    Boolean includeByCurrentEmployment
   }
 
-  OrganizationUnitOutputConfiguration "0..1" --> "1" OrganisationUnit : organisationUnit
+  OrganisationUnitAssociationConfiguration "0..1" --> "1" OrganisationUnit : organisationUnit
 
   OrganisationUnitsRelation "*" --> "0..1" OrganisationUnit : sourceOrganisationUnit
   OrganisationUnitsRelation "*" --> "0..1" OrganisationUnit : targetOrganisationUnit
