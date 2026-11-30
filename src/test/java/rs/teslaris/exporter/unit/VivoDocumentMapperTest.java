@@ -58,7 +58,7 @@ public class VivoDocumentMapperTest {
     private static PushTarget target() {
         return new PushTarget("vivo-local", "vivo", true, "http://vivo.example/api/sparqlUpdate",
             "http://graph.example", NS, new Auth(AuthType.NONE, null, null), 100, null,
-            List.of("EN", "SR"), List.of("documents"), null);
+            List.of("EN", "SR"), List.of("documents"), null, null, null);
     }
 
     private static List<ExportMultilingualContent> english(String content) {

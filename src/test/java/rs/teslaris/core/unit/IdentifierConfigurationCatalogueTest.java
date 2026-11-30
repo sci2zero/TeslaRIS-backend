@@ -20,10 +20,11 @@ public class IdentifierConfigurationCatalogueTest {
     void shouldCoverEveryEntityTypeWithConfigurableIdentifiers() {
         var catalogue = IdentifierConfigurationCatalogue.configurableIdentifiers();
 
-        assertEquals(4, catalogue.size());
+        assertEquals(5, catalogue.size());
         assertEquals(8, catalogue.get(ApplicableEntityType.PERSON).size());
         assertEquals(11, catalogue.get(ApplicableEntityType.ORGANISATION_UNIT).size());
         assertEquals(3, catalogue.get(ApplicableEntityType.PROJECT).size());
+        assertEquals(2, catalogue.get(ApplicableEntityType.FUNDING).size());
         assertEquals(9, catalogue.get(ApplicableEntityType.DOCUMENT).size());
     }
 
@@ -33,6 +34,8 @@ public class IdentifierConfigurationCatalogueTest {
             "orcid"));
         assertTrue(IdentifierConfigurationCatalogue.isConfigurable(ApplicableEntityType.DOCUMENT,
             "doi"));
+        assertTrue(IdentifierConfigurationCatalogue.isConfigurable(ApplicableEntityType.FUNDING,
+            "grantAgreementId"));
 
         assertFalse(IdentifierConfigurationCatalogue.isConfigurable(ApplicableEntityType.DOCUMENT,
             "orcid"));
@@ -40,6 +43,8 @@ public class IdentifierConfigurationCatalogueTest {
             "doi"));
         assertFalse(IdentifierConfigurationCatalogue.isConfigurable(ApplicableEntityType.PERSON,
             "madeUpIdentifier"));
+        assertFalse(IdentifierConfigurationCatalogue.isConfigurable(ApplicableEntityType.PROJECT,
+            "grantAgreementId"));
 
         // a national identifier of each entity type that has one
         assertTrue(IdentifierConfigurationCatalogue.isConfigurable(ApplicableEntityType.PROJECT,
@@ -84,6 +89,9 @@ public class IdentifierConfigurationCatalogueTest {
                 identifier));
         assertTrue(defaults.get(ApplicableEntityType.DOCUMENT).get("doi").getFeatured());
         assertTrue(defaults.get(ApplicableEntityType.PROJECT).get("raid").getFeatured());
+        assertTrue(defaults.get(ApplicableEntityType.FUNDING).get("doi").getFeatured());
+        assertTrue(
+            defaults.get(ApplicableEntityType.FUNDING).get("grantAgreementId").getFeatured());
 
         // nothing an organisation unit header showed, so nothing is featured there
         defaults.get(ApplicableEntityType.ORGANISATION_UNIT).forEach(
@@ -119,7 +127,7 @@ public class IdentifierConfigurationCatalogueTest {
 
         var completed = IdentifierConfigurationCatalogue.withDefaults(stored);
 
-        assertEquals(4, completed.size());
+        assertEquals(5, completed.size());
         assertFalse(completed.containsKey(ApplicableEntityType.JOURNAL));
         assertFalse(completed.get(ApplicableEntityType.PERSON)
             .containsKey("identifierThatLeftTheCatalogue"));
@@ -129,9 +137,10 @@ public class IdentifierConfigurationCatalogueTest {
     void shouldAnswerFullDefaultsForAnAbsentConfiguration() {
         var completed = IdentifierConfigurationCatalogue.withDefaults(null);
 
-        assertEquals(4, completed.size());
+        assertEquals(5, completed.size());
         assertNotNull(completed.get(ApplicableEntityType.ORGANISATION_UNIT).get("ror"));
         assertNotNull(completed.get(ApplicableEntityType.PROJECT).get("raid"));
+        assertNotNull(completed.get(ApplicableEntityType.FUNDING).get("grantAgreementId"));
     }
 
     @Test

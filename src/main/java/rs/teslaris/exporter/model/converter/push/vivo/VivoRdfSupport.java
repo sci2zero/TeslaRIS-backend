@@ -33,6 +33,7 @@ import rs.teslaris.exporter.model.common.ExportEntityIdentifier;
 import rs.teslaris.exporter.model.common.ExportMultilingualContent;
 import rs.teslaris.exporter.model.common.ExportPerson;
 import rs.teslaris.exporter.model.push.PushEntityType;
+import rs.teslaris.exporter.util.PushTargetsConfigurationLoader;
 import rs.teslaris.exporter.util.PushTargetsConfigurationLoader.PushTarget;
 import rs.teslaris.exporter.util.push.EntityReference;
 import rs.teslaris.exporter.util.push.SharedNode;
@@ -351,6 +352,8 @@ public final class VivoRdfSupport {
      * Adds a link for each identifier that has a URL template, sorted by code and value. A URL
      * that is already in the list is not added again. Keys are made from the code and are
      * unique in the list.
+     * <p>
+     * A push never sends the identifier of a push target, because it addresses the entity there.
      */
     public static void addIdentifierLinks(List<Link> links,
                                           List<ExportEntityIdentifier> identifiers) {
@@ -358,10 +361,13 @@ public final class VivoRdfSupport {
             return;
         }
 
+        var navigationIdentifierCodes = PushTargetsConfigurationLoader.navigationIdentifierCodes();
+
         var keys = new HashSet<String>();
         links.forEach(link -> keys.add(link.key()));
         identifiers.stream()
             .filter(identifier -> StringUtil.valueExists(identifier.getCode()))
+            .filter(identifier -> !navigationIdentifierCodes.contains(identifier.getCode()))
             .sorted(Comparator
                 .comparing(ExportEntityIdentifier::getCode)
                 .thenComparing(identifier -> String.valueOf(identifier.getValue())))

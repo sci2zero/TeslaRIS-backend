@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.apache.jena.rdf.model.Model;
@@ -167,6 +168,15 @@ public class VivoProjectMapper implements RdfMapper<ExportProject> {
     @Override
     public Class<ExportProject> sourceType() {
         return ExportProject.class;
+    }
+
+    @Override
+    public Optional<String> navigationUri(ExportProject snapshot, PushTarget target) {
+        if (Objects.isNull(snapshot.getDatabaseId())) {
+            return Optional.empty();
+        }
+
+        return Optional.of(VivoRdfSupport.projectUri(target, snapshot.getDatabaseId()));
     }
 
     @Override

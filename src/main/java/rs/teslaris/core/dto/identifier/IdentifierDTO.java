@@ -32,6 +32,10 @@ public record IdentifierDTO(
 
     String urlTemplate,
 
-    Boolean featured
+    Boolean featured,
+
+    Boolean valuePrefixedWithCode,
+
+    Boolean valueHidden
 ) {
 }

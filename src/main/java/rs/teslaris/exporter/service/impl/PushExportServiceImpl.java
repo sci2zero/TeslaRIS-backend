@@ -9,6 +9,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReentrantLock;
@@ -17,6 +18,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -24,6 +26,9 @@ import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import rs.teslaris.core.applicationevent.PushNavigationIdentifiersEvent;
+import rs.teslaris.core.service.interfaces.identifier.IdentifierService;
+import rs.teslaris.core.util.persistence.IdentifierUtil;
 import rs.teslaris.exporter.model.common.BaseExportEntity;
 import rs.teslaris.exporter.model.push.PushEntityType;
 import rs.teslaris.exporter.model.push.PushedEntityState;
@@ -31,6 +36,7 @@ import rs.teslaris.exporter.model.push.PushedSharedNodeState;
 import rs.teslaris.exporter.service.interfaces.PushExportService;
 import rs.teslaris.exporter.util.PushTargetsConfigurationLoader.PushTarget;
 import rs.teslaris.exporter.util.push.NTriplesSerializer;
+import rs.teslaris.exporter.util.push.NavigationIdentifiers;
 import rs.teslaris.exporter.util.push.RdfMapper;
 import rs.teslaris.exporter.util.push.RdfMapperRegistry;
 import rs.teslaris.exporter.util.push.SharedNode;
@@ -49,6 +55,10 @@ public class PushExportServiceImpl implements PushExportService {
 
     private final SparqlUpdateClient sparqlUpdateClient;
 
+    private final IdentifierService identifierService;
+
+    private final ApplicationEventPublisher applicationEventPublisher;
+
     private final Map<String, ReentrantLock> targetLocks = new ConcurrentHashMap<>();
 
     private static List<String> dependenciesOf(PushedEntityState state) {
@@ -58,6 +68,16 @@ public class PushExportServiceImpl implements PushExportService {
     @Override
     @Async("taskExecutor")
     public void pushEntities(PushTarget target, PushEntityType entityType, boolean force) {
+        String navigationIdentifierCode;
+        try {
+            navigationIdentifierCode = resolveNavigationIdentifier(target);
+        } catch (Exception e) {
+            log.error("Push of {} to {} not started, because its navigation identifier '{}' " +
+                    "cannot be used. Reason: {}", entityType.getCode(), target.identifier(),
+                target.navigationIdentifierCode(), e.getMessage(), e);
+            return;
+        }
+
         var lock = targetLocks.computeIfAbsent(target.identifier(), id -> new ReentrantLock());
         if (!lock.tryLock()) {
             log.info("Push to {} already in progress, skipping this run.", target.identifier());
@@ -65,7 +85,8 @@ public class PushExportServiceImpl implements PushExportService {
         }
 
         try {
-            pushAll(target, entityType, entityType.getSnapshotType(), force);
+            pushAll(target, entityType, entityType.getSnapshotType(), force,
+                navigationIdentifierCode);
         } catch (Exception e) {
             log.error("Push of {} to {} not completed due to an error.", entityType.getCode(),
                 target.identifier(), e);
@@ -74,9 +95,15 @@ public class PushExportServiceImpl implements PushExportService {
         }
     }
 
+    private String resolveNavigationIdentifier(PushTarget target) {
+        return identifierService.getOrCreateNavigationIdentifier(
+            NavigationIdentifiers.describe(target)).getCode();
+    }
+
     private <T extends BaseExportEntity> void pushAll(PushTarget target,
                                                       PushEntityType entityType,
-                                                      Class<T> snapshotType, boolean force) {
+                                                      Class<T> snapshotType, boolean force,
+                                                      String navigationIdentifierCode) {
         var mapper = rdfMapperRegistry.find(target.profile(), snapshotType)
             .orElseThrow(() -> new IllegalStateException(
                 "No RDF mapper for profile '" + target.profile() + "' and type " +
@@ -100,7 +127,7 @@ public class PushExportServiceImpl implements PushExportService {
                 var snapshots = mongoTemplate.find(query, snapshotType);
 
                 changed += pushPage(target, group.stateType(), mapper, snapshots, force,
-                    missingLinks);
+                    missingLinks, navigationIdentifierCode);
 
                 pageNumber++;
                 hasNextPage = snapshots.size() == PAGE_SIZE;
@@ -121,7 +148,8 @@ public class PushExportServiceImpl implements PushExportService {
                                                       PushEntityType entityType,
                                                       RdfMapper<T> mapper, List<T> snapshots,
                                                       boolean force,
-                                                      Map<PushEntityType, Integer> missingLinks) {
+                                                      Map<PushEntityType, Integer> missingLinks,
+                                                      String navigationIdentifierCode) {
         if (snapshots.isEmpty()) {
             return 0;
         }
@@ -141,8 +169,14 @@ public class PushExportServiceImpl implements PushExportService {
         // Entities that the changed snapshots link to, to count links to missing entities.
         var references = new EnumMap<PushEntityType, Set<Integer>>(PushEntityType.class);
 
+        // Also the unchanged entities, so an identifier that somebody removed by hand comes back.
+        var navigationEntries = new ArrayList<PushNavigationIdentifiersEvent.Entry>();
+
         for (var snapshot : snapshots) {
             var state = states.get(snapshot.getDatabaseId());
+
+            navigationEntry(target, entityType, mapper, snapshot, navigationIdentifierCode)
+                .ifPresent(navigationEntries::add);
 
             if (!force && Objects.nonNull(state) && Objects.nonNull(snapshot.getLastUpdated()) &&
                 snapshot.getLastUpdated().equals(state.getSnapshotLastUpdated())) {
@@ -253,7 +287,30 @@ public class PushExportServiceImpl implements PushExportService {
 
         countMissingLinks(target, references, missingLinks);
 
+        if (!navigationEntries.isEmpty()) {
+            applicationEventPublisher.publishEvent(
+                new PushNavigationIdentifiersEvent(navigationIdentifierCode, navigationEntries));
+        }
+
         return statesToSave.size() + statesToRemove.size();
+    }
+
+    private <T extends BaseExportEntity> Optional<PushNavigationIdentifiersEvent.Entry>
+    navigationEntry(PushTarget target, PushEntityType entityType, RdfMapper<T> mapper, T snapshot,
+                    String navigationIdentifierCode) {
+        var applicableEntityType = entityType.applicableEntityType();
+
+        if (applicableEntityType.isEmpty()) {
+            return Optional.empty();
+        }
+
+        return mapper.navigationUri(snapshot, target)
+            .map(uri -> uri.startsWith(target.namespace()) ?
+                uri.substring(target.namespace().length()) : uri)
+            .map(localName -> new PushNavigationIdentifiersEvent.Entry(applicableEntityType.get(),
+                snapshot.getDatabaseId(),
+                IdentifierUtil.prefixedValue(navigationIdentifierCode, localName),
+                Boolean.TRUE.equals(snapshot.getDeleted())));
     }
 
     // Runs after the states of the page are saved, so links inside the page are not counted.

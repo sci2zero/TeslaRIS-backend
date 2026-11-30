@@ -20,6 +20,7 @@ import java.util.Objects;
 import java.util.Optional;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import rs.teslaris.core.model.commontypes.ApplicableEntityType;
 import rs.teslaris.exporter.model.common.BaseExportEntity;
 import rs.teslaris.exporter.model.common.ExportDocument;
 import rs.teslaris.exporter.model.common.ExportEvent;
@@ -55,6 +56,19 @@ public enum PushEntityType {
         return Arrays.stream(values())
             .filter(type -> Objects.nonNull(type.code) && type.code.equals(code))
             .findFirst();
+    }
+
+    public Optional<ApplicableEntityType> applicableEntityType() {
+        return switch (this) {
+            case ORGANISATION_UNITS -> Optional.of(ApplicableEntityType.ORGANISATION_UNIT);
+            case PERSONS -> Optional.of(ApplicableEntityType.PERSON);
+            case EVENTS -> Optional.of(ApplicableEntityType.EVENT);
+            case PUBLICATION_SERIES -> Optional.of(ApplicableEntityType.PUBLICATION_SERIES);
+            case DOCUMENTS -> Optional.of(ApplicableEntityType.DOCUMENT);
+            case PROJECTS -> Optional.of(ApplicableEntityType.PROJECT);
+            case FUNDINGS -> Optional.of(ApplicableEntityType.FUNDING);
+            case RESEARCH_AREAS -> Optional.empty();
+        };
     }
 
     /**

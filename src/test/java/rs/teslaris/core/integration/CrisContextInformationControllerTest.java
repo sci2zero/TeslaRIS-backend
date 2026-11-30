@@ -40,6 +40,8 @@ public class CrisContextInformationControllerTest extends BaseTest {
             .andExpect(jsonPath("$.identifierConfiguration.DOCUMENT.doi.canBeUpdated").exists())
             .andExpect(
                 jsonPath("$.identifierConfiguration.ORGANISATION_UNIT.ror.featured").exists())
+            .andExpect(jsonPath(
+                "$.identifierConfiguration.FUNDING.grantAgreementId.featured").value(true))
             .andExpect(jsonPath("$.personNationalIdentifierName").exists())
             .andExpect(jsonPath("$.organisationUnitNationalIdentifierName").exists())
             .andExpect(jsonPath("$.projectNationalIdentifierName").exists())

@@ -50,4 +50,11 @@ public class Identifier extends BaseEntity {
     // Every set value of a featured identifier is shown in the landing page header.
     @Column(name = "featured")
     private Boolean featured = false;
+
+    @Column(name = "value_prefixed_with_code")
+    private Boolean valuePrefixedWithCode = false;
+
+    // The landing page shows the title of the identifier instead of this value.
+    @Column(name = "value_hidden")
+    private Boolean valueHidden = false;
 }

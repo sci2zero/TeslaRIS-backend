@@ -46,6 +46,10 @@ public class IdentifierConfigurationCatalogue {
                     put("raid", featured());
                     put("nationalId", featured());
                 }});
+                put(ApplicableEntityType.FUNDING, new LinkedHashMap<>() {{
+                    put("doi", featured());
+                    put("grantAgreementId", featured());
+                }});
                 put(ApplicableEntityType.DOCUMENT, new LinkedHashMap<>() {{
                     put("doi", featured());
                     put("scopusId", standard());

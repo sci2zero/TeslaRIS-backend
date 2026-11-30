@@ -10,6 +10,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
@@ -66,6 +67,15 @@ public class VivoPersonMapper implements RdfMapper<ExportPerson> {
     @Override
     public Class<ExportPerson> sourceType() {
         return ExportPerson.class;
+    }
+
+    @Override
+    public Optional<String> navigationUri(ExportPerson snapshot, PushTarget target) {
+        if (Objects.isNull(snapshot.getDatabaseId())) {
+            return Optional.empty();
+        }
+
+        return Optional.of(VivoRdfSupport.personUri(target, snapshot.getDatabaseId()));
     }
 
     @Override

@@ -1,6 +1,7 @@
 package rs.teslaris.exporter.util.push;
 
 import java.util.List;
+import java.util.Optional;
 import org.apache.jena.rdf.model.Model;
 import rs.teslaris.exporter.model.common.BaseExportEntity;
 import rs.teslaris.exporter.util.PushTargetsConfigurationLoader.PushTarget;
@@ -22,5 +23,10 @@ public interface RdfMapper<T extends BaseExportEntity> {
 
     default RdfMapping map(T snapshot, PushTarget target) {
         return new RdfMapping(toRdf(snapshot, target), List.of());
+    }
+
+    // Empty when the entity has no page in the target.
+    default Optional<String> navigationUri(T snapshot, PushTarget target) {
+        return Optional.empty();
     }
 }

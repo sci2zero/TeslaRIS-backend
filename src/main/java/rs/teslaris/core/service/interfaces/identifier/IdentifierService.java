@@ -6,6 +6,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import rs.teslaris.core.dto.identifier.IdentifierDTO;
 import rs.teslaris.core.dto.identifier.IdentifierResponseDTO;
+import rs.teslaris.core.dto.identifier.NavigationIdentifierDTO;
 import rs.teslaris.core.model.commontypes.AccessLevel;
 import rs.teslaris.core.model.commontypes.ApplicableEntityType;
 import rs.teslaris.core.model.identifier.Identifier;
@@ -26,6 +27,8 @@ public interface IdentifierService extends JPAService<Identifier> {
     Identifier getIdentifierByCode(String code);
 
     Identifier createIdentifier(IdentifierDTO identifierDTO);
+
+    Identifier getOrCreateNavigationIdentifier(NavigationIdentifierDTO navigationIdentifier);
 
     void updateIdentifier(Integer identifierId, IdentifierDTO identifierDTO);
 

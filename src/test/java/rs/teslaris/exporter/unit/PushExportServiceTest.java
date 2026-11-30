@@ -26,9 +26,16 @@ import org.mockito.ArgumentMatchers;
 import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.support.StaticMessageSource;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Query;
+import rs.teslaris.core.applicationevent.PushNavigationIdentifiersEvent;
+import rs.teslaris.core.dto.identifier.NavigationIdentifierDTO;
+import rs.teslaris.core.model.commontypes.ApplicableEntityType;
+import rs.teslaris.core.model.identifier.Identifier;
+import rs.teslaris.core.service.interfaces.identifier.IdentifierService;
+import rs.teslaris.core.util.exceptionhandling.exception.IdentifierException;
 import rs.teslaris.exporter.model.common.ExportDocument;
 import rs.teslaris.exporter.model.common.ExportEmployment;
 import rs.teslaris.exporter.model.common.ExportMultilingualContent;
@@ -57,7 +64,8 @@ public class PushExportServiceTest {
     private static final PushTarget TARGET =
         new PushTarget("vivo-local", "vivo", true, "http://vivo.example/api/sparqlUpdate",
             "http://graph.example", "http://vivo.example/individual/",
-            new Auth(AuthType.NONE, null, null), 100, null, null, List.of("org_units"), null);
+            new Auth(AuthType.NONE, null, null), 100, null, null, List.of("org_units"), null, null,
+            null);
 
     private static final Date LAST_UPDATED = new Date(1_000L);
 
@@ -69,10 +77,16 @@ public class PushExportServiceTest {
     private RdfMapperRegistry rdfMapperRegistry;
     @Mock
     private SparqlUpdateClient sparqlUpdateClient;
+    @Mock
+    private IdentifierService identifierService;
+    @Mock
+    private ApplicationEventPublisher applicationEventPublisher;
     @Captor
     private ArgumentCaptor<Collection<String>> deletedCaptor;
     @Captor
     private ArgumentCaptor<Collection<String>> insertedCaptor;
+    @Captor
+    private ArgumentCaptor<PushNavigationIdentifiersEvent> navigationEventCaptor;
     private PushExportServiceImpl pushExportService;
 
     private static ExportOrganisationUnit organisationUnit(boolean deleted) {
@@ -142,8 +156,12 @@ public class PushExportServiceTest {
 
     @BeforeEach
     public void setUp() {
-        pushExportService =
-            new PushExportServiceImpl(mongoTemplate, rdfMapperRegistry, sparqlUpdateClient);
+        pushExportService = new PushExportServiceImpl(mongoTemplate, rdfMapperRegistry,
+            sparqlUpdateClient, identifierService, applicationEventPublisher);
+        var navigationIdentifier = new Identifier();
+        navigationIdentifier.setCode(TARGET.navigationIdentifierCode());
+        lenient().when(identifierService.getOrCreateNavigationIdentifier(
+            any(NavigationIdentifierDTO.class))).thenReturn(navigationIdentifier);
         lenient().when(rdfMapperRegistry.find("vivo", ExportOrganisationUnit.class))
             .thenReturn(Optional.of(new VivoOrganisationUnitMapper(
                 new VivoTeslarisLinks("http://localhost:5173/", "sr,en", "CRIS UNS"))));
@@ -238,6 +256,70 @@ public class PushExportServiceTest {
         assertTrue(insertedCaptor.getValue().isEmpty());
         verify(mongoTemplate, never()).save(any(PushedEntityState.class));
         verify(mongoTemplate, never()).remove(any(PushedEntityState.class));
+    }
+
+    @Test
+    public void shouldPublishNavigationIdentifierOfPushedEntity() {
+        // Given
+        givenSnapshotAndStates(organisationUnit(false), List.of());
+
+        // When
+        push(false);
+
+        // Then
+        verify(applicationEventPublisher).publishEvent(navigationEventCaptor.capture());
+        var event = navigationEventCaptor.getValue();
+        assertEquals("vivo-local", event.identifierCode());
+        assertEquals(1, event.entries().size());
+        var entry = event.entries().getFirst();
+        assertEquals(ApplicableEntityType.ORGANISATION_UNIT, entry.entityType());
+        assertEquals(Integer.valueOf(5), entry.databaseId());
+        assertEquals("vivo-local:teslaris-ou-5", entry.value());
+        assertFalse(entry.removed());
+    }
+
+    @Test
+    public void shouldPublishNavigationIdentifierOfUnchangedEntity() {
+        // Given
+        givenSnapshotAndStates(organisationUnit(false),
+            List.of(state(LAST_UPDATED, List.of(STALE_TRIPLE))));
+
+        // When
+        push(false);
+
+        // Then
+        verify(applicationEventPublisher).publishEvent(navigationEventCaptor.capture());
+        assertEquals("vivo-local:teslaris-ou-5",
+            navigationEventCaptor.getValue().entries().getFirst().value());
+    }
+
+    @Test
+    public void shouldPublishRemovalOfNavigationIdentifierOfTombstone() {
+        // Given
+        givenSnapshotAndStates(organisationUnit(true),
+            List.of(state(new Date(500L), List.of(STALE_TRIPLE))));
+
+        // When
+        push(false);
+
+        // Then
+        verify(applicationEventPublisher).publishEvent(navigationEventCaptor.capture());
+        assertTrue(navigationEventCaptor.getValue().entries().getFirst().removed());
+    }
+
+    @Test
+    public void shouldNotPushWhenNavigationIdentifierCannotBeUsed() {
+        // Given
+        when(identifierService.getOrCreateNavigationIdentifier(any(NavigationIdentifierDTO.class)))
+            .thenThrow(new IdentifierException("Bad identifier."));
+
+        // When
+        pushExportService.pushEntities(TARGET, PushEntityType.ORGANISATION_UNITS, false);
+
+        // Then
+        verify(sparqlUpdateClient, never()).deleteData(any(), any());
+        verify(sparqlUpdateClient, never()).insertData(any(), any());
+        verify(applicationEventPublisher, never()).publishEvent(any(Object.class));
     }
 
     private void givenPerson(ExportPerson snapshot, List<PushedEntityState> states) {
