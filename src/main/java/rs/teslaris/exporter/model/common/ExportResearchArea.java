@@ -26,4 +26,8 @@ public class ExportResearchArea extends BaseExportEntity {
     // Free text, for example the name of a classification. Null when the area has no scheme.
     @Field("scheme_name")
     private String schemeName;
+
+    // Stands in for a code as the identifier value within the scheme.
+    @Field("processed_name")
+    private String processedName;
 }

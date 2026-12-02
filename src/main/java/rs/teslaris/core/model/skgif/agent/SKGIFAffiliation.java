@@ -15,7 +15,7 @@ import lombok.Setter;
 public class SKGIFAffiliation {
 
     @JsonProperty("affiliation")
-    private String affiliation;
+    private Object affiliation;
 
     @JsonProperty("role")
     private String role;

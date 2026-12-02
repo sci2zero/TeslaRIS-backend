@@ -198,4 +198,8 @@ public class ExportDocument extends BaseExportEntity {
     // IDs of the research areas, sorted. Pushed as links to the research area snapshots.
     @Field("research_area_ids")
     private List<Integer> researchAreaIds = new ArrayList<>();
+
+    // IDs of the fundings that paid for this document, sorted. Filled from the project snapshots.
+    @Field("funding_ids")
+    private List<Integer> fundingIds = new ArrayList<>();
 }

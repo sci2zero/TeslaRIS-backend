@@ -49,7 +49,7 @@ public class SKGIFExportServiceTest {
             .thenReturn(List.of(exportPerson));
 
         // when
-        var result = skgifExportService.getEntityById(ExportPerson.class, localIdentifier, false);
+        var result = skgifExportService.getEntityById(ExportPerson.class, localIdentifier, false, null);
 
         // then
         assertNotNull(result);
@@ -65,7 +65,7 @@ public class SKGIFExportServiceTest {
 
         // when & then
         assertThrows(NotFoundException.class, () ->
-            skgifExportService.getEntityById(ExportPerson.class, localIdentifier, false));
+            skgifExportService.getEntityById(ExportPerson.class, localIdentifier, false, null));
     }
 
     @Test
@@ -80,7 +80,7 @@ public class SKGIFExportServiceTest {
 
         // when & then
         assertThrows(RuntimeException.class, () ->
-            skgifExportService.getEntityById(ExportPerson.class, localIdentifier, false));
+            skgifExportService.getEntityById(ExportPerson.class, localIdentifier, false, null));
     }
 
     @Test

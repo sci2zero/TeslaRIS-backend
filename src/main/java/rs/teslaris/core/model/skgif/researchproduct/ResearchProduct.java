@@ -58,7 +58,7 @@ public class ResearchProduct {
     private List<String> relevantOrganisations;
 
     @JsonProperty("funding")
-    private List<String> funding;
+    private List<Object> funding;
 
     @JsonProperty("related_products")
     private RelatedProducts relatedProducts;

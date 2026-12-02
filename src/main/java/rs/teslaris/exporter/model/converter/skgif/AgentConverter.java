@@ -13,13 +13,16 @@ import rs.teslaris.core.model.skgif.agent.SKGIFPerson;
 import rs.teslaris.core.model.skgif.agent.TimePeriod;
 import rs.teslaris.core.model.skgif.common.SKGIFIdentifier;
 import rs.teslaris.core.util.language.LanguageAbbreviations;
-import rs.teslaris.core.util.persistence.IdentifierUtil;
 import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.exporter.model.common.ExportMultilingualContent;
 import rs.teslaris.exporter.model.common.ExportOrganisationUnit;
 import rs.teslaris.exporter.model.common.ExportPerson;
+import rs.teslaris.exporter.util.skgif.SKGIFLocalIdentifier;
 
 public class AgentConverter extends BaseConverter {
+
+    // The role has to be a term of the SKG-IF vocabulary, so the employment name is not used.
+    private static final String AFFILIATION_ROLE = "affiliate";
 
     public static List<Agent> toSKGIF(ExportPerson person) {
         var organisations = new ArrayList<SKGIFOrganisation>();
@@ -39,9 +42,9 @@ public class AgentConverter extends BaseConverter {
                 }
 
                 return SKGIFAffiliation.builder()
-                    .affiliation(Objects.nonNull(institutionId) ?
-                        (IdentifierUtil.identifierPrefix + institutionId) : affiliationName)
-                    .role(employment.getRole())
+                    .affiliation(
+                        agentReference(institutionId, affiliationName, "organisation"))
+                    .role(AFFILIATION_ROLE)
                     .period(new TimePeriod(
                         Objects.nonNull(employment.getDateFrom()) ?
                             employment.getDateFrom().atStartOfDay() : null,
@@ -55,7 +58,8 @@ public class AgentConverter extends BaseConverter {
         var identifiers = getPersonIdentifiers(person);
 
         var response = new ArrayList<Agent>(List.of(SKGIFPerson.builder()
-            .localIdentifier(IdentifierUtil.identifierPrefix + person.getDatabaseId())
+            .localIdentifier(SKGIFLocalIdentifier.of(SKGIFLocalIdentifier.PERSON,
+                person.getDatabaseId()))
             .entityType("person")
             .name(person.getName().toString())
             .identifiers(identifiers)
@@ -104,7 +108,8 @@ public class AgentConverter extends BaseConverter {
         }
 
         return List.of(SKGIFOrganisation.builder()
-            .localIdentifier(IdentifierUtil.identifierPrefix + institution.getDatabaseId())
+            .localIdentifier(SKGIFLocalIdentifier.of(SKGIFLocalIdentifier.ORGANISATION,
+                institution.getDatabaseId()))
             .entityType("organisation")
             .name(institutionName)
             .otherNames(otherNames)

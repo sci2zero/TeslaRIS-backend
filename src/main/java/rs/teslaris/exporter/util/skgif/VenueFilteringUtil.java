@@ -1,5 +1,7 @@
 package rs.teslaris.exporter.util.skgif;
 
+import static java.util.regex.Pattern.quote;
+
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -7,7 +9,6 @@ import java.util.Arrays;
 import java.util.List;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
-import rs.teslaris.core.util.persistence.IdentifierUtil;
 import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.exporter.model.common.ExportPublicationType;
 
@@ -62,9 +63,9 @@ public class VenueFilteringUtil {
                     criteriaList.add(
                         new Criteria().orOperator(
                             Criteria.where("event.name")
-                                .elemMatch(Criteria.where("content").regex(value, "i")),
+                                .elemMatch(Criteria.where("content").regex(quote(value), "i")),
                             Criteria.where("publishers").elemMatch(Criteria.where("name")
-                                .elemMatch(Criteria.where("content").regex(value, "i"))
+                                .elemMatch(Criteria.where("content").regex(quote(value), "i"))
                             )
                         ));
                     break;
@@ -74,16 +75,19 @@ public class VenueFilteringUtil {
                 case "creation_date":
                     addDateQuery(criteriaList, value);
                     break;
-                case "contributions.by":
+                case "contributions.by": {
+                    var personId =
+                        SKGIFLocalIdentifier.parse(value, SKGIFLocalIdentifier.PERSON);
+
                     criteriaList.add(
                         new Criteria().orOperator(
-                            Criteria.where("editors").elemMatch(Criteria.where("person.database_id")
-                                .is(Integer.parseInt(IdentifierUtil.removeCommonPrefix(value)))),
-                            Criteria.where("board_members")
-                                .elemMatch(Criteria.where("person.database_id")
-                                    .is(Integer.parseInt(IdentifierUtil.removeCommonPrefix(value))))
+                            Criteria.where("editors").elemMatch(
+                                Criteria.where("person.database_id").is(personId)),
+                            Criteria.where("board_members").elemMatch(
+                                Criteria.where("person.database_id").is(personId))
                         ));
                     break;
+                }
                 case "contributions.role":
                     criteriaList.add(Criteria.where(getContributionField(value)).not().size(0));
                     break;
@@ -141,13 +145,11 @@ public class VenueFilteringUtil {
     }
 
     private static String getContributionField(String contributionType) {
-        contributionType = contributionType.toLowerCase();
-
-        if (!List.of("editor", "scientific board member").contains(contributionType)) {
-            throw new IllegalArgumentException(
+        return switch (contributionType.toLowerCase()) {
+            case "editor" -> "editors";
+            case "publisher" -> "publishers";
+            default -> throw new IllegalArgumentException(
                 "Non-recognised contribution type: " + contributionType);
-        }
-
-        return contributionType.equals("editor") ? "editors" : "board_members";
+        };
     }
 }

@@ -6,14 +6,15 @@ import org.springframework.stereotype.Service;
 import rs.teslaris.core.model.skgif.SKGIFListResponse;
 import rs.teslaris.core.model.skgif.SKGIFSingleResponse;
 import rs.teslaris.exporter.model.common.BaseExportEntity;
+import rs.teslaris.exporter.model.common.ExportPublicationType;
 import rs.teslaris.exporter.util.skgif.SKGIFFilterCriteria;
 
 @Service
 public interface SKGIFExportService {
 
-    <T extends BaseExportEntity> SKGIFSingleResponse getEntityById(Class<T> entityClass,
-                                                                   Integer localIdentifier,
-                                                                   boolean isVenue);
+    <T extends BaseExportEntity> SKGIFSingleResponse getEntityById(
+        Class<T> entityClass, Integer localIdentifier, boolean isVenue,
+        ExportPublicationType venueType);
 
     <T extends BaseExportEntity> SKGIFListResponse<?> getEntitiesFiltered(Class<T> entityClass,
                                                                           String filter,

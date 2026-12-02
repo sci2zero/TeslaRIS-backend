@@ -1,5 +1,7 @@
 package rs.teslaris.exporter.util.skgif;
 
+import static java.util.regex.Pattern.quote;
+
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -7,7 +9,6 @@ import java.util.Arrays;
 import java.util.List;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
-import rs.teslaris.core.util.persistence.IdentifierUtil;
 import rs.teslaris.core.util.search.StringUtil;
 
 public class PersonFilteringUtil {
@@ -49,8 +50,8 @@ public class PersonFilteringUtil {
                     if (parts.length == 1) {
                         criteriaList.add(
                             new Criteria().orOperator(
-                                Criteria.where("name.firstName").regex("^" + parts[0], "i"),
-                                Criteria.where("name.lastName").regex("^" + parts[0], "i")
+                                Criteria.where("name.firstName").regex("^" + quote(parts[0]), "i"),
+                                Criteria.where("name.lastName").regex("^" + quote(parts[0]), "i")
                             )
                         );
                     } else {
@@ -59,8 +60,8 @@ public class PersonFilteringUtil {
 
                         criteriaList.add(
                             new Criteria().andOperator(
-                                Criteria.where("name.firstName").regex("^" + first, "i"),
-                                Criteria.where("name.lastName").regex("^" + last, "i")
+                                Criteria.where("name.firstName").regex("^" + quote(first), "i"),
+                                Criteria.where("name.lastName").regex("^" + quote(last), "i")
                             )
                         );
                     }
@@ -71,12 +72,17 @@ public class PersonFilteringUtil {
                         Criteria.where("employments")
                             .elemMatch(
                                 Criteria.where("employment_institution.database_id")
-                                    .is(Integer.parseInt(IdentifierUtil.removeCommonPrefix(value)))
+                                    .is(SKGIFLocalIdentifier.parse(value,
+                                        SKGIFLocalIdentifier.ORGANISATION))
                             ));
                     break;
                 case "affiliations.role":
-                    criteriaList.add(Criteria.where("employments")
-                        .elemMatch(Criteria.where("role").regex(value, "i")));
+                    if (!"affiliate".equalsIgnoreCase(value)) {
+                        throw new IllegalArgumentException(
+                            "Non-recognised affiliation role: " + value);
+                    }
+
+                    criteriaList.add(Criteria.where("employments.0").exists(true));
                     break;
                 case "affiliations.period.start":
                     addDateQuery(criteriaList, value, "from");

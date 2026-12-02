@@ -37,7 +37,6 @@ public class FundingDTO {
 
     private String grantAgreementId;
 
-    @NotNull(message = "You have to provide project ID.")
     @Positive(message = "Project ID cannot be a negative number.")
     private Integer projectId;
 

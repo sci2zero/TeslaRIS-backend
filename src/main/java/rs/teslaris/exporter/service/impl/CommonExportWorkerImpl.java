@@ -1,10 +1,14 @@
 package rs.teslaris.exporter.service.impl;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BiFunction;
 import java.util.function.Function;
@@ -23,6 +27,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import rs.teslaris.exporter.model.common.BaseExportEntity;
+import rs.teslaris.exporter.model.common.ExportDocument;
+import rs.teslaris.exporter.model.common.ExportFunding;
+import rs.teslaris.exporter.model.common.ExportProject;
 import rs.teslaris.exporter.model.common.ExportPublicationType;
 
 @Service
@@ -38,6 +45,8 @@ public class CommonExportWorkerImpl {
      * and logs the same failure again.
      */
     private final AtomicLong mongoUnavailableUntil = new AtomicLong(0);
+
+    private static final Set<String> FUNDED_RELATION_TYPES = Set.of("RESULT", "REPORT");
 
     @Value("${mongo.unavailable-retry-after-seconds:300}")
     private long mongoUnavailableRetryAfterSeconds;
@@ -87,6 +96,75 @@ public class CommonExportWorkerImpl {
      * removing it, so the push and OAI-PMH both learn that it is gone. The new timestamp makes
      * the next push send the deletion.
      */
+    /**
+     * Writes the grants of each document into its snapshot, taking the fundings of the document
+     * when the project records them and all of the project's fundings when it does not. Runs after
+     * the document, project and funding export sets, because any of the three changes the links.
+     */
+    public long linkDocumentFundings() {
+        var fundingsByProject = new HashMap<Integer, List<Integer>>();
+        for (var funding : mongoTemplate.find(notDeleted(), ExportFunding.class)) {
+            if (Objects.isNull(funding.getProject()) ||
+                Objects.isNull(funding.getProject().getDatabaseId())) {
+                continue;
+            }
+
+            fundingsByProject.computeIfAbsent(funding.getProject().getDatabaseId(),
+                projectId -> new ArrayList<>()).add(funding.getDatabaseId());
+        }
+
+        var fundingsByDocument = new HashMap<Integer, Set<Integer>>();
+        for (var project : mongoTemplate.find(notDeleted(), ExportProject.class)) {
+            var projectFundings =
+                fundingsByProject.getOrDefault(project.getDatabaseId(), List.of());
+
+            if (Objects.isNull(project.getDocuments())) {
+                continue;
+            }
+
+            for (var document : project.getDocuments()) {
+                if (!FUNDED_RELATION_TYPES.contains(document.getRelationType()) ||
+                    Objects.isNull(document.getDocumentId())) {
+                    continue;
+                }
+
+                var fundingIds = Objects.nonNull(document.getFundingIds()) &&
+                    !document.getFundingIds().isEmpty() ? document.getFundingIds() :
+                    projectFundings;
+
+                if (!fundingIds.isEmpty()) {
+                    fundingsByDocument.computeIfAbsent(document.getDocumentId(),
+                        documentId -> new TreeSet<>()).addAll(fundingIds);
+                }
+            }
+        }
+
+        var staleQuery = new Query();
+        staleQuery.addCriteria(Criteria.where("funding_ids.0").exists(true));
+        staleQuery.addCriteria(
+            Criteria.where("database_id").nin(fundingsByDocument.keySet()));
+        mongoTemplate.updateMulti(staleQuery, new Update().set("funding_ids", List.of()),
+            ExportDocument.class);
+
+        var linked = 0L;
+        for (var entry : fundingsByDocument.entrySet()) {
+            var query = new Query();
+            query.addCriteria(Criteria.where("database_id").is(entry.getKey()));
+
+            linked += mongoTemplate.updateMulti(query,
+                new Update().set("funding_ids", List.copyOf(entry.getValue())),
+                ExportDocument.class).getModifiedCount();
+        }
+
+        return linked;
+    }
+
+    private Query notDeleted() {
+        var query = new Query();
+        query.addCriteria(Criteria.where("deleted").is(false));
+        return query;
+    }
+
     public <E> long markExportEntityDeleted(Integer databaseId, Class<E> exportClass,
                                             ExportPublicationType exportPublicationType) {
         var query = new Query();
