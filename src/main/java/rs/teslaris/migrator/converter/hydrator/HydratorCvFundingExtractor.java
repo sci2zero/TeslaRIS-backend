@@ -116,6 +116,8 @@ public class HydratorCvFundingExtractor
             try {
                 project.setDateFrom(conversionUtil.localDate(funding.startDate()));
                 project.setDateTo(conversionUtil.localDate(funding.endDate()));
+                fundingDTO.setDateFrom(project.getDateFrom());
+                fundingDTO.setDateTo(project.getDateTo());
                 owner.setDateFrom(conversionUtil.localDate(funding.startDateParticipation()));
                 owner.setDateTo(conversionUtil.localDate(funding.endDateParticipation()));
                 fundingDTO.setDateAwarded(yearAwarded(funding.yearAwarded()));

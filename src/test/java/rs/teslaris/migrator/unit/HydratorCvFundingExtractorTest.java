@@ -124,6 +124,8 @@ public class HydratorCvFundingExtractorTest {
         assertEquals("Test Programme", funding.getDisplayProgram().getFirst().getContent());
         assertTrue(funding.getDisplayFunder().isEmpty());
         assertEquals(LocalDate.of(2017, 1, 1), funding.getDateAwarded());
+        assertEquals(LocalDate.of(2018, 1, 1), funding.getDateFrom());
+        assertEquals(LocalDate.of(2021, 12, 31), funding.getDateTo());
         assertEquals(1500.5, funding.getAmount().getAmount());
         assertEquals("EUR", funding.getAmount().getCurrencyCode());
         assertEquals(Set.of("123", "PTDC/ABC-XYZ/1234/2017"), funding.getInternalIdentifiers());
