@@ -21,18 +21,23 @@ import rs.teslaris.core.model.skgif.SKGIFListResponse;
 import rs.teslaris.core.model.skgif.SKGIFSingleResponse;
 import rs.teslaris.core.util.exceptionhandling.exception.UnsupportedEntityTypeException;
 import rs.teslaris.core.util.exceptionhandling.exception.UnsupportedFilterException;
-import rs.teslaris.core.util.persistence.IdentifierUtil;
 import rs.teslaris.exporter.model.common.BaseExportEntity;
 import rs.teslaris.exporter.model.common.ExportDocument;
+import rs.teslaris.exporter.model.common.ExportFunding;
 import rs.teslaris.exporter.model.common.ExportOrganisationUnit;
 import rs.teslaris.exporter.model.common.ExportPerson;
+import rs.teslaris.exporter.model.common.ExportPublicationType;
+import rs.teslaris.exporter.model.common.ExportResearchArea;
 import rs.teslaris.exporter.model.skgif.JsonLdToTurtleConverter;
 import rs.teslaris.exporter.model.skgif.SKGIFDiscoverTypes;
 import rs.teslaris.exporter.service.interfaces.SKGIFExportService;
+import rs.teslaris.exporter.util.skgif.GrantFilteringUtil;
 import rs.teslaris.exporter.util.skgif.OrganisationFilteringUtil;
 import rs.teslaris.exporter.util.skgif.PersonFilteringUtil;
 import rs.teslaris.exporter.util.skgif.ResearchProductFilteringUtil;
 import rs.teslaris.exporter.util.skgif.SKGIFFilterCriteria;
+import rs.teslaris.exporter.util.skgif.SKGIFLocalIdentifier;
+import rs.teslaris.exporter.util.skgif.TopicFilteringUtil;
 import rs.teslaris.exporter.util.skgif.VenueFilteringUtil;
 import rs.teslaris.exporter.util.skgif.builder.SKGIFRecordsFactory;
 
@@ -44,6 +49,8 @@ public class SKGIFExportController {
     private final SKGIFExportService skgifExportService;
 
     private final SKGIFRecordsFactory skgifRecordsFactory;
+
+    private final ObjectMapper objectMapper;
 
 
     @GetMapping
@@ -64,26 +71,35 @@ public class SKGIFExportController {
         @PathVariable String localIdentifier,
         @RequestParam(defaultValue = "json") String format) {
 
+        entityType = normaliseEntityType(entityType);
         var entityClass = getEntityClass(request, entityType);
-        localIdentifier = IdentifierUtil.removeCommonPrefix(localIdentifier);
+
+        var isVenue = entityType.equals("venue");
 
         int databaseId;
+        ExportPublicationType venueType = null;
         try {
-            databaseId = Integer.parseInt(localIdentifier);
-        } catch (NumberFormatException e) {
+            if (isVenue) {
+                var venue = SKGIFLocalIdentifier.parseVenue(localIdentifier);
+                databaseId = venue.databaseId();
+                venueType = venue.venueType();
+            } else {
+                databaseId = SKGIFLocalIdentifier.parse(localIdentifier, entityType);
+            }
+        } catch (IllegalArgumentException e) {
             throw new UnsupportedFilterException(
-                "Invalid ID format. Supported format example: '" + IdentifierUtil.identifierPrefix +
-                    "123456'.",
+                "Invalid ID format. Supported format example: '" +
+                    (isVenue ? SKGIFLocalIdentifier.venueExample() :
+                        SKGIFLocalIdentifier.example(entityType)) + "'.",
                 request.getRequestURL().toString());
         }
 
         SKGIFSingleResponse response = skgifExportService.getEntityById(entityClass, databaseId,
-            entityType.equals("venue"));
+            isVenue, venueType);
 
         if (format.equals("rdf") || format.equals("ttl")) {
             try {
-                var mapper = new ObjectMapper();
-                String jsonString = mapper.writeValueAsString(response);
+                String jsonString = objectMapper.writeValueAsString(response);
                 String turtleContent = JsonLdToTurtleConverter.convertJsonLdToTurtle(jsonString);
 
                 return ResponseEntity.ok()
@@ -105,13 +121,15 @@ public class SKGIFExportController {
     public SKGIFListResponse<?> getEntitiesFiltered(HttpServletRequest request,
                                                     @PathVariable String entityType,
                                                     @RequestParam(defaultValue = "") String filter,
-                                                    @RequestParam Integer page,
+                                                    @RequestParam(defaultValue = "0")
+                                                    Integer page,
                                                     @RequestParam(value = "page_size", defaultValue = "10")
                                                     Integer pageSize,
                                                     @RequestParam(required = false)
                                                     LocalDate dateFrom,
                                                     @RequestParam(required = false)
                                                     LocalDate dateTo) {
+        entityType = normaliseEntityType(entityType);
         var entityClass = getEntityClass(request, entityType);
 
         var filterCriteria = new SKGIFFilterCriteria(filter);
@@ -134,6 +152,18 @@ public class SKGIFExportController {
             PageRequest.of(page, pageSize), fullRequestUrl);
     }
 
+    private String normaliseEntityType(String entityType) {
+        return switch (entityType) {
+            case "products" -> "product";
+            case "persons" -> "person";
+            case "organisations" -> "organisation";
+            case "venues" -> "venue";
+            case "grants" -> "grant";
+            case "topics" -> "topic";
+            default -> entityType;
+        };
+    }
+
     private Class<? extends BaseExportEntity> getEntityClass(HttpServletRequest request,
                                                              String entityType) {
         var entityClass = getInternalEntityClassByType(entityType);
@@ -152,6 +182,8 @@ public class SKGIFExportController {
             case "person" -> ExportPerson.class;
             case "organisation" -> ExportOrganisationUnit.class;
             case "venue", "product" -> ExportDocument.class;
+            case "grant" -> ExportFunding.class;
+            case "topic" -> ExportResearchArea.class;
             default -> null;
         };
     }
@@ -169,6 +201,8 @@ public class SKGIFExportController {
             case "organisation" -> OrganisationFilteringUtil.SUPPORTED_FILTERS;
             case "venue" -> VenueFilteringUtil.SUPPORTED_FILTERS;
             case "product" -> ResearchProductFilteringUtil.SUPPORTED_FILTERS;
+            case "grant" -> GrantFilteringUtil.SUPPORTED_FILTERS;
+            case "topic" -> TopicFilteringUtil.SUPPORTED_FILTERS;
             default -> Collections.emptyList();
         };
     }

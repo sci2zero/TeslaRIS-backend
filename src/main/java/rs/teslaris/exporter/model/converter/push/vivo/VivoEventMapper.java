@@ -8,6 +8,7 @@ import static rs.teslaris.exporter.model.converter.push.vivo.VivoRdfSupport.VIVO
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.apache.jena.rdf.model.Model;
 import org.apache.jena.rdf.model.ModelFactory;
@@ -86,6 +87,15 @@ public class VivoEventMapper implements RdfMapper<ExportEvent> {
     @Override
     public Class<ExportEvent> sourceType() {
         return ExportEvent.class;
+    }
+
+    @Override
+    public Optional<String> navigationUri(ExportEvent snapshot, PushTarget target) {
+        if (Objects.isNull(snapshot.getDatabaseId())) {
+            return Optional.empty();
+        }
+
+        return Optional.of(VivoRdfSupport.eventUri(target, snapshot.getDatabaseId()));
     }
 
     @Override

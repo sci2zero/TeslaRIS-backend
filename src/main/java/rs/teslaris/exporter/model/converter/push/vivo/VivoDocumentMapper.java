@@ -11,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.apache.jena.datatypes.xsd.XSDDatatype;
@@ -269,6 +270,15 @@ public class VivoDocumentMapper implements RdfMapper<ExportDocument> {
     }
 
     @Override
+    public Optional<String> navigationUri(ExportDocument snapshot, PushTarget target) {
+        if (Objects.isNull(snapshot.getDatabaseId())) {
+            return Optional.empty();
+        }
+
+        return Optional.of(uri(target, snapshot));
+    }
+
+    @Override
     public Model toRdf(ExportDocument snapshot, PushTarget target) {
         return map(snapshot, target).model();
     }
@@ -506,7 +516,7 @@ public class VivoDocumentMapper implements RdfMapper<ExportDocument> {
 
             Resource agent;
             var person = contribution.getPerson();
-            if (Objects.nonNull(person) && Objects.nonNull(person.getDatabaseId())) {
+            if (VivoRdfSupport.isPushed(person)) {
                 agent = model.createResource(
                     VivoRdfSupport.personUri(target, person.getDatabaseId()));
                 references.add(

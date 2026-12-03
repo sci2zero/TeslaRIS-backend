@@ -20,6 +20,10 @@ public record IdentifierResponseDTO(
 
     String urlTemplate,
 
-    Boolean featured
+    Boolean featured,
+
+    Boolean valuePrefixedWithCode,
+
+    Boolean valueHidden
 ) {
 }

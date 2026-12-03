@@ -28,7 +28,9 @@
         "projects",
         "fundings"
       ],
-      "creditAllFundingsWithoutFundingParts": true
+      "creditAllFundingsWithoutFundingParts": true,
+      "targetNavigationIdentifier": "vivo-local",
+      "targetHostUrl": "http://localhost:8080/vivo"
     }
   ]
 }

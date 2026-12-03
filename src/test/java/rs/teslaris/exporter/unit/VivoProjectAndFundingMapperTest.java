@@ -99,7 +99,7 @@ public class VivoProjectAndFundingMapperTest {
         return new PushTarget("vivo-local", "vivo", true, "http://vivo.example/api/sparqlUpdate",
             "http://graph.example", NS, new Auth(AuthType.NONE, null, null), 100, null,
             List.of("EN", "SR"), List.of("projects", "fundings"),
-            creditAllFundingsWithoutFundingParts);
+            creditAllFundingsWithoutFundingParts, null, null);
     }
 
     private static List<ExportMultilingualContent> english(String content) {
@@ -587,7 +587,7 @@ public class VivoProjectAndFundingMapperTest {
         var target = new PushTarget("vivo-local", "vivo", true,
             "http://vivo.example/api/sparqlUpdate", "http://graph.example", NS,
             new Auth(AuthType.NONE, null, null), 100, null, List.of("EN", "SR", "PT"),
-            List.of("projects", "fundings"), null);
+            List.of("projects", "fundings"), null, null, null);
         var project = project();
         project.setName(new ArrayList<>(List.of(
             new ExportMultilingualContent("PT", "Redes Inteligentes", 1))));

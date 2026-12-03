@@ -3,6 +3,7 @@ package rs.teslaris.importer.model.converter.harvest;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
@@ -13,6 +14,7 @@ import rs.teslaris.core.model.document.ProceedingsPublicationType;
 import rs.teslaris.core.model.skgif.agent.Agent;
 import rs.teslaris.core.model.skgif.agent.SKGIFOrganisation;
 import rs.teslaris.core.model.skgif.agent.SKGIFPerson;
+import rs.teslaris.core.model.skgif.common.SKGIFAgentRef;
 import rs.teslaris.core.model.skgif.researchproduct.ResearchProduct;
 import rs.teslaris.core.model.skgif.venue.Venue;
 import rs.teslaris.core.util.functional.FunctionalUtil;
@@ -199,6 +201,31 @@ public class SKGIFConverter {
         }
     }
 
+    /**
+     * The usable value of a contribution reference. A reference is a local identifier, or an
+     * object holding both the identifier and the name. A generated identifier does not resolve,
+     * so the name is taken instead.
+     */
+    private static String referenceValue(Object by) {
+        if (by instanceof String value) {
+            return StringUtil.valueExists(value) ? value.trim() : null;
+        }
+
+        if (!(by instanceof Map<?, ?> reference)) {
+            return null;
+        }
+
+        var localIdentifier = reference.get("local_identifier");
+        var name = reference.get("name");
+
+        if (Objects.nonNull(localIdentifier) &&
+            !String.valueOf(localIdentifier).contains(SKGIFAgentRef.GENERATED_PREFIX)) {
+            return String.valueOf(localIdentifier);
+        }
+
+        return Objects.nonNull(name) ? String.valueOf(name) : null;
+    }
+
     private static void setContributorInformation(ResearchProduct record, DocumentImport document,
                                                   String baseUrl, String sourceIdentifierPrefix) {
         FunctionalUtil.forEachWithCounter(record.getContributions(), (i, contribution) -> {
@@ -211,9 +238,14 @@ public class SKGIFConverter {
             authorship.setContributionType(DocumentContributionType.AUTHOR);
             authorship.setIsCorrespondingContributor(false);
 
-            if (contribution.getBy().startsWith("(" + sourceIdentifierPrefix + ")")) {
+            var by = referenceValue(contribution.getBy());
+            if (Objects.isNull(by)) {
+                return;
+            }
+
+            if (by.startsWith("(" + sourceIdentifierPrefix + ")")) {
                 SKGIFImportUtility.fetchEntityFromExternalGraph(
-                    contribution.getBy(),
+                    by,
                     "person",
                     Agent.class,
                     baseUrl
@@ -294,8 +326,9 @@ public class SKGIFConverter {
                 });
             } else {
                 var person = new Person();
-                var nameParts = contribution.getBy().split(" ");
-                person.setName(new PersonName(nameParts[0], "", nameParts[1]));
+                var nameParts = by.trim().split("\\s+");
+                person.setName(new PersonName(nameParts[0], "",
+                    nameParts.length > 1 ? nameParts[nameParts.length - 1] : ""));
                 person.setImportId(String.valueOf(authorship.getOrderNumber()));
 
                 authorship.setPerson(person);

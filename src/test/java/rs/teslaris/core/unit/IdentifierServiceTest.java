@@ -20,15 +20,19 @@ import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.cache.CacheManager;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import rs.teslaris.core.dto.identifier.IdentifierDTO;
+import rs.teslaris.core.dto.identifier.NavigationIdentifierDTO;
 import rs.teslaris.core.model.commontypes.AccessLevel;
 import rs.teslaris.core.model.commontypes.ApplicableEntityType;
+import rs.teslaris.core.model.commontypes.LanguageTag;
 import rs.teslaris.core.model.identifier.Identifier;
 import rs.teslaris.core.repository.identifier.IdentifierRepository;
 import rs.teslaris.core.service.impl.identifier.IdentifierServiceImpl;
+import rs.teslaris.core.service.interfaces.commontypes.LanguageTagService;
 import rs.teslaris.core.service.interfaces.commontypes.MultilingualContentService;
 import rs.teslaris.core.util.exceptionhandling.exception.IdentifierCodeInUseException;
 import rs.teslaris.core.util.exceptionhandling.exception.IdentifierException;
@@ -44,9 +48,33 @@ class IdentifierServiceTest {
     @Mock
     private MultilingualContentService multilingualContentService;
 
+    @Mock
+    private LanguageTagService languageTagService;
+
+    @Mock
+    private CacheManager cacheManager;
+
     @InjectMocks
     private IdentifierServiceImpl identifierService;
 
+    private static NavigationIdentifierDTO navigationIdentifier() {
+        return new NavigationIdentifierDTO("vivo-local", "VIVO",
+            "http://vivo.example/individual/{ID}", Set.of(ApplicableEntityType.PERSON));
+    }
+
+    private static Identifier existingNavigationIdentifier() {
+        var identifier = new Identifier();
+        identifier.setCode("vivo-local");
+        identifier.setAccessLevel(AccessLevel.OPEN);
+        identifier.setApplicableTypes(new HashSet<>(Set.of(ApplicableEntityType.PERSON)));
+        identifier.setUrlTemplate("http://vivo.example/individual/{ID}");
+        identifier.setRegularExpression("^vivo-local:teslaris-[a-z-]+-\\d+$");
+        identifier.setValuePrefixedWithCode(true);
+        return identifier;
+    }
+
+
+    // getIdentifiersApplicableToEntity
 
     @Test
     void shouldReadAllIdentifiers() {
@@ -85,9 +113,6 @@ class IdentifierServiceTest {
         verify(identifierRepository).readAll("en", pageable);
     }
 
-
-    // getIdentifiersApplicableToEntity
-
     @Test
     void shouldGetIdentifiersApplicableToEntity() {
         // Given
@@ -111,6 +136,9 @@ class IdentifierServiceTest {
         assertEquals(2, result.size());
         verify(identifierRepository).getIdentifiersApplicableToEntity(applicableEntityTypes);
     }
+
+
+    // readIdentifierById
 
     @Test
     void shouldAddAllTypeWhenNotPresentInApplicableTypes() {
@@ -142,9 +170,6 @@ class IdentifierServiceTest {
         assertFalse(applicableEntityTypes.contains(ApplicableEntityType.ALL));
         verify(identifierRepository).getIdentifiersApplicableToEntity(applicableEntityTypes);
     }
-
-
-    // readIdentifierById
 
     @Test
     void shouldReadIdentifierById() {
@@ -201,6 +226,11 @@ class IdentifierServiceTest {
             identifierService.readIdentifierAccessLevel(identifierId));
     }
 
+
+    // createIdentifier
+
+    // getOrCreateNavigationIdentifier
+
     @Test
     void shouldGetIdentifierByCode() {
         // Given
@@ -231,15 +261,126 @@ class IdentifierServiceTest {
         verify(identifierRepository).findByCode("UNKNOWN");
     }
 
+    @Test
+    void shouldCreateMissingNavigationIdentifier() {
+        // Given
+        var english = new LanguageTag();
+        english.setId(1);
+        when(identifierRepository.findByCode("vivo-local")).thenReturn(null);
+        when(languageTagService.findLanguageTagByValue("EN")).thenReturn(english);
+        when(identifierRepository.save(any())).thenAnswer(i -> i.getArgument(0));
 
-    // createIdentifier
+        // When
+        var result = identifierService.getOrCreateNavigationIdentifier(navigationIdentifier());
+
+        // Then
+        assertEquals("vivo-local", result.getCode());
+        assertEquals(AccessLevel.OPEN, result.getAccessLevel());
+        assertEquals("http://vivo.example/individual/{ID}", result.getUrlTemplate());
+        assertTrue(result.getValuePrefixedWithCode());
+        assertTrue(result.getValueHidden());
+        assertTrue(result.getFeatured());
+        assertTrue("vivo-local:teslaris-person-1".matches(result.getRegularExpression()));
+    }
+
+    @Test
+    void shouldThrowExceptionWhenEnglishLanguageTagDoesNotExist() {
+        // Given
+        when(identifierRepository.findByCode("vivo-local")).thenReturn(null);
+        when(languageTagService.findLanguageTagByValue("EN")).thenReturn(new LanguageTag());
+
+        // When & Then
+        assertThrows(IdentifierException.class, () ->
+            identifierService.getOrCreateNavigationIdentifier(navigationIdentifier()));
+
+        verify(identifierRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldReturnExistingNavigationIdentifier() {
+        // Given
+        when(identifierRepository.findByCode("vivo-local"))
+            .thenReturn(existingNavigationIdentifier());
+
+        // When
+        var result = identifierService.getOrCreateNavigationIdentifier(navigationIdentifier());
+
+        // Then
+        assertEquals("vivo-local", result.getCode());
+        verify(identifierRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldThrowExceptionWhenNavigationIdentifierIsNotOpen() {
+        // Given
+        var identifier = existingNavigationIdentifier();
+        identifier.setAccessLevel(AccessLevel.CLOSED);
+        when(identifierRepository.findByCode("vivo-local")).thenReturn(identifier);
+
+        // When & Then
+        assertThrows(IdentifierException.class, () ->
+            identifierService.getOrCreateNavigationIdentifier(navigationIdentifier()));
+    }
+
+    @Test
+    void shouldChangeUrlTemplateOfNavigationIdentifierToConfiguredOne() {
+        // Given
+        var identifier = existingNavigationIdentifier();
+        identifier.setUrlTemplate("http://other.example/individual/{ID}");
+        when(identifierRepository.findByCode("vivo-local")).thenReturn(identifier);
+        when(identifierRepository.save(any())).thenAnswer(
+            invocation -> invocation.getArgument(0));
+
+        // When
+        var result = identifierService.getOrCreateNavigationIdentifier(navigationIdentifier());
+
+        // Then
+        assertEquals("http://vivo.example/individual/{ID}", result.getUrlTemplate());
+        verify(identifierRepository).save(identifier);
+    }
+
+    @Test
+    void shouldThrowExceptionWhenNavigationIdentifierRefusesItsOwnValues() {
+        // Given
+        var identifier = existingNavigationIdentifier();
+        identifier.setRegularExpression("^[0-9]+$");
+        when(identifierRepository.findByCode("vivo-local")).thenReturn(identifier);
+
+        // When & Then
+        assertThrows(IdentifierException.class, () ->
+            identifierService.getOrCreateNavigationIdentifier(navigationIdentifier()));
+    }
+
+    @Test
+    void shouldThrowExceptionWhenNavigationIdentifierIsNotApplicableToPushedTypes() {
+        // Given
+        var identifier = existingNavigationIdentifier();
+        identifier.setApplicableTypes(new HashSet<>(Set.of(ApplicableEntityType.DOCUMENT)));
+        when(identifierRepository.findByCode("vivo-local")).thenReturn(identifier);
+
+        // When & Then
+        assertThrows(IdentifierException.class, () ->
+            identifierService.getOrCreateNavigationIdentifier(navigationIdentifier()));
+    }
+
+    @Test
+    void shouldThrowExceptionWhenNavigationIdentifierDoesNotPrefixItsValues() {
+        // Given
+        var identifier = existingNavigationIdentifier();
+        identifier.setValuePrefixedWithCode(false);
+        when(identifierRepository.findByCode("vivo-local")).thenReturn(identifier);
+
+        // When & Then
+        assertThrows(IdentifierException.class, () ->
+            identifierService.getOrCreateNavigationIdentifier(navigationIdentifier()));
+    }
 
     @Test
     void shouldCreateIdentifier() {
         // Given
         var dto = new IdentifierDTO(null, "DOI",
             List.of(), List.of(), AccessLevel.OPEN, List.of(ApplicableEntityType.DOCUMENT),
-            null, null, false);
+            null, null, false, null, null);
 
         when(identifierRepository.identifierCodeInUse(dto.code(), null)).thenReturn(false);
         when(multilingualContentService.getMultilingualContentAndSetDefaultsIfNonExistent(any()))
@@ -260,7 +401,7 @@ class IdentifierServiceTest {
         // Given
         var dto = new IdentifierDTO(null, "DOI",
             List.of(), List.of(), AccessLevel.OPEN, List.of(ApplicableEntityType.DOCUMENT),
-            null, null, true);
+            null, null, true, null, null);
 
         when(identifierRepository.identifierCodeInUse(dto.code(), null)).thenReturn(false);
         when(multilingualContentService.getMultilingualContentAndSetDefaultsIfNonExistent(any()))
@@ -279,7 +420,7 @@ class IdentifierServiceTest {
         // Given
         var dto = new IdentifierDTO(null, "DOI",
             List.of(), List.of(), AccessLevel.OPEN, List.of(ApplicableEntityType.DOCUMENT),
-            null, null, null);
+            null, null, null, null, null);
 
         when(identifierRepository.identifierCodeInUse(dto.code(), null)).thenReturn(false);
         when(multilingualContentService.getMultilingualContentAndSetDefaultsIfNonExistent(any()))
@@ -298,7 +439,7 @@ class IdentifierServiceTest {
         // Given
         var dto = new IdentifierDTO(null, "ORCID",
             List.of(), List.of(), AccessLevel.OPEN, List.of(ApplicableEntityType.PERSON),
-            null, "https://orcid.org/{ID}", false);
+            null, "https://orcid.org/{ID}", false, null, null);
 
         when(identifierRepository.identifierCodeInUse(dto.code(), null)).thenReturn(false);
         when(multilingualContentService.getMultilingualContentAndSetDefaultsIfNonExistent(any()))
@@ -317,7 +458,7 @@ class IdentifierServiceTest {
         // Given
         var dto = new IdentifierDTO(null, "ORCID",
             List.of(), List.of(), AccessLevel.OPEN, List.of(ApplicableEntityType.PERSON),
-            null, "https://orcid.org/", false);
+            null, "https://orcid.org/", false, null, null);
 
         when(identifierRepository.identifierCodeInUse(dto.code(), null)).thenReturn(false);
 
@@ -332,7 +473,7 @@ class IdentifierServiceTest {
         // Given
         var dto = new IdentifierDTO(null, "ISSN",
             List.of(), List.of(), AccessLevel.OPEN, List.of(ApplicableEntityType.DOCUMENT),
-            null, "urn:issn:{ID}", false);
+            null, "urn:issn:{ID}", false, null, null);
 
         when(identifierRepository.identifierCodeInUse(dto.code(), null)).thenReturn(false);
 
@@ -347,7 +488,7 @@ class IdentifierServiceTest {
         // Given
         var dto = new IdentifierDTO(null, "DOI", List.of(), List.of(),
             AccessLevel.OPEN, List.of(ApplicableEntityType.DOCUMENT),
-            null, null, false);
+            null, null, false, null, null);
 
         when(identifierRepository.identifierCodeInUse(dto.code(), null)).thenReturn(true);
 
@@ -366,7 +507,7 @@ class IdentifierServiceTest {
         identifier.setId(identifierId);
         var dto = new IdentifierDTO(1, "ISSN",
             List.of(), List.of(), AccessLevel.OPEN,
-            List.of(ApplicableEntityType.DOCUMENT), null, null, false);
+            List.of(ApplicableEntityType.DOCUMENT), null, null, false, null, null);
 
         when(identifierRepository.findById(identifierId)).thenReturn(Optional.of(identifier));
         when(identifierRepository.identifierCodeInUse(dto.code(), identifierId)).thenReturn(false);
@@ -389,7 +530,7 @@ class IdentifierServiceTest {
         var identifier = new Identifier();
         identifier.setId(identifierId);
         var dto = new IdentifierDTO(1, "DOI", List.of(), List.of(),
-            AccessLevel.OPEN, null, null, null, false);
+            AccessLevel.OPEN, null, null, null, false, null, null);
 
         when(identifierRepository.findById(identifierId)).thenReturn(Optional.of(identifier));
         when(identifierRepository.identifierCodeInUse(dto.code(), identifierId)).thenReturn(true);

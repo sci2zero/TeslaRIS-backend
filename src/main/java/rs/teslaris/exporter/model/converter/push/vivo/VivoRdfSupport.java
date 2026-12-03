@@ -31,7 +31,9 @@ import rs.teslaris.core.util.persistence.IdentifierUtil;
 import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.exporter.model.common.ExportEntityIdentifier;
 import rs.teslaris.exporter.model.common.ExportMultilingualContent;
+import rs.teslaris.exporter.model.common.ExportPerson;
 import rs.teslaris.exporter.model.push.PushEntityType;
+import rs.teslaris.exporter.util.PushTargetsConfigurationLoader;
 import rs.teslaris.exporter.util.PushTargetsConfigurationLoader.PushTarget;
 import rs.teslaris.exporter.util.push.EntityReference;
 import rs.teslaris.exporter.util.push.SharedNode;
@@ -350,6 +352,8 @@ public final class VivoRdfSupport {
      * Adds a link for each identifier that has a URL template, sorted by code and value. A URL
      * that is already in the list is not added again. Keys are made from the code and are
      * unique in the list.
+     * <p>
+     * A push never sends the identifier of a push target, because it addresses the entity there.
      */
     public static void addIdentifierLinks(List<Link> links,
                                           List<ExportEntityIdentifier> identifiers) {
@@ -357,10 +361,13 @@ public final class VivoRdfSupport {
             return;
         }
 
+        var navigationIdentifierCodes = PushTargetsConfigurationLoader.navigationIdentifierCodes();
+
         var keys = new HashSet<String>();
         links.forEach(link -> keys.add(link.key()));
         identifiers.stream()
             .filter(identifier -> StringUtil.valueExists(identifier.getCode()))
+            .filter(identifier -> !navigationIdentifierCodes.contains(identifier.getCode()))
             .sorted(Comparator
                 .comparing(ExportEntityIdentifier::getCode)
                 .thenComparing(identifier -> String.valueOf(identifier.getValue())))
@@ -473,6 +480,15 @@ public final class VivoRdfSupport {
 
     public static String fundingUri(PushTarget target, Integer databaseId) {
         return target.namespace() + "teslaris-funding-" + databaseId;
+    }
+
+    /**
+     * True when a contributor is a person that the target has: a hidden person has no individual
+     * in VIVO, so the entity sends a vCard with the display name instead of a link.
+     */
+    public static boolean isPushed(ExportPerson person) {
+        return Objects.nonNull(person) && Objects.nonNull(person.getDatabaseId()) &&
+            !Boolean.TRUE.equals(person.getDeleted());
     }
 
     public static String academicDegreeUri(PushTarget target, DegreeType degreeType) {

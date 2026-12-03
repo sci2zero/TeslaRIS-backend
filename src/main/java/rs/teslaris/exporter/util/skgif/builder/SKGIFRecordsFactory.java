@@ -12,13 +12,18 @@ import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Component;
 import rs.teslaris.core.service.interfaces.HealthCheckService;
 import rs.teslaris.exporter.model.common.ExportDocument;
+import rs.teslaris.exporter.model.common.ExportFunding;
 import rs.teslaris.exporter.model.common.ExportOrganisationUnit;
 import rs.teslaris.exporter.model.common.ExportPerson;
-import rs.teslaris.exporter.model.common.ExportPublicationType;
+import rs.teslaris.exporter.model.common.ExportResearchArea;
 import rs.teslaris.exporter.model.skgif.SKGIFDiscoverTypes;
+import rs.teslaris.exporter.util.skgif.GrantFilteringUtil;
 import rs.teslaris.exporter.util.skgif.OrganisationFilteringUtil;
 import rs.teslaris.exporter.util.skgif.PersonFilteringUtil;
 import rs.teslaris.exporter.util.skgif.ResearchProductFilteringUtil;
+import rs.teslaris.exporter.util.skgif.SKGIFLocalIdentifier;
+import rs.teslaris.exporter.util.skgif.SKGIFVisibilityCriteria;
+import rs.teslaris.exporter.util.skgif.TopicFilteringUtil;
 import rs.teslaris.exporter.util.skgif.VenueFilteringUtil;
 
 @Component
@@ -41,8 +46,8 @@ public class SKGIFRecordsFactory {
     @Value("${app.git.tag}")
     private String gitTag;
 
-    @Value("${frontend.application.address}")
-    private String appUrl;
+    @Value("${export.base.url}")
+    private String exportBaseUrl;
 
 
     public SKGIFDiscoverTypes.ApiDiscoveryResponse createDefaultDiscovery() {
@@ -50,7 +55,7 @@ public class SKGIFRecordsFactory {
             .context(List.of(
                 "https://w3id.org/skg-if/context/1.1.0/skg-if.json",
                 "https://w3id.org/skg-if/context/1.0.0/skg-if-api.json",
-                Map.of("@base", appUrl + getPathSeparator(appUrl) + "skg-if/api/")
+                Map.of("@base", getApiBaseUrl())
             ))
             .api(new SKGIFDiscoverTypes.ApiInfo(
                 "TeslaRIS SKG-IF API",
@@ -68,7 +73,7 @@ public class SKGIFRecordsFactory {
                     "https://www.gnu.org/licenses/gpl-3.0.en.html#license-text")
             ))
             .server(new SKGIFDiscoverTypes.ServerInfo(
-                appUrl + getPathSeparator(appUrl) + "skg-if/api/",
+                getApiBaseUrl(),
                 "production", null, null
             ))
             .collections(List.of(
@@ -106,6 +111,24 @@ public class SKGIFRecordsFactory {
                     (int) mongoTemplate.count(getCollectionQuery(ExportDocument.class, true),
                         ExportDocument.class),
                     VenueFilteringUtil.SUPPORTED_FILTERS,
+                    getDefaultPaginationOptions(),
+                    Collections.emptyList()
+                ),
+                new SKGIFDiscoverTypes.CollectionInfo(
+                    "skgif:Collection", "Grants", "/grant", "grant",
+                    "Awarded fundings, with the details of the funded project they belong to.",
+                    (int) mongoTemplate.count(getCollectionQuery(ExportFunding.class, false),
+                        ExportFunding.class),
+                    GrantFilteringUtil.SUPPORTED_FILTERS,
+                    getDefaultPaginationOptions(),
+                    Collections.emptyList()
+                ),
+                new SKGIFDiscoverTypes.CollectionInfo(
+                    "skgif:Collection", "Topics", "/topic", "topic",
+                    "Research areas, used as the topics of research products.",
+                    (int) mongoTemplate.count(getCollectionQuery(ExportResearchArea.class, false),
+                        ExportResearchArea.class),
+                    TopicFilteringUtil.SUPPORTED_FILTERS,
                     getDefaultPaginationOptions(),
                     Collections.emptyList()
                 )
@@ -150,14 +173,16 @@ public class SKGIFRecordsFactory {
                 "persons", "/person",
                 "organisations", "/organisation",
                 "venues", "/venue",
+                "grants", "/grant",
+                "topics", "/topic",
                 "discovery", "/skg-if"
             ))
             .metrics(null) // not collected right now
             .build();
     }
 
-    private String getPathSeparator(String baseUrl) {
-        return baseUrl.endsWith("/") ? "" : "/";
+    private String getApiBaseUrl() {
+        return exportBaseUrl + (exportBaseUrl.endsWith("/") ? "" : "/") + "api/skg-if/";
     }
 
     private SKGIFDiscoverTypes.PaginationOptions getDefaultPaginationOptions() {
@@ -166,12 +191,10 @@ public class SKGIFRecordsFactory {
 
     private Query getCollectionQuery(Class<?> entityClass, boolean isVenue) {
         var query = new Query();
-        query.addCriteria(Criteria.where("deleted").is(false));
+        SKGIFVisibilityCriteria.addVisibilityCriteria(query, entityClass);
 
         if (entityClass.equals(ExportDocument.class)) {
-            var venueTypes =
-                List.of(ExportPublicationType.JOURNAL, ExportPublicationType.PROCEEDINGS,
-                    ExportPublicationType.MONOGRAPH);
+            var venueTypes = SKGIFLocalIdentifier.VENUE_TYPES;
             if (isVenue) {
                 query.addCriteria(Criteria.where("type").in(venueTypes));
             } else {

@@ -11,6 +11,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
+import rs.teslaris.core.model.oaipmh.funding.FundingConvertable;
+import rs.teslaris.core.model.oaipmh.project.ProjectConvertable;
 import rs.teslaris.core.model.oaipmh.publication.PublicationConvertable;
 
 @XmlAccessorType(XmlAccessType.FIELD)
@@ -20,7 +22,7 @@ import rs.teslaris.core.model.oaipmh.publication.PublicationConvertable;
 @NoArgsConstructor
 @AllArgsConstructor
 @ToString
-public class Dim implements PublicationConvertable {
+public class Dim implements PublicationConvertable, ProjectConvertable, FundingConvertable {
 
     @XmlElement(name = "field", namespace = "http://www.dspace.org/xmlns/dspace/dim")
     private List<DimField> fields = new ArrayList<>();

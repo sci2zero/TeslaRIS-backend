@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.apache.jena.rdf.model.Model;
@@ -170,6 +171,15 @@ public class VivoProjectMapper implements RdfMapper<ExportProject> {
     }
 
     @Override
+    public Optional<String> navigationUri(ExportProject snapshot, PushTarget target) {
+        if (Objects.isNull(snapshot.getDatabaseId())) {
+            return Optional.empty();
+        }
+
+        return Optional.of(VivoRdfSupport.projectUri(target, snapshot.getDatabaseId()));
+    }
+
+    @Override
     public Model toRdf(ExportProject snapshot, PushTarget target) {
         return map(snapshot, target).model();
     }
@@ -223,7 +233,7 @@ public class VivoProjectMapper implements RdfMapper<ExportProject> {
             var roleUri = uri + "-role-" + (i + 1);
 
             Resource personResource;
-            if (Objects.nonNull(person) && Objects.nonNull(person.getDatabaseId())) {
+            if (VivoRdfSupport.isPushed(person)) {
                 personResource =
                     model.createResource(VivoRdfSupport.personUri(target, person.getDatabaseId()));
                 references.add(new EntityReference(PushEntityType.PERSONS, person.getDatabaseId()));

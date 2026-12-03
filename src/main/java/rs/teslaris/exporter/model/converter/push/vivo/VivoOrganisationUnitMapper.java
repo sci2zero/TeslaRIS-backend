@@ -68,6 +68,15 @@ public class VivoOrganisationUnitMapper implements RdfMapper<ExportOrganisationU
     }
 
     @Override
+    public Optional<String> navigationUri(ExportOrganisationUnit snapshot, PushTarget target) {
+        if (Objects.isNull(snapshot.getDatabaseId())) {
+            return Optional.empty();
+        }
+
+        return Optional.of(VivoRdfSupport.organisationUnitUri(target, snapshot.getDatabaseId()));
+    }
+
+    @Override
     public Model toRdf(ExportOrganisationUnit snapshot, PushTarget target) {
         return map(snapshot, target).model();
     }

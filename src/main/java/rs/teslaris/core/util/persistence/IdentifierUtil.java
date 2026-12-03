@@ -19,6 +19,9 @@ import rs.teslaris.core.util.search.CollectionOperations;
 public class IdentifierUtil {
 
     public static final String ID_PLACEHOLDER = "{ID}";
+    public static final String VALUE_PREFIX_SEPARATOR = ":";
+    // A code must be safe inside a regular expression and inside a URL path segment.
+    public static final Pattern CODE_PATTERN = Pattern.compile("^[A-Za-z0-9_-]+$");
     private static final Pattern URL_TEMPLATE_PATTERN =
         Pattern.compile("^https?://\\S+$", Pattern.CASE_INSENSITIVE);
     public static String identifierPrefix;
@@ -91,8 +94,40 @@ public class IdentifierUtil {
         return localIdentifier.trim().replace(IdentifierUtil.identifierPrefix, "");
     }
 
+    public static String prefixedValue(String code, String localValue) {
+        return code + VALUE_PREFIX_SEPARATOR + localValue;
+    }
+
+    // A value without the prefix is returned without a change.
+    public static String unprefixedValue(String code, Boolean valuePrefixedWithCode, String value) {
+        if (!Boolean.TRUE.equals(valuePrefixedWithCode) || Objects.isNull(code) ||
+            Objects.isNull(value)) {
+            return value;
+        }
+
+        var prefix = code + VALUE_PREFIX_SEPARATOR;
+
+        return value.startsWith(prefix) ? value.substring(prefix.length()) : value;
+    }
+
+    // The code goes into the pattern without quoting, because the browser also compiles it.
+    public static String prefixedValuePattern(String code) {
+        return "^" + code + VALUE_PREFIX_SEPARATOR + "teslaris-[a-z-]+-\\d+$";
+    }
+
+    public static String prefixedValueSample(String code) {
+        return prefixedValue(code, "teslaris-person-1");
+    }
+
     public static boolean isResolvableUrlTemplate(String urlTemplate) {
         return Objects.nonNull(urlTemplate) && urlTemplate.contains(ID_PLACEHOLDER);
+    }
+
+    @Nullable
+    public static String buildIdentifierUrl(String urlTemplate, String code,
+                                            Boolean valuePrefixedWithCode, String value) {
+        return buildIdentifierUrl(urlTemplate,
+            unprefixedValue(code, valuePrefixedWithCode, value));
     }
 
     /**

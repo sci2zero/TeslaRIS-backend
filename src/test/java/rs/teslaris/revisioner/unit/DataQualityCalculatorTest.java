@@ -10,6 +10,7 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.document.DocumentDTO;
 import rs.teslaris.core.dto.document.MonographDTO;
 import rs.teslaris.core.dto.document.PersonDocumentContributionDTO;
@@ -44,6 +45,8 @@ public class DataQualityCalculatorTest {
     private static final String CONTRIBUTORS_MISSING = "contributorsMissing";
 
     private static final String NO_MANAGED_CONTRIBUTOR = "noManagedContributor";
+
+    private static final String TITLE_MISSING = "titleMissing";
 
     private static final List<String> TARGETS = List.of("Document");
 
@@ -131,6 +134,71 @@ public class DataQualityCalculatorTest {
 
         assertTrue(hasIssue(assessment, NO_MANAGED_CONTRIBUTOR));
         assertFalse(hasIssue(assessment, CONTRIBUTORS_MISSING));
+    }
+
+    @Test
+    public void shouldReportMissingTitleWhenTitleIsEmpty() {
+        var proceedings = new ProceedingsResponseDTO();
+        proceedings.setTitle(List.of());
+
+        var assessment = assess(proceedings, DocumentPublicationType.PROCEEDINGS);
+
+        assertTrue(hasIssue(assessment, TITLE_MISSING));
+    }
+
+    @Test
+    public void shouldReportMissingTitleWhenOnlyEntryIsNotInformed() {
+        var proceedings = new ProceedingsResponseDTO();
+        proceedings.setTitle(List.of(title("EN", "Not Informed")));
+
+        var assessment = assess(proceedings, DocumentPublicationType.PROCEEDINGS);
+
+        assertTrue(hasIssue(assessment, TITLE_MISSING));
+    }
+
+    @Test
+    public void shouldReportMissingTitleWhenNotInformedIsLowercase() {
+        var proceedings = new ProceedingsResponseDTO();
+        proceedings.setTitle(List.of(title("EN", "not informed")));
+
+        var assessment = assess(proceedings, DocumentPublicationType.PROCEEDINGS);
+
+        assertTrue(hasIssue(assessment, TITLE_MISSING));
+    }
+
+    @Test
+    public void shouldReportMissingTitleWhenEveryEntryIsNotInformed() {
+        var proceedings = new ProceedingsResponseDTO();
+        proceedings.setTitle(List.of(title("SR", "Not informed"), title("EN", " NOT INFORMED ")));
+
+        var assessment = assess(proceedings, DocumentPublicationType.PROCEEDINGS);
+
+        assertTrue(hasIssue(assessment, TITLE_MISSING));
+    }
+
+    @Test
+    public void shouldNotReportMissingTitleWhenAnyEntryHasRealValue() {
+        var proceedings = new ProceedingsResponseDTO();
+        proceedings.setTitle(
+            List.of(title("SR", "Not Informed"), title("EN", "Proceedings of a Conference")));
+
+        var assessment = assess(proceedings, DocumentPublicationType.PROCEEDINGS);
+
+        assertFalse(hasIssue(assessment, TITLE_MISSING));
+    }
+
+    @Test
+    public void shouldNotReportMissingTitleWhenTitleHasRealValue() {
+        var proceedings = new ProceedingsResponseDTO();
+        proceedings.setTitle(List.of(title("EN", "Proceedings of a Conference")));
+
+        var assessment = assess(proceedings, DocumentPublicationType.PROCEEDINGS);
+
+        assertFalse(hasIssue(assessment, TITLE_MISSING));
+    }
+
+    private MultilingualContentDTO title(String languageTag, String content) {
+        return new MultilingualContentDTO(1, languageTag, content, 1);
     }
 
     private PersonDocumentContributionDTO unmanagedContribution() {

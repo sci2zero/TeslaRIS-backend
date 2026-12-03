@@ -53,6 +53,14 @@ public class MetadataPrepopulationServiceImpl implements MetadataPrepopulationSe
     private final LanguageTagService languageTagService;
 
     private static String normalizeBibtex(String bibtex) {
+        // Replace the citation key with a safe one, as some registration agencies
+        // return keys containing whitespace, e.g. @book{european commission. dg_..._2026,
+        // which is invalid BibTeX. The key itself is never used.
+        bibtex = bibtex.replaceFirst(
+            "\\A\\s*@(\\w+)\\s*\\{[^,={}]*,",
+            "@$1{entry,"
+        );
+
         // Wrap invalid month values e.g. month=July -> month={July}
         bibtex = bibtex.replaceAll(
             "(?i)month\\s*=\\s*([A-Za-z]+)(\\s*[,}])",
@@ -161,16 +169,108 @@ public class MetadataPrepopulationServiceImpl implements MetadataPrepopulationSe
                             LaTeXParser latexParser, LaTeXPrinter printer, Integer importPersonId) {
         var authorValue = bibEntry.getField(BibTeXEntry.KEY_AUTHOR);
         if (Objects.nonNull(authorValue) && Objects.nonNull(latexParser)) {
-            try {
-                var parsedAuthors = printer.print(
-                    latexParser.parse(StringUtil.normalizeUnicode(authorValue.toUserString())));
-                var authors = parsedAuthors.split(" and ");
-                metadata.setContributions(
-                    resolveContributionsFromAuthorNames(authors, importPersonId));
-            } catch (ParseException e) {
-                log.error("Error during BibTex author parsing: {}", e.getMessage());
+            var authors = new ArrayList<String>();
+            for (var rawAuthor : splitAuthorsRespectingBraces(authorValue.toUserString())) {
+                if (isFullyBraced(rawAuthor)) {
+                    // {{Organisation Name}} denotes a corporate author, not a person
+                    continue;
+                }
+
+                try {
+                    authors.add(printer.print(
+                        latexParser.parse(StringUtil.normalizeUnicode(rawAuthor))).trim());
+                } catch (ParseException e) {
+                    log.error("Error during BibTex author parsing: {}", e.getMessage());
+                }
+            }
+
+            removeUnbracedCorporateAuthors(authors);
+
+            metadata.setContributions(
+                resolveContributionsFromAuthorNames(authors.toArray(String[]::new),
+                    importPersonId));
+        }
+    }
+
+    /**
+     * Some registration agencies (e.g. EU Publications Office) list corporate authors without
+     * protecting braces, e.g. "European Commission. Directorate-General for Environment and
+     * Michez, Denis". When the other authors use the "Last, First" form, a name without a comma
+     * is treated as a corporate author and removed.
+     */
+    private static void removeUnbracedCorporateAuthors(List<String> authors) {
+        var authorsWithComma = authors.stream().filter(author -> author.contains(",")).count();
+        if (authorsWithComma == 0 || authorsWithComma == authors.size()) {
+            return;
+        }
+
+        if (authorsWithComma >= authors.size() - authorsWithComma) {
+            authors.removeIf(author -> !author.contains(","));
+        }
+    }
+
+    /**
+     * Splits a BibTeX author field on top-level "and" separators, so that "and" inside a
+     * braced name (e.g. {Ministry of Education and Science}) does not split it.
+     */
+    private static List<String> splitAuthorsRespectingBraces(String authorField) {
+        var authors = new ArrayList<String>();
+        var current = new StringBuilder();
+        var depth = 0;
+
+        for (var i = 0; i < authorField.length(); i++) {
+            var c = authorField.charAt(i);
+
+            if (c == '{') {
+                depth++;
+            } else if (c == '}') {
+                depth = Math.max(0, depth - 1);
+            } else if (depth == 0 && Character.isWhitespace(c) &&
+                authorField.regionMatches(true, i + 1, "and", 0, 3) &&
+                i + 4 < authorField.length() &&
+                Character.isWhitespace(authorField.charAt(i + 4))) {
+                addIfNotBlank(authors, current);
+                current.setLength(0);
+                i += 4;
+                continue;
+            }
+
+            current.append(c);
+        }
+
+        addIfNotBlank(authors, current);
+        return authors;
+    }
+
+    private static void addIfNotBlank(List<String> authors, StringBuilder author) {
+        var value = author.toString().trim();
+        if (!value.isEmpty()) {
+            authors.add(value);
+        }
+    }
+
+    /**
+     * Returns true when the whole name is wrapped in a single pair of braces.
+     */
+    private static boolean isFullyBraced(String author) {
+        if (!author.startsWith("{") || !author.endsWith("}")) {
+            return false;
+        }
+
+        var depth = 0;
+        for (var i = 0; i < author.length(); i++) {
+            var c = author.charAt(i);
+            if (c == '{') {
+                depth++;
+            } else if (c == '}') {
+                depth--;
+                if (depth == 0 && i < author.length() - 1) {
+                    return false; // first brace closes before the end, e.g. {A} and {B}
+                }
             }
         }
+
+        return depth == 0;
     }
 
     private void setPublishedInAndEntity(PrepopulatedMetadataDTO metadata, BibTeXEntry bibEntry) {

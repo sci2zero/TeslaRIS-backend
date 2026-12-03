@@ -25,8 +25,8 @@
         {
           "setSpec": "openaire_cris_funding",
           "setName": "OpenAIRE_CRIS_funding",
-          "identifierSetSpec": "Funding",
-          "commonEntityClass": null
+          "identifierSetSpec": "Fundings",
+          "commonEntityClass": "ExportFunding"
         },
         {
           "setSpec": "openaire_cris_orgunits",
@@ -60,7 +60,7 @@
           "setSpec": "openaire_cris_projects",
           "setName": "OpenAIRE_CRIS_projects",
           "identifierSetSpec": "Projects",
-          "commonEntityClass": null
+          "commonEntityClass": "ExportProject"
         },
         {
           "setSpec": "openaire_cris_publications",
@@ -81,6 +81,8 @@
         "BOOK_SERIES": "ps"
       },
       "typeMappings": {
+        "PROJECT": "(DEFAULT)project",
+        "FUNDING": "(GRANT)https://www.openaire.eu/cerif-profile/vocab/OpenAIRE_Funding_Types#Grant§https://www.openaire.eu/cerif-profile/vocab/OpenAIRE_Funding_Types;(AWARD)https://www.openaire.eu/cerif-profile/vocab/OpenAIRE_Funding_Types#Award§https://www.openaire.eu/cerif-profile/vocab/OpenAIRE_Funding_Types;(CONTRACT)https://www.openaire.eu/cerif-profile/vocab/OpenAIRE_Funding_Types#Contract§https://www.openaire.eu/cerif-profile/vocab/OpenAIRE_Funding_Types;(TENDER)https://www.openaire.eu/cerif-profile/vocab/OpenAIRE_Funding_Types#Tender§https://www.openaire.eu/cerif-profile/vocab/OpenAIRE_Funding_Types;(GIFT)https://www.openaire.eu/cerif-profile/vocab/OpenAIRE_Funding_Types#Gift§https://www.openaire.eu/cerif-profile/vocab/OpenAIRE_Funding_Types;(INTERNAL_FUNDING)https://www.openaire.eu/cerif-profile/vocab/OpenAIRE_Funding_Types#InternalFunding§https://www.openaire.eu/cerif-profile/vocab/OpenAIRE_Funding_Types;(CALL)https://www.openaire.eu/cerif-profile/vocab/OpenAIRE_Funding_Types#Call§https://www.openaire.eu/cerif-profile/vocab/OpenAIRE_Funding_Types;(FUNDING_PROGRAM)https://www.openaire.eu/cerif-profile/vocab/OpenAIRE_Funding_Types#FundingProgramme§https://www.openaire.eu/cerif-profile/vocab/OpenAIRE_Funding_Types;(DEFAULT)https://www.openaire.eu/cerif-profile/vocab/OpenAIRE_Funding_Types#Grant§https://www.openaire.eu/cerif-profile/vocab/OpenAIRE_Funding_Types",
         "EVENT": "(DEFAULT)https://w3id.org/cerif/vocab/EventTypes#Conference§https://w3id.org/cerif/vocab/EventTypes",
         "ORGANISATION_UNIT": "(DEFAULT)https://w3id.org/cerif/vocab/OrganisationTypes#HigherEducation§https://w3id.org/cerif/vocab/OrganisationTypes",
         "PROCEEDINGS": "(DEFAULT)http://purl.org/coar/resource_type/c_f744§https://www.openaire.eu/cerif-profile/vocab/COAR_Publication_Types",
@@ -288,8 +290,8 @@
         {
           "setSpec": "openaire_cris_funding",
           "setName": "OpenAIRE_CRIS_funding",
-          "identifierSetSpec": "Funding",
-          "commonEntityClass": null
+          "identifierSetSpec": "Fundings",
+          "commonEntityClass": "ExportFunding"
         },
         {
           "setSpec": "openaire_cris_orgunits",
@@ -323,7 +325,7 @@
           "setSpec": "openaire_cris_projects",
           "setName": "OpenAIRE_CRIS_projects",
           "identifierSetSpec": "Projects",
-          "commonEntityClass": null
+          "commonEntityClass": "ExportProject"
         },
         {
           "setSpec": "openaire_cris_publications",
@@ -347,6 +349,8 @@
       },
       "typeMappings": {
         "PERSON": "(DEFAULT)Osoba@sr;(DEFAULT)Person@en",
+        "PROJECT": "(DEFAULT)Projekat@sr;(DEFAULT)Project@en",
+        "FUNDING": "(DEFAULT)Finansiranje@sr;(DEFAULT)Funding@en",
         "EVENT": "(DEFAULT)Konferencija@sr;(DEFAULT)Conference@en",
         "ORGANISATION_UNIT": "(LEGAL)Instituticija@sr;(LEGAL)Institution@en;(DEFAULT)Organizaciona jedinica@sr;(DEFAULT)Organisation unit@en",
         "PROCEEDINGS": "(DEFAULT)Zbornik sa konferencije@sr;(DEFAULT)Conference Proceeding@en",
@@ -389,8 +393,8 @@
         {
           "setSpec": "openaire_cris_funding",
           "setName": "OpenAIRE_CRIS_funding",
-          "identifierSetSpec": "Funding",
-          "commonEntityClass": null
+          "identifierSetSpec": "Fundings",
+          "commonEntityClass": "ExportFunding"
         },
         {
           "setSpec": "openaire_cris_orgunits",
@@ -424,7 +428,7 @@
           "setSpec": "openaire_cris_projects",
           "setName": "OpenAIRE_CRIS_projects",
           "identifierSetSpec": "Projects",
-          "commonEntityClass": null
+          "commonEntityClass": "ExportProject"
         },
         {
           "setSpec": "openaire_cris_publications",
@@ -485,8 +489,8 @@
         {
           "setSpec": "openaire_cris_funding",
           "setName": "OpenAIRE_CRIS_funding",
-          "identifierSetSpec": "Funding",
-          "commonEntityClass": null
+          "identifierSetSpec": "Fundings",
+          "commonEntityClass": "ExportFunding"
         },
         {
           "setSpec": "openaire_cris_orgunits",
@@ -520,7 +524,7 @@
           "setSpec": "openaire_cris_projects",
           "setName": "OpenAIRE_CRIS_projects",
           "identifierSetSpec": "Projects",
-          "commonEntityClass": null
+          "commonEntityClass": "ExportProject"
         },
         {
           "setSpec": "openaire_cris_publications",

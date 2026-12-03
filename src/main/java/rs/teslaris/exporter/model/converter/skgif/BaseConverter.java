@@ -1,14 +1,75 @@
 package rs.teslaris.exporter.model.converter.skgif;
 
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import rs.teslaris.core.model.skgif.common.SKGIFAgentRef;
 import rs.teslaris.core.model.skgif.common.SKGIFIdentifier;
 import rs.teslaris.core.util.language.LanguageAbbreviations;
+import rs.teslaris.core.util.persistence.IdentifierUtil;
 import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.exporter.model.common.ExportDocument;
 import rs.teslaris.exporter.model.common.ExportMultilingualContent;
+import rs.teslaris.exporter.util.skgif.SKGIFLocalIdentifier;
 
 public class BaseConverter {
+
+    /**
+     * A reference to a person or an organisation. A record gives its identifier, and a name with
+     * no record behind it gives a nested object, because a plain name is read as a relative IRI
+     * in RDF and collapses onto the base address.
+     */
+    protected static Object agentReference(Integer databaseId, String displayName,
+                                           String entityType) {
+        if (Objects.nonNull(databaseId)) {
+            return SKGIFLocalIdentifier.of(entityType, databaseId);
+        }
+
+        if (!StringUtil.valueExists(displayName)) {
+            return null;
+        }
+
+        return new SKGIFAgentRef(
+            IdentifierUtil.identifierPrefix + SKGIFAgentRef.GENERATED_PREFIX + entityType + "-" +
+                toSlug(displayName), entityType, displayName.trim());
+    }
+
+    private static String toSlug(String value) {
+        var slug = value.trim().toLowerCase()
+            .replaceAll("[^a-z0-9]+", "-")
+            .replaceAll("(^-|-$)", "");
+
+        return slug.length() > 60 ? slug.substring(0, 60) : slug;
+    }
+
+    protected static Map<String, String> toLanguageMap(
+        List<ExportMultilingualContent> exportMC) {
+        if (Objects.isNull(exportMC) || exportMC.isEmpty()) {
+            return null;
+        }
+
+        var languageMap = new HashMap<String, String>();
+        exportMC.stream()
+            .filter(Objects::nonNull)
+            .filter(mc -> StringUtil.valueExists(mc.getLanguageTag()) &&
+                StringUtil.valueExists(mc.getContent()))
+            .sorted(Comparator.comparingInt(ExportMultilingualContent::getPriority))
+            .forEach(mc -> languageMap.putIfAbsent(mc.getLanguageTag().toLowerCase(),
+                mc.getContent()));
+
+        return languageMap.isEmpty() ? null : languageMap;
+    }
+
+    protected static String toDateTime(String date) {
+        return switch (date.length()) {
+            case 4 -> date + "-01-01T00:00:00";
+            case 7 -> date + "-01T00:00:00";
+            case 10 -> date + "T00:00:00";
+            default -> date;
+        };
+    }
 
     protected static String extractTitleFromMC(List<ExportMultilingualContent> exportMC) {
         if (Objects.isNull(exportMC)) {

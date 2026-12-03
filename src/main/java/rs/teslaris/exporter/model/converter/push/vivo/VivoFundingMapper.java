@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.apache.jena.rdf.model.Model;
 import org.apache.jena.rdf.model.ModelFactory;
@@ -116,6 +117,15 @@ public class VivoFundingMapper implements RdfMapper<ExportFunding> {
     @Override
     public Class<ExportFunding> sourceType() {
         return ExportFunding.class;
+    }
+
+    @Override
+    public Optional<String> navigationUri(ExportFunding snapshot, PushTarget target) {
+        if (Objects.isNull(snapshot.getDatabaseId())) {
+            return Optional.empty();
+        }
+
+        return Optional.of(VivoRdfSupport.fundingUri(target, snapshot.getDatabaseId()));
     }
 
     @Override
@@ -236,7 +246,7 @@ public class VivoFundingMapper implements RdfMapper<ExportFunding> {
 
             Resource bearer;
             var person = contribution.getPerson();
-            if (Objects.nonNull(person) && Objects.nonNull(person.getDatabaseId())) {
+            if (VivoRdfSupport.isPushed(person)) {
                 bearer = model.createResource(
                     VivoRdfSupport.personUri(target, person.getDatabaseId()));
                 grant.addProperty(relates, bearer);

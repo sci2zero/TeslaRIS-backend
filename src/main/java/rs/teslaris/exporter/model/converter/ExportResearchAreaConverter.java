@@ -28,6 +28,7 @@ public class ExportResearchAreaConverter extends ExportConverterBase {
                 researchArea.getSuperResearchArea().getId());
         }
         commonExportResearchArea.setSchemeName(researchArea.getSchemeName());
+        commonExportResearchArea.setProcessedName(researchArea.getProcessedName());
 
         return commonExportResearchArea;
     }

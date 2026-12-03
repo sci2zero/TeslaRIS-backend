@@ -36,7 +36,7 @@ public class VivoResearchAreaMapperTest {
     private static PushTarget target() {
         return new PushTarget("vivo-local", "vivo", true, "http://vivo.example/api/sparqlUpdate",
             "http://graph.example", NS, new Auth(AuthType.NONE, null, null), 100, null,
-            List.of("EN", "SR"), List.of("research_areas"), null);
+            List.of("EN", "SR"), List.of("research_areas"), null, null, null);
     }
 
     private static ExportResearchArea researchArea(Integer parentId, String schemeName) {

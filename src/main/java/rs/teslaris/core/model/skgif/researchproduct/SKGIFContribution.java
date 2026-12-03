@@ -1,13 +1,13 @@
 package rs.teslaris.core.model.skgif.researchproduct;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.nd4j.shade.jackson.annotation.JsonProperty;
 
 @Getter
 @Setter
@@ -18,7 +18,7 @@ import org.nd4j.shade.jackson.annotation.JsonProperty;
 public class SKGIFContribution {
 
     @JsonProperty("by")
-    private String by;
+    private Object by;
 
     @JsonProperty("declared_affiliations")
     private List<String> declaredAffiliations;

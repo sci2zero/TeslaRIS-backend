@@ -16,6 +16,8 @@ import rs.teslaris.core.model.oaipmh.dublincore.DC;
 import rs.teslaris.core.model.oaipmh.etdms.ETDMSThesis;
 import rs.teslaris.core.model.oaipmh.event.Event;
 import rs.teslaris.core.model.oaipmh.event.EventConvertable;
+import rs.teslaris.core.model.oaipmh.funding.Funding;
+import rs.teslaris.core.model.oaipmh.funding.FundingConvertable;
 import rs.teslaris.core.model.oaipmh.marc21.Marc21;
 import rs.teslaris.core.model.oaipmh.organisationunit.OrgUnit;
 import rs.teslaris.core.model.oaipmh.organisationunit.OrgUnitConvertable;
@@ -25,6 +27,8 @@ import rs.teslaris.core.model.oaipmh.person.Person;
 import rs.teslaris.core.model.oaipmh.person.PersonConvertable;
 import rs.teslaris.core.model.oaipmh.product.Product;
 import rs.teslaris.core.model.oaipmh.product.ProductConvertable;
+import rs.teslaris.core.model.oaipmh.project.Project;
+import rs.teslaris.core.model.oaipmh.project.ProjectConvertable;
 import rs.teslaris.core.model.oaipmh.publication.Publication;
 import rs.teslaris.core.model.oaipmh.publication.PublicationConvertable;
 
@@ -76,4 +80,18 @@ public class Metadata {
         @XmlElement(name = "dc", type = DC.class, namespace = "http://www.openarchives.org/OAI/2.0/oai_dc/")
     })
     private ProductConvertable product;
+
+    @XmlElements({
+        @XmlElement(name = "Project", type = Project.class, namespace = "https://www.openaire.eu/cerif-profile/1.1/"),
+        @XmlElement(name = "dc", type = DC.class, namespace = "http://www.openarchives.org/OAI/2.0/oai_dc/"),
+        @XmlElement(name = "dim", type = Dim.class, namespace = "http://www.dspace.org/xmlns/dspace/dim")
+    })
+    private ProjectConvertable project;
+
+    @XmlElements({
+        @XmlElement(name = "Funding", type = Funding.class, namespace = "https://www.openaire.eu/cerif-profile/1.1/"),
+        @XmlElement(name = "dc", type = DC.class, namespace = "http://www.openarchives.org/OAI/2.0/oai_dc/"),
+        @XmlElement(name = "dim", type = Dim.class, namespace = "http://www.dspace.org/xmlns/dspace/dim")
+    })
+    private FundingConvertable funding;
 }

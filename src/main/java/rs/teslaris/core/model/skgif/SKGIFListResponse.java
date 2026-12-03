@@ -30,7 +30,7 @@ public class SKGIFListResponse<T> {
 
     public SKGIFListResponse(String baseUrl) {
         this.context = Arrays.asList(
-            "https://w3id.org/skg-if/context/skg-if.json",
+            "https://w3id.org/skg-if/context/1.1.0/skg-if.json",
             "https://w3id.org/skg-if/context/1.0.0/skg-if-api.json",
             Map.of("@base", baseUrl + "/api/skg-if")
         );

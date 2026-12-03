@@ -1,13 +1,16 @@
 package rs.teslaris.exporter.service.impl;
 
+import static rs.teslaris.exporter.util.skgif.SKGIFVisibilityCriteria.addVisibilityCriteria;
+
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Objects;
-import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -24,15 +27,21 @@ import rs.teslaris.core.model.skgif.SearchResultPartOf;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.exporter.model.common.BaseExportEntity;
 import rs.teslaris.exporter.model.common.ExportDocument;
+import rs.teslaris.exporter.model.common.ExportFunding;
 import rs.teslaris.exporter.model.common.ExportPublicationType;
 import rs.teslaris.exporter.model.converter.skgif.AgentConverter;
+import rs.teslaris.exporter.model.converter.skgif.GrantConverter;
 import rs.teslaris.exporter.model.converter.skgif.ResearchProductConverter;
+import rs.teslaris.exporter.model.converter.skgif.TopicConverter;
 import rs.teslaris.exporter.model.converter.skgif.VenueConverter;
 import rs.teslaris.exporter.service.interfaces.SKGIFExportService;
+import rs.teslaris.exporter.util.skgif.GrantFilteringUtil;
 import rs.teslaris.exporter.util.skgif.OrganisationFilteringUtil;
 import rs.teslaris.exporter.util.skgif.PersonFilteringUtil;
 import rs.teslaris.exporter.util.skgif.ResearchProductFilteringUtil;
 import rs.teslaris.exporter.util.skgif.SKGIFFilterCriteria;
+import rs.teslaris.exporter.util.skgif.SKGIFLocalIdentifier;
+import rs.teslaris.exporter.util.skgif.TopicFilteringUtil;
 import rs.teslaris.exporter.util.skgif.VenueFilteringUtil;
 
 @Service
@@ -47,15 +56,20 @@ public class SKGIFExportServiceImpl implements SKGIFExportService {
 
 
     @Override
-    public <T extends BaseExportEntity> SKGIFSingleResponse<?> getEntityById(Class<T> entityClass,
-                                                                             Integer localIdentifier,
-                                                                             boolean isVenue) {
+    public <T extends BaseExportEntity> SKGIFSingleResponse<?> getEntityById(
+        Class<T> entityClass, Integer localIdentifier, boolean isVenue,
+        ExportPublicationType venueType) {
         var conversionMethod = getConversionMethod(entityClass, isVenue);
 
         var query = new Query();
         query.addCriteria(Criteria.where("database_id").is(localIdentifier));
-        query.addCriteria(Criteria.where("deleted").is(false));
-        addDocumentTypeConstraints(query, entityClass, isVenue);
+        addVisibilityCriteria(query, entityClass);
+
+        if (isVenue && Objects.nonNull(venueType)) {
+            query.addCriteria(Criteria.where("type").is(venueType));
+        } else {
+            addDocumentTypeConstraints(query, entityClass, isVenue);
+        }
 
         var records = mongoTemplate.find(query, entityClass);
 
@@ -88,7 +102,7 @@ public class SKGIFExportServiceImpl implements SKGIFExportService {
         var conversionMethod = getConversionMethod(entityClass, isVenue);
 
         var query = new Query();
-        query.addCriteria(Criteria.where("deleted").is(false));
+        addVisibilityCriteria(query, entityClass);
 
         if (!criteria.containsTypeFilter()) {
             addDocumentTypeConstraints(query, entityClass, isVenue);
@@ -105,7 +119,9 @@ public class SKGIFExportServiceImpl implements SKGIFExportService {
             try {
                 return ((List<Object>) conversionMethod.invoke(null, record)).getFirst();
             } catch (IllegalAccessException | InvocationTargetException e) {
-                log.error("Error while converting SKG-IF entity: {}", e.getMessage());
+                var cause = Objects.nonNull(e.getCause()) ? e.getCause() : e;
+                log.error("Error while converting SKG-IF entity {}: {}", record.getDatabaseId(),
+                    cause.toString());
                 return null;
             }
         }).filter(Objects::nonNull).toList();
@@ -122,6 +138,8 @@ public class SKGIFExportServiceImpl implements SKGIFExportService {
             case "ExportPerson", "ExportOrganisationUnit" -> AgentConverter.class;
             case "ExportDocument" ->
                 isVenue ? VenueConverter.class : ResearchProductConverter.class;
+            case "ExportFunding" -> GrantConverter.class;
+            case "ExportResearchArea" -> TopicConverter.class;
             default -> throw new IllegalArgumentException("No converter for: " + entityClass);
         };
     }
@@ -139,9 +157,7 @@ public class SKGIFExportServiceImpl implements SKGIFExportService {
 
     private void addDocumentTypeConstraints(Query query, Class<?> entityClass, boolean isVenue) {
         if (entityClass.equals(ExportDocument.class)) {
-            var venueTypes =
-                List.of(ExportPublicationType.JOURNAL, ExportPublicationType.PROCEEDINGS,
-                    ExportPublicationType.MONOGRAPH);
+            var venueTypes = SKGIFLocalIdentifier.VENUE_TYPES;
             if (isVenue) {
                 query.addCriteria(Criteria.where("type").in(venueTypes));
             } else {
@@ -182,68 +198,110 @@ public class SKGIFExportServiceImpl implements SKGIFExportService {
                 if (isVenue) {
                     VenueFilteringUtil.addQueryFilters(criteria, query);
                 } else {
+                    addGrantSideFilters(query, criteria);
                     ResearchProductFilteringUtil.addQueryFilters(criteria, query);
                 }
+                break;
+            case "ExportFunding":
+                GrantFilteringUtil.addQueryFilters(criteria, query);
+                break;
+            case "ExportResearchArea":
+                TopicFilteringUtil.addQueryFilters(criteria, query);
                 break;
             default:
                 throw new IllegalArgumentException("No filter handler for: " + entityClass);
         }
     }
 
+    /**
+     * Resolves the product filters that name a property of the grant rather than its identifier.
+     * The matching grants are looked up first, then the products are filtered by their IDs.
+     */
+    private void addGrantSideFilters(Query query, SKGIFFilterCriteria criteria) {
+        var grantFilters = new HashMap<String, String>();
+
+        criteria.getFilters().forEach((key, value) -> {
+            switch (key) {
+                case "funding.grant_number" -> grantFilters.put("grant_number", value);
+                case "funding.identifiers.id" -> grantFilters.put("identifiers.value", value);
+                case "funding.identifiers.scheme" -> grantFilters.put("identifiers.scheme", value);
+                default -> {
+                }
+            }
+        });
+
+        if (grantFilters.isEmpty()) {
+            return;
+        }
+
+        var grantQuery = new Query();
+        grantQuery.addCriteria(Criteria.where("deleted").is(false));
+        GrantFilteringUtil.addQueryFilters(SKGIFFilterCriteria.forFilters(grantFilters),
+            grantQuery);
+
+        var fundingIds = mongoTemplate.find(grantQuery, ExportFunding.class).stream()
+            .map(BaseExportEntity::getDatabaseId)
+            .filter(Objects::nonNull)
+            .toList();
+
+        query.addCriteria(Criteria.where("funding_ids").in(fundingIds));
+    }
+
     private SKGIFMeta getMetaInformation(String requestUrl, Pageable pageable, Long totalCount) {
         var meta = new SKGIFMeta();
 
-        Pattern pagePattern = Pattern.compile("[&?]page=(\\d+)");
-        Pattern pageSizePattern = Pattern.compile("[&?]page_size=(\\d+)");
-        var pageMatcher = pagePattern.matcher(requestUrl);
-        var pageSizeMatcher = pageSizePattern.matcher(requestUrl);
+        var urlParts = requestUrl.split("\\?", 2);
+        var path = urlParts[0];
+        var retainedParams = new ArrayList<String>();
 
-        if (pageMatcher.find() && pageSizeMatcher.find()) {
-            var pageParam = pageMatcher.group(0);
-            var pageSizeParam = pageSizeMatcher.group(0);
-            var pageParamNoValue = pageParam.split("=")[0] + "=";
-
-            var currentPage = Integer.parseInt(pageMatcher.group(1));
-            var pageSize = Integer.parseInt(pageSizeMatcher.group(1));
-
-            var lastPage = ((int) Math.ceil((double) totalCount / pageSize)) - 1;
-            var hasPrevPage = currentPage > 0;
-            var hasNextPage = currentPage < lastPage;
-
-            meta.setLocalIdentifier(requestUrl);
-
-            if (hasNextPage) {
-                meta.setNextPage(new SearchResultPage(
-                    requestUrl.replace(pageParam,
-                        pageParamNoValue + (pageable.getPageNumber() + 1))));
+        if (urlParts.length == 2) {
+            for (var param : urlParts[1].split("&")) {
+                var paramName = param.split("=", 2)[0];
+                if (!paramName.equals("page") && !paramName.equals("page_size")) {
+                    retainedParams.add(param);
+                }
             }
-
-            if (hasPrevPage) {
-                meta.setPrevPage(new SearchResultPage(
-                    requestUrl.replace(pageSizeParam,
-                        pageParamNoValue + (pageable.getPageNumber() - 1))));
-            }
-
-            var partOf = new SearchResultPartOf();
-
-            var partOfIdentifier =
-                requestUrl.replace(pageParam, "").replace(pageSizeParam, "");
-            if (!partOfIdentifier.contains("?")) {
-                partOfIdentifier = partOfIdentifier.replaceFirst("&", "?");
-            }
-            partOf.setLocalIdentifier(partOfIdentifier);
-
-            partOf.setTotalItems(totalCount);
-            partOf.setFirstPage(new SearchResultPage(
-                requestUrl.replace(pageSizeParam,
-                    pageParamNoValue + "0")));
-            partOf.setLastPage(new SearchResultPage(
-                requestUrl.replace(pageSizeParam,
-                    pageParamNoValue + lastPage)));
-
-            meta.setPartOf(partOf);
         }
 
+        var currentPage = pageable.getPageNumber();
+        var pageSize = pageable.getPageSize();
+        var lastPage =
+            totalCount == 0 ? 0 : ((int) Math.ceil((double) totalCount / pageSize)) - 1;
+
+        meta.setLocalIdentifier(buildPageUrl(path, retainedParams, currentPage, pageSize));
+
+        if (currentPage > 0) {
+            meta.setPrevPage(new SearchResultPage(
+                buildPageUrl(path, retainedParams, currentPage - 1, pageSize)));
+        }
+
+        if (currentPage < lastPage) {
+            meta.setNextPage(new SearchResultPage(
+                buildPageUrl(path, retainedParams, currentPage + 1, pageSize)));
+        }
+
+        var partOf = new SearchResultPartOf();
+        partOf.setLocalIdentifier(buildUrl(path, retainedParams));
+        partOf.setTotalItems(totalCount);
+        partOf.setFirstPage(
+            new SearchResultPage(buildPageUrl(path, retainedParams, 0, pageSize)));
+        partOf.setLastPage(
+            new SearchResultPage(buildPageUrl(path, retainedParams, lastPage, pageSize)));
+        meta.setPartOf(partOf);
+
         return meta;
+    }
+
+    private String buildPageUrl(String path, List<String> retainedParams, int page,
+                                int pageSize) {
+        var params = new ArrayList<>(retainedParams);
+        params.add("page=" + page);
+        params.add("page_size=" + pageSize);
+
+        return buildUrl(path, params);
+    }
+
+    private String buildUrl(String path, List<String> params) {
+        return params.isEmpty() ? path : path + "?" + String.join("&", params);
     }
 }

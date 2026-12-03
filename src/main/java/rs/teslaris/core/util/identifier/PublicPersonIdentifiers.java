@@ -92,6 +92,7 @@ public class PublicPersonIdentifiers {
         }
 
         return IdentifierUtil.buildIdentifierUrl(identifier.getUrlTemplate(),
+            identifier.getCode(), identifier.getValuePrefixedWithCode(),
             personIdentifier.getValue());
     }
 

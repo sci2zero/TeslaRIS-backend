@@ -20,7 +20,9 @@ public class IdentifierConverter {
             ).stream().toList(),
             identifier.getRegularExpression(),
             identifier.getUrlTemplate(),
-            Objects.requireNonNullElse(identifier.getFeatured(), false)
+            Objects.requireNonNullElse(identifier.getFeatured(), false),
+            Objects.requireNonNullElse(identifier.getValuePrefixedWithCode(), false),
+            Objects.requireNonNullElse(identifier.getValueHidden(), false)
         );
     }
 }
