@@ -2,22 +2,27 @@ package rs.teslaris.migrator.unit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import rs.teslaris.core.dto.document.JournalPublicationDTO;
 import rs.teslaris.core.dto.person.PersonNameDTO;
 import rs.teslaris.core.model.document.DocumentContributionType;
 import rs.teslaris.core.model.document.EventContributionType;
@@ -72,12 +77,15 @@ public class HydratorOutputConvertersTest {
 
     private HydratorOutputConverters converters;
 
+    private HydratorConversionUtil conversionUtil;
+
 
     @BeforeEach
     void setUp() {
-        converters = new HydratorOutputConverters(
-            new HydratorConversionUtil(languageTagService, languageService, researchAreaService),
-            journalResolver, personResolver, institutionResolver, countryService, migrationLog);
+        conversionUtil =
+            new HydratorConversionUtil(languageTagService, languageService, researchAreaService);
+        converters = new HydratorOutputConverters(conversionUtil, journalResolver, personResolver,
+            institutionResolver, countryService, migrationLog);
     }
 
     private void withResearchAreaVocabulary() {
@@ -235,5 +243,192 @@ public class HydratorOutputConvertersTest {
             speakers.getFirst().getEventContributionType());
         assertEquals(LocalDate.of(2024, 6, 3), speakers.getFirst().getDateFrom());
         assertEquals(LocalDate.of(2024, 6, 3), speakers.getFirst().getDateTo());
+    }
+
+    private void withOwnerNames(String... forms) {
+        when(personResolver.ownerNames(any())).thenReturn(
+            Arrays.stream(forms).map(form -> conversionUtil.splitName(form, null)).toList());
+        lenient().when(personResolver.resolveOwner(any())).thenReturn(7);
+    }
+
+    private JournalPublicationDTO articleByAuthors(String... authors) throws Exception {
+        var authorList = Arrays.stream(authors)
+            .map(author -> "{\"name\": \"" + author + "\"}")
+            .collect(Collectors.joining(", "));
+        var record = curriculum("""
+            [{"id": "10", "journalArticle": {"articleTitle": "Test Article",
+              "authors": {"total": %d, "author": [%s]}}}]
+            """.formatted(authors.length, authorList));
+
+        return converters.toJournalPublication(record, firstOutput(record));
+    }
+
+    private String linkedOwnerLastname(JournalPublicationDTO dto) {
+        return dto.getContributions().stream()
+            .filter(contribution -> Integer.valueOf(7).equals(contribution.getPersonId()))
+            .map(contribution -> contribution.getPersonName().getLastname())
+            .findFirst()
+            .orElse(null);
+    }
+
+    @Test
+    void shouldLinkOwnerWhenAuthorCarriesTheFullCompoundSurname() throws Exception {
+        // given
+        withOwnerNames("César Rina Simón", "Simón, César");
+
+        // when
+        var dto = articleByAuthors("Smith, Jane", "Rina Simón, César");
+
+        // then
+        assertEquals("Rina Simón", linkedOwnerLastname(dto));
+        verify(migrationLog).valueDefaulted(anyString(), eq("JOURNAL_PUBLICATION"),
+            eq("cv-1#output#10"), eq("CW-001-MAP-000068"),
+            eq("owner matched by surname word: 'Rina Simón, César'"));
+    }
+
+    @Test
+    void shouldLinkOwnerWhenAuthorCarriesPartOfTheCompoundSurname() throws Exception {
+        // given
+        withOwnerNames("Gabriel Cepeda Carrion", "Cepeda-Carrion, Gabriel");
+
+        // when
+        var dto = articleByAuthors("Cepeda, Gabriel", "Roldán, José L.");
+
+        // then
+        assertEquals("Cepeda", linkedOwnerLastname(dto));
+    }
+
+    @Test
+    void shouldLinkOwnerWhenAuthorCarriesOnlyTheFirstSurname() throws Exception {
+        // given
+        withOwnerNames("Paula Machin Alvarez", "Machin Alvarez, Paula", "Alvarez, Paula");
+
+        // when
+        var dto = articleByAuthors("Machín, Paula", "Fernández-Elipe, Juan");
+
+        // then
+        assertEquals("Machín", linkedOwnerLastname(dto));
+    }
+
+    @Test
+    void shouldNotLinkOwnerWhenWrittenOutFirstNameDiffers() throws Exception {
+        // given
+        withOwnerNames("Adriana Lima de Oliveira", "Oliveira, Adriana");
+
+        // when
+        var dto = articleByAuthors("REIS COMINATO DE LIMA, ADRIANO", "Silva, Jane");
+
+        // then
+        assertNull(linkedOwnerLastname(dto));
+    }
+
+    @Test
+    void shouldLinkOwnerWhenWrittenOutFirstNameIsOneOfTheOwners() throws Exception {
+        // given
+        withOwnerNames("José Maximiano Fernandes Pinheiro Junior", "Pinheiro Jr, Max");
+
+        // when
+        var dto = articleByAuthors("Max Pinheiro", "Silva, Jane");
+
+        // then
+        assertEquals("Pinheiro", linkedOwnerLastname(dto));
+    }
+
+    @Test
+    void shouldNotLinkOwnerWhenAuthorInitialsDoNotFitTheOwner() throws Exception {
+        // given
+        withOwnerNames("Maria Agostinha Ribeiro de Matos", "Ribeiro de Matos, Maria Agostinha",
+            "Matos, M. A. R.");
+
+        // when
+        var dto = articleByAuthors("Ribeiro da Silva, Maria D.M.C.", "Morais, Victor M. F.");
+
+        // then
+        assertNull(linkedOwnerLastname(dto));
+    }
+
+    @Test
+    void shouldNotLinkOwnerByMiddleSurnameWhenAuthorHasOnlyInitials() throws Exception {
+        // given
+        withOwnerNames("Maria Agostinha Ribeiro de Matos", "Ribeiro de Matos, Maria Agostinha",
+            "Matos, M. A. R.");
+
+        // when
+        var dto = articleByAuthors("Ribeiro da Silva, M", "Morais, Victor M. F.");
+
+        // then
+        assertNull(linkedOwnerLastname(dto));
+    }
+
+    @Test
+    void shouldNotLinkOwnerWhenSeveralAuthorsShareTheSurnameWord() throws Exception {
+        // given
+        withOwnerNames("César Rina Simón", "Simón, César");
+
+        // when
+        var dto = articleByAuthors("Rina Simón, César", "Simón Pérez, Carlos");
+
+        // then
+        assertNull(linkedOwnerLastname(dto));
+    }
+
+    @Test
+    void shouldTakeDoiFromLinkWhenOutputHasNoDoiIdentifier() throws Exception {
+        // given
+        var record = curriculum("""
+            [{"id": "11", "journalArticle": {"articleTitle": "Test Article",
+              "url": " http://dx.doi.org/10.3390/NU9060638 ",
+              "identifiers": {"total": 0, "identifier": []}}}]
+            """);
+
+        // when
+        var dto = converters.toJournalPublication(record, firstOutput(record));
+
+        // then
+        assertEquals("10.3390/nu9060638", dto.getDoi());
+    }
+
+    @Test
+    void shouldRemoveInlineMarkupFromTitle() throws Exception {
+        // given
+        var record = curriculum("""
+            [{"id": "12", "journalArticle": {"articleTitle":
+              "Fluxes of CO<inf>2</inf> in <i>Zostera</i> meadows"}}]
+            """);
+
+        // when
+        var dto = converters.toJournalPublication(record, firstOutput(record));
+
+        // then
+        assertEquals("Fluxes of CO2 in Zostera meadows", dto.getTitle().getFirst().getContent());
+    }
+
+    @Test
+    void shouldAddOwnerLastWhenAuthorListIsCutAtEtAl() throws Exception {
+        // given
+        withOwner();
+
+        // when
+        var dto = articleByAuthors("Smith, Jane", "Brown, Tom", "et al");
+
+        // then
+        assertEquals(3, dto.getContributions().size());
+        var owner = dto.getContributions().getLast();
+        assertEquals(7, owner.getPersonId());
+        assertEquals("Doe", owner.getPersonName().getLastname());
+        assertEquals(3, owner.getOrderNumber());
+        verify(migrationLog).valueDefaulted(anyString(), eq("JOURNAL_PUBLICATION"),
+            eq("cv-1#output#10"), eq("CW-001-MAP-000068"),
+            eq("owner not in the author list cut at 'et al', added last as AUTHOR"));
+    }
+
+    @Test
+    void shouldNotAddOwnerWhenAuthorListIsComplete() throws Exception {
+        // when
+        var dto = articleByAuthors("Smith, Jane", "Brown, Tom");
+
+        // then
+        assertEquals(2, dto.getContributions().size());
+        assertNull(linkedOwnerLastname(dto));
     }
 }

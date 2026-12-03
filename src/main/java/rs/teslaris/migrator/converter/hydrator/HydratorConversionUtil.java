@@ -87,6 +87,10 @@ public class HydratorConversionUtil implements RunScopedCache {
     private static final Pattern INITIALS = Pattern.compile("\\p{Lu}{1,3}");
 
     // Leading surname particles that author lists drop or keep inconsistently ("da Rocha")
+    // Inline markup some sources keep in titles ("CO<inf>2</inf>", "<i>E. coli</i>")
+    private static final Pattern INLINE_MARKUP =
+        Pattern.compile("(?i)</?(inf|sup|sub|i|b|em|strong|scp|sc|u)\\s*>");
+
     private static final Set<String> SURNAME_PARTICLES =
         Set.of("da", "de", "do", "dos", "das", "e", "del", "della", "di", "du", "van", "von",
             "der", "la", "le", "los");
@@ -111,6 +115,10 @@ public class HydratorConversionUtil implements RunScopedCache {
      * Published immutable, so readers need no locking.
      */
     private volatile Map<String, Integer> researchAreaIdsByName;
+
+    public String withoutInlineMarkup(String value) {
+        return Objects.isNull(value) ? null : INLINE_MARKUP.matcher(value).replaceAll("");
+    }
 
     public List<MultilingualContentDTO> multilingualContent(String content, String language) {
         if (Objects.isNull(content) || content.isBlank()) {
@@ -544,6 +552,97 @@ public class HydratorConversionUtil implements RunScopedCache {
 
         return givenNames.isEmpty() ? "" : givenNames.split("[\\s\\-]+")[0]
             .replaceAll("[^\\p{L}]", "");
+    }
+
+    // Each surname word, folded, without particles ("Rina Simón" -> [rina, simon])
+    public List<String> surnameWords(PersonNameDTO name) {
+        if (Objects.isNull(name) || Objects.isNull(name.getLastname())) {
+            return List.of();
+        }
+
+        return Arrays.stream(foldCase(name.getLastname()).split("[\\s\\-]+"))
+            .map(word -> word.replaceAll("[^\\p{L}]", ""))
+            .filter(word -> word.length() > 1 && !SURNAME_PARTICLES.contains(word))
+            .toList();
+    }
+
+    // Initials of the given names, folded ("Maria D.M.C." -> [m, d, m, c], "AR" -> [a, r])
+    public List<String> givenNameInitials(PersonNameDTO name) {
+        var initials = new ArrayList<String>();
+
+        if (Objects.isNull(name) || Objects.isNull(name.getFirstname())) {
+            return initials;
+        }
+
+        var allUppercase = isAllUppercase(name);
+
+        for (var word : name.getFirstname().split("[^\\p{L}]+")) {
+            if (word.isEmpty() || SURNAME_PARTICLES.contains(foldCase(word))) {
+                continue;
+            }
+
+            if (isInitialsWord(word, allUppercase)) {
+                word.chars().forEach(letter -> initials.add(foldCase(Character.toString(letter))));
+            } else {
+                initials.add(foldCase(word.substring(0, 1)));
+            }
+        }
+
+        return initials;
+    }
+
+    // Given names written out in full, folded ("Maria D.M.C." -> [maria], "AR" -> [])
+    public List<String> fullGivenNames(PersonNameDTO name) {
+        return givenNameWords(name).stream()
+            .filter(word -> !isInitialsWord(word, isAllUppercase(name)))
+            .map(this::foldCase)
+            .toList();
+    }
+
+    // The first given name when written out in full, folded ("M. Agostinha" -> "")
+    public String fullFirstGivenName(PersonNameDTO name) {
+        var words = givenNameWords(name);
+
+        return words.isEmpty() || isInitialsWord(words.getFirst(), isAllUppercase(name)) ? "" :
+            foldCase(words.getFirst());
+    }
+
+    private List<String> givenNameWords(PersonNameDTO name) {
+        if (Objects.isNull(name) || Objects.isNull(name.getFirstname())) {
+            return List.of();
+        }
+
+        return Arrays.stream(name.getFirstname().split("[^\\p{L}]+"))
+            .filter(word -> !word.isEmpty() && !SURNAME_PARTICLES.contains(foldCase(word)))
+            .toList();
+    }
+
+    // Given names written only as initials ("G.", "M. A.", "AR")
+    public boolean hasOnlyInitials(PersonNameDTO name) {
+        if (Objects.isNull(name) || Objects.isNull(name.getFirstname())) {
+            return false;
+        }
+
+        var words = Arrays.stream(name.getFirstname().split("[^\\p{L}]+"))
+            .filter(word -> !word.isEmpty())
+            .toList();
+
+        var allUppercase = isAllUppercase(name);
+
+        return !words.isEmpty() &&
+            words.stream().allMatch(word -> isInitialsWord(word, allUppercase));
+    }
+
+    // In an all-uppercase name ("RUI", "ANA") only single letters are initials
+    private boolean isInitialsWord(String word, boolean allUppercase) {
+        return word.length() == 1 || (!allUppercase && INITIALS.matcher(word).matches());
+    }
+
+    private boolean isAllUppercase(PersonNameDTO name) {
+        var value = name.getFirstname() + Objects.toString(name.getLastname(), "");
+
+        return value.chars().filter(Character::isLetter).count() > 1 &&
+            value.equals(value.toUpperCase());
     }
 
     // The whole name folded to letters only, so one author entered twice compares equal
