@@ -108,6 +108,27 @@ public class IdentifierAffixFixatorTest {
     }
 
     @Test
+    public void shouldAcceptOnlyTwelveCharacterScholarIds() {
+        var cleaned = new PersonalInfoDTO();
+        cleaned.setScholarId("https://scholar.google.com/citations?user=AbCdEfGhIjKl");
+        var tooLong = new PersonalInfoDTO();
+        tooLong.setScholarId("https://scholar.google.com/citations?user=AbCdEfGhIjKlM");
+        var harvested = new PersonalInfoDTO();
+        harvested.setUris(Set.of("https://scholar.google.com/citations?user=AbCdEfGhIjKlM"));
+
+        for (var personalInfo : List.of(cleaned, tooLong, harvested)) {
+            var person = new PersonSnapshotDTO();
+            person.setPersonalInfo(personalInfo);
+            identifierAffixFixator.applyFix(person);
+        }
+
+        assertEquals("AbCdEfGhIjKl", cleaned.getScholarId());
+        assertEquals("https://scholar.google.com/citations?user=AbCdEfGhIjKlM",
+            tooLong.getScholarId());
+        assertNull(harvested.getScholarId());
+    }
+
+    @Test
     public void shouldNormaliseOrganisationUnitIdentifiers() {
         var organisationUnit = new OrganisationUnitDTO();
         organisationUnit.setRor("https://ror.org/02MHBDP94");
