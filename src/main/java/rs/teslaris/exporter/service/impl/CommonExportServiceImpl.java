@@ -267,7 +267,7 @@ public class CommonExportServiceImpl implements CommonExportService {
 
             if (!futures.isEmpty()) {
                 CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).join();
-                linkDocumentFundings();
+                linkFundings();
                 log.info("Completed export for types: {}", exportTypes);
             } else {
                 log.info("No valid export types specified, skipping export.");
@@ -297,7 +297,7 @@ public class CommonExportServiceImpl implements CommonExportService {
                 allTime,
                 null
             );
-            linkDocumentFundings();
+            linkFundings();
         } catch (Exception e) {
             log.error("Project export set not completed due to an error.", e);
         } finally {
@@ -322,7 +322,7 @@ public class CommonExportServiceImpl implements CommonExportService {
                 allTime,
                 null
             );
-            linkDocumentFundings();
+            linkFundings();
         } catch (Exception e) {
             log.error("Funding export set not completed due to an error.", e);
         } finally {
@@ -354,11 +354,17 @@ public class CommonExportServiceImpl implements CommonExportService {
         }
     }
 
-    private void linkDocumentFundings() {
-        var linkedCount = commonExportWorker.linkDocumentFundings();
+    private void linkFundings() {
+        var linkedDocumentCount = commonExportWorker.linkDocumentFundings();
 
-        if (linkedCount > 0) {
-            log.info("Linked grants to {} document export record(s).", linkedCount);
+        if (linkedDocumentCount > 0) {
+            log.info("Linked grants to {} document export record(s).", linkedDocumentCount);
+        }
+
+        var linkedProjectCount = commonExportWorker.linkProjectFundings();
+
+        if (linkedProjectCount > 0) {
+            log.info("Linked grants to {} project export record(s).", linkedProjectCount);
         }
     }
 

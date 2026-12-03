@@ -49,7 +49,8 @@ public class SKGIFExportServiceTest {
             .thenReturn(List.of(exportPerson));
 
         // when
-        var result = skgifExportService.getEntityById(ExportPerson.class, localIdentifier, false, null);
+        var result =
+            skgifExportService.getEntityById(ExportPerson.class, localIdentifier, false, null);
 
         // then
         assertNotNull(result);

@@ -82,6 +82,9 @@ public class ExportProject extends BaseExportEntity {
     @Field("funding_count")
     private Integer fundingCount;
 
+    @Field("funding_ids")
+    private List<Integer> fundingIds = new ArrayList<>();
+
     // IDs of the research areas, sorted. Pushed as links to the research area snapshots.
     @Field("research_area_ids")
     private List<Integer> researchAreaIds = new ArrayList<>();

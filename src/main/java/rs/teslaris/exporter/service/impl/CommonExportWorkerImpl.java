@@ -37,17 +37,14 @@ import rs.teslaris.exporter.model.common.ExportPublicationType;
 @Slf4j
 public class CommonExportWorkerImpl {
 
+    private static final Set<String> FUNDED_RELATION_TYPES = Set.of("RESULT", "REPORT");
     private final MongoTemplate mongoTemplate;
-
     /**
      * Until when (epoch millis) export record deletions are skipped because Mongo was found
      * unreachable. Without it, every visibility change waits out the full server selection timeout
      * and logs the same failure again.
      */
     private final AtomicLong mongoUnavailableUntil = new AtomicLong(0);
-
-    private static final Set<String> FUNDED_RELATION_TYPES = Set.of("RESULT", "REPORT");
-
     @Value("${mongo.unavailable-retry-after-seconds:300}")
     private long mongoUnavailableRetryAfterSeconds;
 
@@ -154,6 +151,38 @@ public class CommonExportWorkerImpl {
             linked += mongoTemplate.updateMulti(query,
                 new Update().set("funding_ids", List.copyOf(entry.getValue())),
                 ExportDocument.class).getModifiedCount();
+        }
+
+        return linked;
+    }
+
+    public long linkProjectFundings() {
+        var fundingsByProject = new HashMap<Integer, Set<Integer>>();
+        for (var funding : mongoTemplate.find(notDeleted(), ExportFunding.class)) {
+            if (Objects.isNull(funding.getProject()) ||
+                Objects.isNull(funding.getProject().getDatabaseId()) ||
+                Objects.isNull(funding.getDatabaseId())) {
+                continue;
+            }
+
+            fundingsByProject.computeIfAbsent(funding.getProject().getDatabaseId(),
+                projectId -> new TreeSet<>()).add(funding.getDatabaseId());
+        }
+
+        var staleQuery = new Query();
+        staleQuery.addCriteria(Criteria.where("funding_ids.0").exists(true));
+        staleQuery.addCriteria(Criteria.where("database_id").nin(fundingsByProject.keySet()));
+        mongoTemplate.updateMulti(staleQuery, new Update().set("funding_ids", List.of()),
+            ExportProject.class);
+
+        var linked = 0L;
+        for (var entry : fundingsByProject.entrySet()) {
+            var query = new Query();
+            query.addCriteria(Criteria.where("database_id").is(entry.getKey()));
+
+            linked += mongoTemplate.updateMulti(query,
+                new Update().set("funding_ids", List.copyOf(entry.getValue())),
+                ExportProject.class).getModifiedCount();
         }
 
         return linked;

@@ -224,8 +224,7 @@ public class SKGIFExportServiceImpl implements SKGIFExportService {
             switch (key) {
                 case "funding.grant_number" -> grantFilters.put("grant_number", value);
                 case "funding.identifiers.id" -> grantFilters.put("identifiers.value", value);
-                case "funding.identifiers.scheme" ->
-                    grantFilters.put("identifiers.scheme", value);
+                case "funding.identifiers.scheme" -> grantFilters.put("identifiers.scheme", value);
                 default -> {
                 }
             }

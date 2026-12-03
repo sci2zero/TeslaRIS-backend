@@ -22,7 +22,7 @@ public class BaseConverter {
      * in RDF and collapses onto the base address.
      */
     protected static Object agentReference(Integer databaseId, String displayName,
-                                          String entityType) {
+                                           String entityType) {
         if (Objects.nonNull(databaseId)) {
             return SKGIFLocalIdentifier.of(entityType, databaseId);
         }

@@ -247,7 +247,7 @@ public class ResearchProductFilteringUtil {
         contributionType = contributionType.toLowerCase().replace(" - ", " \u2013 ");
 
         if (!List.of("writing \u2013 original draft", "conceptualization",
-            "writing \u2013 review & editing", "supervision", "validation")
+                "writing \u2013 review & editing", "supervision", "validation")
             .contains(contributionType)) {
             throw new IllegalArgumentException(
                 "Non-recognised contribution type: " + contributionType);

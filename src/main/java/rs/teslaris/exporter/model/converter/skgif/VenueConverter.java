@@ -68,7 +68,7 @@ public class VenueConverter extends BaseConverter {
         document.getBoardMembers().forEach(boardMember -> {
             var contribution = new SKGIFContribution();
             contribution.setBy(agentReference(Objects.nonNull(boardMember.getPerson()) ?
-                boardMember.getPerson().getDatabaseId() : null,
+                    boardMember.getPerson().getDatabaseId() : null,
                 boardMember.getDisplayName(), "person"));
 
             venue.getContributions().add(contribution);

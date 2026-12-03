@@ -14,10 +14,12 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
 import rs.teslaris.core.model.oaipmh.event.EventConvertable;
+import rs.teslaris.core.model.oaipmh.funding.FundingConvertable;
 import rs.teslaris.core.model.oaipmh.organisationunit.OrgUnitConvertable;
 import rs.teslaris.core.model.oaipmh.patent.PatentConvertable;
 import rs.teslaris.core.model.oaipmh.person.PersonConvertable;
 import rs.teslaris.core.model.oaipmh.product.ProductConvertable;
+import rs.teslaris.core.model.oaipmh.project.ProjectConvertable;
 import rs.teslaris.core.model.oaipmh.publication.PublicationConvertable;
 
 @XmlType(name = "TOai_dc", namespace = "http://www.openarchives.org/OAI/2.0/oai_dc/")
@@ -31,7 +33,7 @@ import rs.teslaris.core.model.oaipmh.publication.PublicationConvertable;
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class DC
     implements PublicationConvertable, EventConvertable, OrgUnitConvertable, PersonConvertable,
-    PatentConvertable, ProductConvertable {
+    PatentConvertable, ProductConvertable, ProjectConvertable, FundingConvertable {
 
     @XmlElement(name = "title", namespace = "http://purl.org/dc/elements/1.1/")
     private List<DCMultilingualContent> title = new ArrayList<>();

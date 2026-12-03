@@ -116,6 +116,8 @@ public class DataQualityCalculator {
 
     private static final List<String> ACTIVITY_TARGETS = List.of(ACTIVITY_TARGET);
 
+    private static final String NOT_INFORMED_PLACEHOLDER = "Not Informed";
+
     private final Map<String, Pattern> compiledPatternCache = new ConcurrentHashMap<>();
 
     private final RevisionHydratorRegistry revisionHydratorRegistry;
@@ -301,7 +303,7 @@ public class DataQualityCalculator {
     private void assessEntity(DocumentDTO dto, DataQualityAssessment assessment) {
         assessment.setQualityScore(0.0); // TODO: Update score
 
-        if (!CollectionOperations.containsValues(dto.getTitle())) {
+        if (!hasMultilingualValue(dto.getTitle())) {
             reportIssue(assessment, "titleMissing");
         } else {
             dto.getTitle().forEach(title -> {
@@ -958,7 +960,7 @@ public class DataQualityCalculator {
     }
 
     private void assessEntity(OrganisationUnitDTO dto, DataQualityAssessment assessment) {
-        if (!CollectionOperations.containsValues(dto.getName())) {
+        if (!hasMultilingualValue(dto.getName())) {
             reportIssue(assessment, "organisationUnitNameMissing");
         } else {
             var nameMaxLength =
@@ -1134,7 +1136,7 @@ public class DataQualityCalculator {
             }
         }
 
-        if (!CollectionOperations.containsValues(dto.getName())) {
+        if (!hasMultilingualValue(dto.getName())) {
             reportIssue(assessment, "countryNameMissing");
         } else {
             var nameMaxLength = getIntConstraint(assessment, "countryNameTooLong", "maxLength");
@@ -1260,7 +1262,7 @@ public class DataQualityCalculator {
             }
         }
 
-        if (!CollectionOperations.containsValues(dto.getName())) {
+        if (!hasMultilingualValue(dto.getName())) {
             reportIssue(assessment, "languageNameMissing");
         } else {
             var nameMaxLength = getIntConstraint(assessment, "languageNameTooLong", "maxLength");
@@ -1313,7 +1315,7 @@ public class DataQualityCalculator {
     }
 
     private void assessEntity(ResearchAreaDTO dto, DataQualityAssessment assessment) {
-        if (!CollectionOperations.containsValues(dto.getName())) {
+        if (!hasMultilingualValue(dto.getName())) {
             reportIssue(assessment, "researchAreaNameMissing");
         } else {
             var nameMaxLength =
@@ -2139,6 +2141,23 @@ public class DataQualityCalculator {
     }
 
     /**
+     * A multilingual title/name counts as present only if at least one locale entry carries a
+     * real value: entries that are blank or hold the "Not Informed" placeholder (case
+     * insensitive) do not count.
+     */
+    private static boolean hasMultilingualValue(Collection<MultilingualContentDTO> content) {
+        if (!CollectionOperations.containsValues(content)) {
+            return false;
+        }
+
+        return content.stream()
+            .filter(Objects::nonNull)
+            .map(MultilingualContentDTO::getContent)
+            .anyMatch(value -> StringUtil.valueExists(value) &&
+                !NOT_INFORMED_PLACEHOLDER.equalsIgnoreCase(value.trim()));
+    }
+
+    /**
      * Length and format bounds applied to every locale entry of a multilingual value, so a name
      * that is well-formed in Serbian and stubbed in English is reported once for the entry that
      * offends rather than once for the field.
@@ -2147,7 +2166,7 @@ public class DataQualityCalculator {
                                         String minLengthKey, String maxLengthKey,
                                         String patternKey,
                                         List<MultilingualContentDTO> content) {
-        if (!CollectionOperations.containsValues(content)) {
+        if (!hasMultilingualValue(content)) {
             reportIssue(assessment, missingKey);
             return;
         }

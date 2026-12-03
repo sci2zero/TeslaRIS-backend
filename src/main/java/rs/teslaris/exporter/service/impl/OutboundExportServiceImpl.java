@@ -51,10 +51,12 @@ import rs.teslaris.core.model.oaipmh.common.ServiceDescriptionContent;
 import rs.teslaris.core.model.oaipmh.common.Set;
 import rs.teslaris.core.model.oaipmh.common.Toolkit;
 import rs.teslaris.core.model.oaipmh.event.EventConvertable;
+import rs.teslaris.core.model.oaipmh.funding.FundingConvertable;
 import rs.teslaris.core.model.oaipmh.organisationunit.OrgUnitConvertable;
 import rs.teslaris.core.model.oaipmh.patent.PatentConvertable;
 import rs.teslaris.core.model.oaipmh.person.PersonConvertable;
 import rs.teslaris.core.model.oaipmh.product.ProductConvertable;
+import rs.teslaris.core.model.oaipmh.project.ProjectConvertable;
 import rs.teslaris.core.model.oaipmh.publication.PublicationConvertable;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
 import rs.teslaris.core.util.exceptionhandling.exception.ConverterDoesNotExistException;
@@ -402,13 +404,14 @@ public class OutboundExportServiceImpl implements OutboundExportService {
         };
 
         try {
-            var conversionMethod =
+            var typeSuffixAware =
                 List.of("Publications", "Theses", "Products", "IntellectualProperty")
-                    .contains(set) ?
-                    converterClass.getMethod(conversionFunctionName, recordClass,
-                        boolean.class, List.class, Map.class) :
-                    converterClass.getMethod(conversionFunctionName, recordClass,
-                        boolean.class, List.class);
+                    .contains(set);
+            var conversionMethod = typeSuffixAware ?
+                converterClass.getMethod(conversionFunctionName, recordClass,
+                    boolean.class, List.class, Map.class) :
+                converterClass.getMethod(conversionFunctionName, recordClass,
+                    boolean.class, List.class);
 
             boolean supportLegacyIdentifiers = handler.supportLegacyIdentifiers();
             List<String> supportedLanguages =
@@ -416,11 +419,11 @@ public class OutboundExportServiceImpl implements OutboundExportService {
                     handler.supportedLanguages().stream().map(String::toLowerCase).toList() :
                     Collections.emptyList();
 
-            Object convertedEntity =
-                conversionMethod.invoke(
-                    null, requestedRecord, supportLegacyIdentifiers,
-                    supportedLanguages, handler.getTypeToIdentifierSuffixMapping()
-                );
+            Object convertedEntity = typeSuffixAware ?
+                conversionMethod.invoke(null, requestedRecord, supportLegacyIdentifiers,
+                    supportedLanguages, handler.getTypeToIdentifierSuffixMapping()) :
+                conversionMethod.invoke(null, requestedRecord, supportLegacyIdentifiers,
+                    supportedLanguages);
 
             ExportConverterBase.applyCustomMappings(convertedEntity, metadataFormat,
                 organisationUnitService, handler);
@@ -446,6 +449,12 @@ public class OutboundExportServiceImpl implements OutboundExportService {
                     break;
                 case "Orgunits":
                     metadata.setOrgUnit((OrgUnitConvertable) convertedEntity);
+                    break;
+                case "Projects":
+                    metadata.setProject((ProjectConvertable) convertedEntity);
+                    break;
+                case "Fundings":
+                    metadata.setFunding((FundingConvertable) convertedEntity);
                     break;
             }
         } catch (NoSuchMethodException | IllegalAccessException | InvocationTargetException e) {

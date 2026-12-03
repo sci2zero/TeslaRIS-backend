@@ -279,8 +279,8 @@ public class ExportConverterBase {
             if (Objects.nonNull(handler.dateFormat())) {
                 var formatter = DateTimeFormatter.ofPattern(handler.dateFormat());
                 ((Dim) convertedEntity).getFields().stream()
-                    .filter(field -> field.getElement().equals("date")).findFirst()
-                    .ifPresent(dateField -> {
+                    .filter(field -> field.getElement().equals("date"))
+                    .forEach(dateField -> {
                         if (Objects.isNull(dateField.getValue()) ||
                             !dateField.getValue().contains("-")) {
                             return;

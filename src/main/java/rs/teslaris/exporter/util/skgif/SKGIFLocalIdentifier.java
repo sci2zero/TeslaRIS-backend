@@ -102,10 +102,10 @@ public class SKGIFLocalIdentifier {
         return IdentifierUtil.identifierPrefix + VENUE + "-journal-123456";
     }
 
-    public record VenueReference(ExportPublicationType venueType, Integer databaseId) {
-    }
-
     public static String example(String entityType) {
         return IdentifierUtil.identifierPrefix + entityType + "-123456";
+    }
+
+    public record VenueReference(ExportPublicationType venueType, Integer databaseId) {
     }
 }
