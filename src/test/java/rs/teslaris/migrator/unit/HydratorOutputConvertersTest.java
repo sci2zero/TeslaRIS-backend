@@ -366,7 +366,7 @@ public class HydratorOutputConvertersTest {
         withOwnerNames("César Rina Simón", "Simón, César");
 
         // when
-        var dto = articleByAuthors("Rina Simón, César", "Simón Pérez, Carlos");
+        var dto = articleByAuthors("Rina Simón, César", "Simón Pérez, César");
 
         // then
         assertNull(linkedOwnerLastname(dto));
