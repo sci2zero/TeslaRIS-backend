@@ -80,7 +80,7 @@ public final class IdentifierAffixRules {
     public static final Rule RINGGOLD = rule("[0-9]+", Casing.AS_IS);
 
     public static final Rule FUNDREF =
-        rule("[0-9]+", Casing.AS_IS, "https://doi.org/10.13039/", "10.13039/");
+        rule("\\d{9}(?:\\d{3})?", Casing.AS_IS, "https://doi.org/10.13039/", "10.13039/");
 
     public static final Rule ISNI = rule("[0-9X]{16}", Casing.UPPER, "https://isni.org/isni/");
 

@@ -2552,7 +2552,7 @@
       "points": 3,
       "usedForFairCompliance": false,
       "constraints": {
-        "pattern": "^\\d{6,12}$"
+        "pattern": "^\\d{9}(\\d{3})?$"
       }
     },
     "dateDissolvedBeforeEstablished": {
@@ -4874,7 +4874,7 @@
       "points": 3,
       "usedForFairCompliance": false,
       "constraints": {
-        "minLength": 6
+        "minLength": 9
       }
     },
     "fundrefTooLong": {
@@ -4898,7 +4898,7 @@
       "points": 3,
       "usedForFairCompliance": false,
       "constraints": {
-        "maxLength": 9
+        "maxLength": 12
       }
     },
     "scopusAfidTooShort": {
