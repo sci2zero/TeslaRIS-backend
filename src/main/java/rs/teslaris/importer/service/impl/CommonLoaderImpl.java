@@ -4,15 +4,24 @@ import jakarta.annotation.Nullable;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.bson.types.ObjectId;
 import org.jetbrains.annotations.NotNull;
 import org.slf4j.MDC;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
@@ -69,11 +78,13 @@ import rs.teslaris.core.util.exceptionhandling.exception.RecordAlreadyLoadedExce
 import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.core.util.session.SessionUtil;
 import rs.teslaris.core.util.session.TraceMDCKeys;
+import rs.teslaris.importer.dto.IgnoredImportDTO;
 import rs.teslaris.importer.model.common.DocumentImport;
 import rs.teslaris.importer.model.common.Event;
 import rs.teslaris.importer.model.common.MultilingualContent;
 import rs.teslaris.importer.model.common.OrganisationUnit;
 import rs.teslaris.importer.model.common.Person;
+import rs.teslaris.importer.model.common.PersonDocumentContribution;
 import rs.teslaris.importer.model.converter.load.publication.JournalPublicationConverter;
 import rs.teslaris.importer.model.converter.load.publication.ProceedingsPublicationConverter;
 import rs.teslaris.importer.service.interfaces.CommonLoader;
@@ -88,6 +99,8 @@ import rs.teslaris.importer.utility.ProgressReportUtility;
 @Transactional
 @Slf4j
 public class CommonLoaderImpl implements CommonLoader {
+
+    private static final Pattern YEAR_PATTERN = Pattern.compile("\\d{4}");
 
     private static final Object institutionLock = new Object();
 
@@ -250,6 +263,127 @@ public class CommonLoaderImpl implements CommonLoader {
         ProgressReportUtility.deleteProgressReport(
             DataSet.DOCUMENT_IMPORTS, userId, institutionId, mongoTemplate);
         mongoTemplate.save(progressReport);
+    }
+
+    @Override
+    public void ignoreRecord(Integer userId, Integer institutionId) {
+        var progressReport =
+            ProgressReportUtility.getProgressReport(DataSet.DOCUMENT_IMPORTS, userId,
+                institutionId, mongoTemplate);
+        if (Objects.isNull(progressReport)) {
+            throw new NotFoundException("No entity is being loaded at the moment.");
+        }
+
+        var query = new Query(Criteria.where("_id")
+            .is(new ObjectId(progressReport.getLastLoadedId().toHexString())));
+        var update = new Update()
+            .set("loaded", true)
+            .set("ignored", true);
+
+        var result = mongoTemplate.updateFirst(query, update, DocumentImport.class);
+        if (result.getMatchedCount() == 0) {
+            throw new NotFoundException("No entity is being loaded at the moment.");
+        }
+
+        log.info("Import record {} permanently ignored by user {}.",
+            progressReport.getLastLoadedIdentifier(), userId);
+
+        skipRecord(userId, institutionId, false);
+    }
+
+    @Override
+    public Page<IgnoredImportDTO> findIgnoredRecords(Integer institutionId, Pageable pageable) {
+        var query = new Query(Criteria.where("is_ignored").is(true));
+        if (Objects.nonNull(institutionId)) {
+            query.addCriteria(Criteria.where("import_institutions_id").in(institutionId));
+        }
+
+        var total = mongoTemplate.count(query, DocumentImport.class);
+
+        query.fields()
+            .include("title")
+            .include("contributors")
+            .include("publication_type")
+            .include("document_date")
+            .include("doi");
+        query.with(PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(),
+            Sort.by(Sort.Direction.DESC, "_id")));
+
+        var content = mongoTemplate.find(query, DocumentImport.class).stream()
+            .map(this::toIgnoredImportDTO)
+            .toList();
+
+        return new PageImpl<>(content, pageable, total);
+    }
+
+    @Override
+    public void restoreIgnoredRecord(String recordId) {
+        if (!ObjectId.isValid(recordId)) {
+            throw new NotFoundException("Ignored import record with given ID does not exist.");
+        }
+
+        var query = new Query(Criteria.where("_id").is(new ObjectId(recordId))
+            .and("is_ignored").is(true));
+        var update = new Update()
+            .set("loaded", false)
+            .set("ignored", false);
+
+        var result = mongoTemplate.updateFirst(query, update, DocumentImport.class);
+        if (result.getMatchedCount() == 0) {
+            throw new NotFoundException("Ignored import record with given ID does not exist.");
+        }
+
+        log.info("Ignored import record {} restored for loading.", recordId);
+    }
+
+    private IgnoredImportDTO toIgnoredImportDTO(DocumentImport record) {
+        var titles = Objects.requireNonNullElse(record.getTitle(),
+            new ArrayList<MultilingualContent>());
+
+        var titleSr = titles.stream()
+            .filter(title -> "SR".equalsIgnoreCase(title.getLanguageTag()))
+            .map(MultilingualContent::getContent)
+            .findFirst()
+            .orElse(null);
+        var titleOther = titles.stream()
+            .filter(title -> !"SR".equalsIgnoreCase(title.getLanguageTag()))
+            .map(MultilingualContent::getContent)
+            .findFirst()
+            .orElse(titleSr);
+
+        var authorNames = Objects.requireNonNullElse(record.getContributions(),
+                new ArrayList<PersonDocumentContribution>())
+            .stream()
+            .sorted(Comparator.comparing(PersonDocumentContribution::getOrderNumber,
+                Comparator.nullsLast(Comparator.naturalOrder())))
+            .map(contribution -> Objects.nonNull(contribution.getPerson()) ?
+                contribution.getPerson().getName() : null)
+            .filter(Objects::nonNull)
+            .map(name -> Stream.of(name.getFirstName(), name.getMiddleName(), name.getLastName())
+                .filter(StringUtil::valueExists)
+                .collect(Collectors.joining(" ")))
+            .filter(name -> !name.isBlank())
+            .collect(Collectors.joining("; "));
+
+        return new IgnoredImportDTO(
+            record.getId(),
+            Objects.requireNonNullElse(titleSr, Objects.requireNonNullElse(titleOther, "")),
+            Objects.requireNonNullElse(titleOther, ""),
+            authorNames,
+            Objects.nonNull(record.getPublicationType()) ? record.getPublicationType().name() :
+                null,
+            extractYear(record.getDocumentDate()),
+            record.getDoi());
+    }
+
+    @Nullable
+    private Integer extractYear(String documentDate) {
+        if (!StringUtil.valueExists(documentDate)) {
+            return null;
+        }
+
+        var matcher = YEAR_PATTERN.matcher(documentDate);
+        return matcher.find() ? Integer.parseInt(matcher.group()) : null;
     }
 
     @Override

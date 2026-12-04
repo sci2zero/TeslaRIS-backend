@@ -43,6 +43,9 @@ public class DocumentImport {
     @Field("is_loaded")
     private Boolean loaded = false;
 
+    @Field("is_ignored")
+    private Boolean ignored = false;
+
     @Field("title")
     private List<MultilingualContent> title = new ArrayList<>();
 

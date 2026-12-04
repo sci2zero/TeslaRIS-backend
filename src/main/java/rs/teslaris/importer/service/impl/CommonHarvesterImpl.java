@@ -345,6 +345,13 @@ public class CommonHarvesterImpl implements CommonHarvester {
 
         var existingImport = CommonImportUtility.findImportByDOIOrMetadata(mergedMetadata);
         if (Objects.nonNull(existingImport)) {
+            if (Boolean.TRUE.equals(existingImport.getIgnored())) {
+                log.info("Skipping manual import {}, matches import {} ignored by user",
+                    CommonHarvestUtility.describe(mergedMetadata),
+                    existingImport.getIdentifier());
+                return null;
+            }
+
             if (DeduplicationUtil.isDuplicate(existingImport, embedding, mergedMetadata) &&
                 existingImport.getLoaded()) {
                 log.info("Skipping manual import {}, duplicate of already loaded import {}",

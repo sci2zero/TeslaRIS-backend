@@ -1,11 +1,14 @@
 package rs.teslaris.importer.service.interfaces;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import rs.teslaris.core.dto.document.Importable;
 import rs.teslaris.core.dto.document.ProceedingsDTO;
 import rs.teslaris.core.dto.document.PublicationSeriesDTO;
 import rs.teslaris.core.dto.institution.OrganisationUnitDTO;
 import rs.teslaris.core.dto.person.PersonResponseDTO;
+import rs.teslaris.importer.dto.IgnoredImportDTO;
 
 @Service
 public interface CommonLoader {
@@ -15,6 +18,12 @@ public interface CommonLoader {
     <R> R loadSkippedRecordsWizard(Integer userId, Integer institutionId);
 
     void skipRecord(Integer userId, Integer institutionId, Boolean removeFromRecord);
+
+    void ignoreRecord(Integer userId, Integer institutionId);
+
+    Page<IgnoredImportDTO> findIgnoredRecords(Integer institutionId, Pageable pageable);
+
+    void restoreIgnoredRecord(String recordId);
 
     void markRecordAsLoaded(Integer userId, Integer institutionId, Integer oldDocumentId,
                             Integer newDocumentId);

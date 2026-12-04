@@ -3,6 +3,8 @@ package rs.teslaris.importer.controller;
 import jakarta.annotation.Nullable;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -21,8 +23,10 @@ import rs.teslaris.core.dto.institution.OrganisationUnitDTO;
 import rs.teslaris.core.dto.person.PersonResponseDTO;
 import rs.teslaris.core.model.user.UserRole;
 import rs.teslaris.core.service.interfaces.user.UserService;
+import rs.teslaris.core.util.exceptionhandling.exception.CantEditException;
 import rs.teslaris.core.util.jwt.JwtUtil;
 import rs.teslaris.core.util.search.StringUtil;
+import rs.teslaris.importer.dto.IgnoredImportDTO;
 import rs.teslaris.importer.service.interfaces.CommonLoader;
 
 @RestController
@@ -46,6 +50,37 @@ public class CommonLoadController {
         @RequestHeader("Authorization") String bearerToken) {
         loader.skipRecord(tokenUtil.extractUserIdFromToken(bearerToken),
             getOrganisationUnitIdFromToken(bearerToken, providedInstitutionId), removeFromRecord);
+    }
+
+    @PatchMapping("/ignore")
+    @PreAuthorize("hasAuthority('PERFORM_IMPORT_AND_LOADING')")
+    public void ignoreRecord(
+        @RequestParam(name = "institutionId", required = false) Integer providedInstitutionId,
+        @RequestHeader("Authorization") String bearerToken) {
+        assertAdmin(bearerToken);
+
+        loader.ignoreRecord(tokenUtil.extractUserIdFromToken(bearerToken),
+            getOrganisationUnitIdFromToken(bearerToken, providedInstitutionId));
+    }
+
+    @GetMapping("/ignored")
+    @PreAuthorize("hasAuthority('PERFORM_IMPORT_AND_LOADING')")
+    public Page<IgnoredImportDTO> getIgnoredRecords(
+        @RequestParam(name = "institutionId", required = false) Integer providedInstitutionId,
+        @RequestHeader("Authorization") String bearerToken,
+        Pageable pageable) {
+        assertAdmin(bearerToken);
+
+        return loader.findIgnoredRecords(providedInstitutionId, pageable);
+    }
+
+    @PatchMapping("/ignored/{recordId}/restore")
+    @PreAuthorize("hasAuthority('PERFORM_IMPORT_AND_LOADING')")
+    public void restoreIgnoredRecord(@RequestHeader("Authorization") String bearerToken,
+                                     @PathVariable String recordId) {
+        assertAdmin(bearerToken);
+
+        loader.restoreIgnoredRecord(recordId);
     }
 
     @PatchMapping("/mark-as-loaded")
@@ -201,6 +236,12 @@ public class CommonLoadController {
     @PreAuthorize("hasAuthority('PERFORM_IMPORT_AND_LOADING')")
     public Importable readEnrichmentMetadata(@PathVariable Integer documentId) {
         return loader.readEnrichmentMetadata(documentId);
+    }
+
+    private void assertAdmin(String bearerToken) {
+        if (!tokenUtil.extractUserRoleFromToken(bearerToken).equals(UserRole.ADMIN.name())) {
+            throw new CantEditException("onlyAdminCanIgnoreImportMessage");
+        }
     }
 
     @Nullable

@@ -17,6 +17,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import com.mongodb.client.result.UpdateResult;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -35,6 +36,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
@@ -591,6 +593,148 @@ public class CommonLoaderTest {
         verify(mongoTemplate).save(progressReport);
         ProgressReportUtility.deleteProgressReport(DataSet.DOCUMENT_IMPORTS, userId, null,
             mongoTemplate);
+    }
+
+    @Test
+    void shouldIgnoreRecordAndAdvanceToNextRecord() {
+        // Given
+        var userId = 1;
+
+        var progressReport = new LoadProgressReport();
+        progressReport.setLastLoadedIdentifier("someId");
+        progressReport.setLastLoadedId(new ObjectId(ProgressReportUtility.DEFAULT_HEX_ID));
+        when(ProgressReportUtility.getProgressReport(DataSet.DOCUMENT_IMPORTS, userId, null,
+            mongoTemplate)).thenReturn(progressReport);
+
+        when(mongoTemplate.updateFirst(any(Query.class), any(Update.class),
+            eq(DocumentImport.class))).thenReturn(UpdateResult.acknowledged(1L, 1L, null));
+
+        // When
+        commonLoader.ignoreRecord(userId, null);
+
+        // Then
+        verify(mongoTemplate).updateFirst(any(Query.class),
+            eq(new Update().set("loaded", true).set("ignored", true)),
+            eq(DocumentImport.class));
+        verify(mongoTemplate).save(progressReport);
+    }
+
+    @Test
+    void shouldThrowWhenIgnoringRecordWithoutProgressReport() {
+        // Given
+        var userId = 1;
+        when(ProgressReportUtility.getProgressReport(DataSet.DOCUMENT_IMPORTS, userId, null,
+            mongoTemplate)).thenReturn(null);
+
+        // When & Then
+        assertThrows(NotFoundException.class, () -> commonLoader.ignoreRecord(userId, null));
+        verify(mongoTemplate, never()).updateFirst(any(Query.class), any(Update.class),
+            eq(DocumentImport.class));
+    }
+
+    @Test
+    void shouldFindIgnoredRecordsAndMapTitleAuthorsAndYear() {
+        // Given
+        var institutionId = 5;
+        var pageable = PageRequest.of(0, 10);
+
+        var record = new DocumentImport();
+        record.setId("507f1f77bcf86cd799439011");
+        record.setTitle(List.of(new MultilingualContent("EN", "English title", 1),
+            new MultilingualContent("SR", "Srpski naslov", 2)));
+        record.setPublicationType(DocumentPublicationType.PROCEEDINGS_PUBLICATION);
+        record.setDocumentDate("2023-05-01");
+        record.setDoi("10.1000/xyz");
+
+        var secondAuthor = new PersonDocumentContribution();
+        secondAuthor.setOrderNumber(2);
+        var secondPerson = new Person();
+        secondPerson.setName(new PersonName("Jane", null, "Doe"));
+        secondAuthor.setPerson(secondPerson);
+
+        var firstAuthor = new PersonDocumentContribution();
+        firstAuthor.setOrderNumber(1);
+        var firstPerson = new Person();
+        firstPerson.setName(new PersonName("John", "M.", "Smith"));
+        firstAuthor.setPerson(firstPerson);
+
+        record.setContributions(List.of(secondAuthor, firstAuthor));
+
+        when(mongoTemplate.count(any(Query.class), eq(DocumentImport.class))).thenReturn(1L);
+        when(mongoTemplate.find(any(Query.class), eq(DocumentImport.class))).thenReturn(
+            List.of(record));
+
+        // When
+        var result = commonLoader.findIgnoredRecords(institutionId, pageable);
+
+        // Then
+        assertEquals(1, result.getTotalElements());
+        var dto = result.getContent().getFirst();
+        assertEquals("507f1f77bcf86cd799439011", dto.getId());
+        assertEquals("Srpski naslov", dto.getTitleSr());
+        assertEquals("English title", dto.getTitleOther());
+        assertEquals("John M. Smith; Jane Doe", dto.getAuthorNames());
+        assertEquals("PROCEEDINGS_PUBLICATION", dto.getType());
+        assertEquals(2023, dto.getYear());
+        assertEquals("10.1000/xyz", dto.getDoi());
+    }
+
+    @Test
+    void shouldFallBackToOtherTitleWhenSerbianTitleIsMissing() {
+        // Given
+        var record = new DocumentImport();
+        record.setId("507f1f77bcf86cd799439011");
+        record.setTitle(List.of(new MultilingualContent("EN", "English title", 1)));
+        record.setPublicationType(DocumentPublicationType.JOURNAL_PUBLICATION);
+
+        when(mongoTemplate.count(any(Query.class), eq(DocumentImport.class))).thenReturn(1L);
+        when(mongoTemplate.find(any(Query.class), eq(DocumentImport.class))).thenReturn(
+            List.of(record));
+
+        // When
+        var dto = commonLoader.findIgnoredRecords(null, PageRequest.of(0, 10))
+            .getContent().getFirst();
+
+        // Then
+        assertEquals("English title", dto.getTitleSr());
+        assertEquals("English title", dto.getTitleOther());
+        assertEquals("", dto.getAuthorNames());
+        assertNull(dto.getYear());
+    }
+
+    @Test
+    void shouldRestoreIgnoredRecord() {
+        // Given
+        when(mongoTemplate.updateFirst(any(Query.class), any(Update.class),
+            eq(DocumentImport.class))).thenReturn(UpdateResult.acknowledged(1L, 1L, null));
+
+        // When
+        commonLoader.restoreIgnoredRecord("507f1f77bcf86cd799439011");
+
+        // Then
+        verify(mongoTemplate).updateFirst(any(Query.class),
+            eq(new Update().set("loaded", false).set("ignored", false)),
+            eq(DocumentImport.class));
+    }
+
+    @Test
+    void shouldThrowWhenRestoringNonIgnoredRecord() {
+        // Given
+        when(mongoTemplate.updateFirst(any(Query.class), any(Update.class),
+            eq(DocumentImport.class))).thenReturn(UpdateResult.acknowledged(0L, 0L, null));
+
+        // When & Then
+        assertThrows(NotFoundException.class,
+            () -> commonLoader.restoreIgnoredRecord("507f1f77bcf86cd799439011"));
+    }
+
+    @Test
+    void shouldThrowWhenRestoringRecordWithInvalidId() {
+        // When & Then
+        assertThrows(NotFoundException.class,
+            () -> commonLoader.restoreIgnoredRecord("not-an-object-id"));
+        verify(mongoTemplate, never()).updateFirst(any(Query.class), any(Update.class),
+            eq(DocumentImport.class));
     }
 
     @Test
