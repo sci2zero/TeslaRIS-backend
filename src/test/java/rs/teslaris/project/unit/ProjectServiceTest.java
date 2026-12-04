@@ -42,6 +42,7 @@ import rs.teslaris.core.dto.commontypes.MonetaryAmountDTO;
 import rs.teslaris.core.dto.project.OrganisationUnitProjectContributionDTO;
 import rs.teslaris.core.dto.project.PersonProjectContributionDTO;
 import rs.teslaris.core.dto.project.ProjectDTO;
+import rs.teslaris.core.dto.project.ProjectParticipationPeriodDTO;
 import rs.teslaris.core.dto.project.ProjectsRelationDTO;
 import rs.teslaris.core.indexmodel.EntityType;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
@@ -61,6 +62,7 @@ import rs.teslaris.core.service.interfaces.commontypes.MultilingualContentServic
 import rs.teslaris.core.service.interfaces.commontypes.ResearchAreaService;
 import rs.teslaris.core.service.interfaces.commontypes.SearchService;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
+import rs.teslaris.core.service.interfaces.project.ProjectActivityLookup;
 import rs.teslaris.core.util.exceptionhandling.exception.DateRangeException;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.core.util.migration.MigrationContext;
@@ -122,6 +124,9 @@ public class ProjectServiceTest {
 
     @Mock
     private ProjectScopeCalculator projectScopeCalculator;
+
+    @Mock
+    private ProjectActivityLookup projectActivityLookup;
 
     @InjectMocks
     private ProjectServiceImpl projectService;
@@ -1068,5 +1073,42 @@ public class ProjectServiceTest {
         // then
         assertTrue(project.getRelatedProjects().isEmpty());
         verify(projectRepository).save(project);
+    }
+
+    @Test
+    public void shouldFindProjectsActiveInSelectedYearForPerson() {
+        // given
+        var pageable = PageRequest.of(0, 10);
+        when(projectActivityLookup.findParticipationPeriodsForPerson(1)).thenReturn(List.of(
+            new ProjectParticipationPeriodDTO(10, LocalDate.of(2021, 1, 1),
+                LocalDate.of(2023, 12, 31), null, null),
+            new ProjectParticipationPeriodDTO(20, LocalDate.of(2024, 1, 1),
+                LocalDate.of(2024, 12, 31), null, null)));
+        var expectedPage = new PageImpl<>(List.of(new ProjectIndex()), pageable, 1);
+        when(searchService.runQuery(any(Query.class), eq(pageable), eq(ProjectIndex.class),
+            eq("project"))).thenReturn(expectedPage);
+
+        // when
+        var result = projectService.findActiveProjectsForPerson(1, 2022, pageable);
+
+        // then
+        assertEquals(expectedPage, result);
+    }
+
+    @Test
+    public void shouldReturnEmptyPageWhenNoProjectOfOrganisationUnitIsActiveInYear() {
+        // given
+        var pageable = PageRequest.of(0, 10);
+        when(projectActivityLookup.findParticipationPeriodsForOrganisationUnit(1)).thenReturn(
+            List.of(new ProjectParticipationPeriodDTO(20, LocalDate.of(2024, 1, 1),
+                LocalDate.of(2024, 12, 31), null, null)));
+
+        // when
+        var result = projectService.findActiveProjectsForOrganisationUnit(1, 2022, pageable);
+
+        // then
+        assertTrue(result.isEmpty());
+        verify(searchService, never()).runQuery(any(Query.class), any(), eq(ProjectIndex.class),
+            eq("project"));
     }
 }

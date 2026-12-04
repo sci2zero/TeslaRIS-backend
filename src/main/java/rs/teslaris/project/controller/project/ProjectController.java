@@ -86,6 +86,22 @@ public class ProjectController {
             pageable);
     }
 
+    @GetMapping("/for-researcher/{personId}/active")
+    public Page<ProjectIndex> findActiveProjectsForPerson(@PathVariable Integer personId,
+                                                          @RequestParam Integer year,
+                                                          Pageable pageable) {
+        return projectService.findActiveProjectsForPerson(personId, year, pageable);
+    }
+
+    @GetMapping("/for-organisation-unit/{organisationUnitId}/active")
+    public Page<ProjectIndex> findActiveProjectsForOrganisationUnit(
+        @PathVariable Integer organisationUnitId,
+        @RequestParam Integer year,
+        Pageable pageable) {
+        return projectService.findActiveProjectsForOrganisationUnit(organisationUnitId, year,
+            pageable);
+    }
+
     @GetMapping("/for-organisation-unit/{organisationUnitId}")
     public Page<ProjectIndex> findProjectsForOrganisationUnit(
         @PathVariable Integer organisationUnitId,

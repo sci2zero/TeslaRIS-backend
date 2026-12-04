@@ -41,9 +41,11 @@ import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.springframework.boot.test.context.SpringBootTest;
 import rs.teslaris.core.dto.institution.OrganisationUnitOutputConfigurationDTO;
+import rs.teslaris.core.dto.project.ProjectParticipationPeriodDTO;
 import rs.teslaris.core.model.commontypes.LanguageTag;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
+import rs.teslaris.core.service.interfaces.project.ProjectActivityLookup;
 import rs.teslaris.core.util.functional.Pair;
 import rs.teslaris.reporting.service.impl.visualizations.OrganisationUnitVisualizationDataServiceImpl;
 import rs.teslaris.reporting.utility.QueryUtil;
@@ -56,6 +58,9 @@ class OrganisationUnitVisualizationDataServiceTest {
 
     @Mock
     private OrganisationUnitService organisationUnitService;
+
+    @Mock
+    private ProjectActivityLookup projectActivityLookup;
 
     @InjectMocks
     private OrganisationUnitVisualizationDataServiceImpl service;
@@ -761,5 +766,27 @@ class OrganisationUnitVisualizationDataServiceTest {
 
     private OrganisationUnitOutputConfigurationDTO mockOutputConfiguration() {
         return new OrganisationUnitOutputConfigurationDTO(true, true, true, true);
+    }
+
+    @Test
+    void shouldCountEachProjectOncePerYear() {
+        // Given
+        var organisationUnitId = 1;
+        when(projectActivityLookup.findParticipationPeriodsForOrganisationUnit(organisationUnitId))
+            .thenReturn(List.of(
+            new ProjectParticipationPeriodDTO(10, LocalDate.of(2021, 1, 1),
+                LocalDate.of(2023, 12, 31), null, null),
+            new ProjectParticipationPeriodDTO(10, LocalDate.of(2021, 1, 1),
+                LocalDate.of(2023, 12, 31), LocalDate.of(2022, 1, 1), null),
+            new ProjectParticipationPeriodDTO(20, LocalDate.of(2022, 1, 1),
+                LocalDate.of(2022, 12, 31), null, null)));
+
+        // When
+        var result = service.getProjectActivity(organisationUnitId, 2021, 2023);
+
+        // Then
+        assertEquals(2L, result.total());
+        assertEquals(List.of(1L, 2L, 1L), result.yearlyCounts().stream()
+            .map(yearlyCount -> yearlyCount.count()).toList());
     }
 }

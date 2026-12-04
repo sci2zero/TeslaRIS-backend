@@ -63,9 +63,16 @@ public class PersonChartsDisplayConfigurationServiceImpl
             addDefaultConfiguration(configurations);
         }
 
-        return new PersonChartDisplaySettingsDTO(
+        var settings = new PersonChartDisplaySettingsDTO(
             deduceBaseConfigurationFormMultipleSources(configurations,
                 ChartsDisplayConfiguration::getPersonChartDisplaySettings));
+
+        settings.setProjectCountTotal(createChartSetting(configurations, PROJECT_COUNT_TOTAL,
+            ChartsDisplayConfiguration::getPersonChartDisplaySettings));
+        settings.setProjectCountByYear(createChartSetting(configurations, PROJECT_COUNT_BY_YEAR,
+            ChartsDisplayConfiguration::getPersonChartDisplaySettings));
+
+        return settings;
     }
 
     @Override
@@ -82,6 +89,8 @@ public class PersonChartsDisplayConfigurationServiceImpl
         }
 
         setBaseConfigurationFields(configuration.getPersonChartDisplaySettings(), settings);
+        setProjectConfigurationFields(configuration.getPersonChartDisplaySettings(),
+            settings.getProjectCountTotal(), settings.getProjectCountByYear());
 
         save(configuration);
     }

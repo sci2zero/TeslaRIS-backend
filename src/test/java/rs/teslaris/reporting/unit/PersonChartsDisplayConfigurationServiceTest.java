@@ -159,5 +159,42 @@ class PersonChartsDisplayConfigurationServiceTest {
             config.getPersonChartDisplaySettings().containsKey("publicationCountTotal")
         ));
     }
-}
 
+    @Test
+    void shouldSaveCitationAndProjectSettingsUnderTheirOwnKeys() {
+        // Given
+        when(configurationRepository.getConfigurationForInstitution(INSTITUTION_ID))
+            .thenReturn(Optional.empty());
+
+        var dto = new PersonChartDisplaySettingsDTO(
+            new ChartDisplaySettings(true, true),
+            new ChartDisplaySettings(true, true),
+            new ChartDisplaySettings(true, true),
+            new ChartDisplaySettings(true, true),
+            new ChartDisplaySettings(true, false),
+            new ChartDisplaySettings(false, true),
+            new ChartDisplaySettings(false, false),
+            new ChartDisplaySettings(true, false),
+            new ChartDisplaySettings(true, true),
+            new ChartDisplaySettings(true, true),
+            new ChartDisplaySettings(true, true)
+        );
+        dto.setProjectCountTotal(new ChartDisplaySettings(false, true));
+        dto.setProjectCountByYear(new ChartDisplaySettings(true, false));
+
+        // When
+        service.savePersonDisplaySettings(INSTITUTION_ID, dto);
+
+        // Then
+        verify(configurationRepository).save(argThat(config -> {
+            var settings = config.getPersonChartDisplaySettings();
+            return settings.get("citationCountTotal") == dto.getCitationCountTotal() &&
+                settings.get("citationCountByYear") == dto.getCitationCountByYear() &&
+                settings.get("publicationTypeRatio") == dto.getPublicationTypeRatio() &&
+                settings.get("publicationCategoryRatio") ==
+                    dto.getPublicationCategoryRatio() &&
+                settings.get("projectCountTotal") == dto.getProjectCountTotal() &&
+                settings.get("projectCountByYear") == dto.getProjectCountByYear();
+        }));
+    }
+}

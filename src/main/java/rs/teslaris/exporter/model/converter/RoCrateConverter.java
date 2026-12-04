@@ -57,6 +57,7 @@ import rs.teslaris.core.model.rocrate.RoCratePublishable;
 import rs.teslaris.core.model.rocrate.RoCrateThesis;
 import rs.teslaris.core.repository.document.EventsRelationRepository;
 import rs.teslaris.core.service.interfaces.document.FileService;
+import rs.teslaris.core.service.interfaces.person.PersonFieldVisibilityService;
 import rs.teslaris.core.util.identifier.PublicPersonIdentifiers;
 import rs.teslaris.core.util.language.LanguageAbbreviations;
 import rs.teslaris.core.util.search.StringUtil;
@@ -72,6 +73,8 @@ public class RoCrateConverter {
     private static EventsRelationRepository eventsRelationRepository;
 
     private static FileService fileService;
+
+    private static PersonFieldVisibilityService personFieldVisibilityService;
 
     private static boolean includeFileHashes;
 
@@ -459,10 +462,17 @@ public class RoCrateConverter {
         personMetadata.setGivenName(personName.getFirstname());
         personMetadata.setFamilyName(personName.getLastname());
         personMetadata.setAdditionalName(personName.getOtherName());
-        personMetadata.setDescription(StringUtil.getStringContent(person.getBiography(),
-            DEFAULT_RO_CRATE_LANGUAGE));
 
-        if (Objects.nonNull(person.getPersonalInfo()) &&
+        // The crate is public, so it holds only the fields that a visitor without an account can
+        // see.
+        var visibility = personFieldVisibilityService.readPublicFieldConfiguration(person.getId());
+
+        if (visibility.biographyVisible()) {
+            personMetadata.setDescription(StringUtil.getStringContent(person.getBiography(),
+                DEFAULT_RO_CRATE_LANGUAGE));
+        }
+
+        if (visibility.contactEmailVisible() && Objects.nonNull(person.getPersonalInfo()) &&
             Objects.nonNull(person.getPersonalInfo().getProfessionalContact())) {
             personMetadata.setEmail(
                 person.getPersonalInfo().getProfessionalContact().getContactEmail());
@@ -642,6 +652,12 @@ public class RoCrateConverter {
     @Autowired
     public void setFileService(FileService fileService) {
         RoCrateConverter.fileService = fileService;
+    }
+
+    @Autowired
+    public void setPersonFieldVisibilityService(
+        PersonFieldVisibilityService personFieldVisibilityService) {
+        RoCrateConverter.personFieldVisibilityService = personFieldVisibilityService;
     }
 
     @Autowired

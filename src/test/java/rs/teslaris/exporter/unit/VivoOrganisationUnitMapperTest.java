@@ -91,6 +91,32 @@ public class VivoOrganisationUnitMapperTest {
     }
 
     @Test
+    public void shouldMapRorToRorIdAsFullUrl() {
+        // Given
+        var organisationUnit = organisationUnit(5);
+        organisationUnit.setRor("05gq02987");
+
+        var withPrefix = organisationUnit(6);
+        withPrefix.setRor("https://ror.org/05gq02987");
+
+        var withoutRor = organisationUnit(7);
+
+        // When
+        var model = mapper.toRdf(organisationUnit, target());
+        var prefixedModel = mapper.toRdf(withPrefix, target());
+        var emptyModel = mapper.toRdf(withoutRor, target());
+
+        // Then
+        var rorId = model.createProperty("http://vivoweb.org/ontology/core#rorId");
+        assertTrue(model.contains(model.createResource(NS + "teslaris-ou-5"), rorId,
+            "https://ror.org/05gq02987"));
+        assertTrue(prefixedModel.contains(prefixedModel.createResource(NS + "teslaris-ou-6"),
+            rorId, "https://ror.org/05gq02987"));
+        assertFalse(
+            emptyModel.contains(emptyModel.createResource(NS + "teslaris-ou-7"), rorId));
+    }
+
+    @Test
     public void shouldMapIdentifiersAsLabelledLinksBeforeWebpages() {
         // Given
         var organisationUnit = organisationUnit(5);

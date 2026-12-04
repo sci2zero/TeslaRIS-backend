@@ -27,6 +27,7 @@ import rs.teslaris.core.model.oaipmh.dspaceinternal.Dim;
 import rs.teslaris.core.model.oaipmh.dspaceinternal.DimField;
 import rs.teslaris.core.model.oaipmh.dublincore.DC;
 import rs.teslaris.core.model.oaipmh.dublincore.DCType;
+import rs.teslaris.core.model.oaipmh.etdms.ETDMSThesis;
 import rs.teslaris.core.model.oaipmh.publication.PublicationType;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
@@ -207,13 +208,27 @@ public class ExportConverterBase {
                                                                           ExportDataFormat format,
                                                                           Class<?> recordClass,
                                                                           ExportHandlersConfigurationLoader.Handler handler) {
-        if (format.equals(ExportDataFormat.DUBLIN_CORE) &&
-            recordClass.equals(ExportDocument.class)) {
-            ((DC) convertedEntity).getRights().clear();
-            ((DC) convertedEntity).getRights().add("info:eu-repo/semantics/openAccess");
-            ((DC) convertedEntity).getRights()
+        var dublinCoreTarget = dublinCoreTarget(convertedEntity, format);
+
+        if (Objects.nonNull(dublinCoreTarget) && recordClass.equals(ExportDocument.class)) {
+            dublinCoreTarget.getRights().clear();
+            dublinCoreTarget.getRights().add("info:eu-repo/semantics/openAccess");
+            dublinCoreTarget.getRights()
                 .add("http://creativecommons.org/licenses/by-sa/2.0/uk/");
         }
+    }
+
+    // ETD-MS keeps the Dublin Core fields in its thesis type element.
+    private static DC dublinCoreTarget(Object convertedEntity, ExportDataFormat format) {
+        if (format.equals(ExportDataFormat.DUBLIN_CORE)) {
+            return (DC) convertedEntity;
+        }
+
+        if (format.equals(ExportDataFormat.ETD_MS)) {
+            return ((ETDMSThesis) convertedEntity).getThesisType();
+        }
+
+        return null;
     }
 
     public static void applyCustomMappings(Object convertedEntity, ExportDataFormat format,
@@ -221,24 +236,25 @@ public class ExportConverterBase {
                                            ExportHandlersConfigurationLoader.Handler handler) {
         var sourceInstitutionId = Integer.parseInt(handler.internalInstitutionId());
 
-        if ((format.equals(ExportDataFormat.DUBLIN_CORE) ||
-            format.equals(ExportDataFormat.ETD_MS))) {
-            var typeKey = ((DC) convertedEntity).getType().getFirst().getValue().toUpperCase();
-            var concreteTypeKey = ((DC) convertedEntity).getType().getFirst().getScheme();
+        var dublinCoreTarget = dublinCoreTarget(convertedEntity, format);
 
-            ((DC) convertedEntity).getType().clear();
-            ((DC) convertedEntity).getType()
+        if (Objects.nonNull(dublinCoreTarget)) {
+            var typeKey = dublinCoreTarget.getType().getFirst().getValue().toUpperCase();
+            var concreteTypeKey = dublinCoreTarget.getType().getFirst().getScheme();
+
+            dublinCoreTarget.getType().clear();
+            dublinCoreTarget.getType()
                 .addAll(constructDCTypeFields(handler, typeKey, concreteTypeKey));
 
             if (typeKey.equals(DocumentPublicationType.THESIS.name())) {
                 organisationUnitService.findOne(sourceInstitutionId).getName()
                     .forEach(name ->
-                        ((DC) convertedEntity).getSource().add(name.getContent()));
+                        dublinCoreTarget.getSource().add(name.getContent()));
             }
 
             if (Objects.nonNull(handler.dateFormat())) {
                 var formatter = DateTimeFormatter.ofPattern(handler.dateFormat());
-                ((DC) convertedEntity).getDate().replaceAll(dateString -> {
+                dublinCoreTarget.getDate().replaceAll(dateString -> {
                     if (Objects.isNull(dateString) || !dateString.contains("-")) {
                         return dateString;
                     }

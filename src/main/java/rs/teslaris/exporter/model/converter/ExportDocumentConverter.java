@@ -61,6 +61,7 @@ import rs.teslaris.core.model.oaipmh.publication.Institution;
 import rs.teslaris.core.model.oaipmh.publication.PartOf;
 import rs.teslaris.core.model.oaipmh.publication.Publication;
 import rs.teslaris.core.model.oaipmh.publication.PublishedIn;
+import rs.teslaris.core.export.ProjectExportSource;
 import rs.teslaris.core.repository.document.DocumentRepository;
 import rs.teslaris.core.repository.document.ThesisResearchOutputRepository;
 import rs.teslaris.core.util.functional.Triple;
@@ -87,15 +88,19 @@ public class ExportDocumentConverter extends ExportConverterBase {
 
     private static ThesisResearchOutputRepository thesisResearchOutputRepository;
 
+    private static ProjectExportSource projectExportSource;
+
 
     @Autowired
     public ExportDocumentConverter(DocumentRepository documentRepository,
                                    DocumentPublicationIndexRepository documentPublicationIndexRepository,
-                                   ThesisResearchOutputRepository thesisResearchOutputRepository) {
+                                   ThesisResearchOutputRepository thesisResearchOutputRepository,
+                                   ProjectExportSource projectExportSource) {
         ExportDocumentConverter.documentRepository = documentRepository;
         ExportDocumentConverter.documentPublicationIndexRepository =
             documentPublicationIndexRepository;
         ExportDocumentConverter.thesisResearchOutputRepository = thesisResearchOutputRepository;
+        ExportDocumentConverter.projectExportSource = projectExportSource;
     }
 
     public static ExportDocument toCommonExportModel(IntangibleProduct intangibleProduct,
@@ -483,6 +488,8 @@ public class ExportDocumentConverter extends ExportConverterBase {
         commonExportDocument.getOldIds().addAll(document.getOldIds());
         commonExportDocument.setResearchAreaIds(
             ExportResearchAreaConverter.researchAreaIds(document.getResearchAreas()));
+        commonExportDocument.setFundingIds(
+            new ArrayList<>(projectExportSource.findFundingIdsOfDocument(document.getId())));
 
         if (Objects.nonNull(document.getEvent())) {
             var event = new ExportEvent();

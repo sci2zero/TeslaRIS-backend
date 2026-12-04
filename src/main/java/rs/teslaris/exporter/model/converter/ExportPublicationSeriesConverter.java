@@ -12,6 +12,7 @@ import rs.teslaris.core.repository.document.BookSeriesRepository;
 import rs.teslaris.core.repository.document.JournalRepository;
 import rs.teslaris.exporter.model.common.ExportContribution;
 import rs.teslaris.exporter.model.common.ExportDocument;
+import rs.teslaris.exporter.model.common.ExportPersonName;
 import rs.teslaris.exporter.model.common.ExportPublicationType;
 
 @Component
@@ -66,8 +67,18 @@ public class ExportPublicationSeriesConverter extends ExportConverterBase {
                     contribution.getAffiliationStatement().getDisplayPersonName().toString());
 
                 if (Objects.nonNull(contribution.getPerson())) {
-                    exportContribution.setPerson(
-                        ExportPersonConverter.toCommonExportModel(contribution.getPerson(), false));
+                    var exportPerson =
+                        ExportPersonConverter.toCommonExportModel(contribution.getPerson(), false);
+
+                    // A tombstone carries no metadata, so an embedded contributor needs the name.
+                    if (Objects.isNull(exportPerson.getName())) {
+                        exportPerson.setName(new ExportPersonName(
+                            contribution.getPerson().getName().getFirstname(),
+                            contribution.getPerson().getName().getOtherName(),
+                            contribution.getPerson().getName().getLastname()));
+                    }
+
+                    exportContribution.setPerson(exportPerson);
                 }
 
                 if (contribution.getContributionType()

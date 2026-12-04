@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import rs.teslaris.core.dto.project.ProjectActivityDTO;
 import rs.teslaris.core.model.document.DocumentContributionType;
 import rs.teslaris.core.util.functional.Pair;
 import rs.teslaris.reporting.dto.CommissionYearlyCounts;
@@ -81,5 +82,13 @@ public class PersonVisualizationDataController {
         @PathVariable Integer personId,
         @RequestParam(required = false) Set<DocumentContributionType> contributionTypes) {
         return personChartService.getContributionYearRange(personId, contributionTypes);
+    }
+
+    @GetMapping("/project-count/{personId}")
+    public ProjectActivityDTO getProjectActivity(
+        @PathVariable Integer personId,
+        @RequestParam(required = false) Integer from,
+        @RequestParam(required = false) Integer to) {
+        return personChartService.getProjectActivity(personId, from, to);
     }
 }

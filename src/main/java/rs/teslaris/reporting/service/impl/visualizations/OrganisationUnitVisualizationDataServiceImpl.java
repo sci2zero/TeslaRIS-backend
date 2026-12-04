@@ -27,9 +27,12 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import rs.teslaris.core.converter.commontypes.MultilingualContentConverter;
+import rs.teslaris.core.dto.project.ProjectActivityDTO;
 import rs.teslaris.core.indexmodel.DocumentPublicationType;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
+import rs.teslaris.core.service.interfaces.project.ProjectActivityLookup;
 import rs.teslaris.core.util.functional.Pair;
+import rs.teslaris.core.util.project.ProjectActivityCalculator;
 import rs.teslaris.core.util.visibility.PublicVisibilityQueries;
 import rs.teslaris.reporting.dto.CommissionYearlyCounts;
 import rs.teslaris.reporting.dto.MCategoryCounts;
@@ -47,6 +50,8 @@ public class OrganisationUnitVisualizationDataServiceImpl implements
     private final ElasticsearchClient elasticsearchClient;
 
     private final OrganisationUnitService organisationUnitService;
+
+    private final ProjectActivityLookup projectActivityLookup;
 
 
     @Override
@@ -626,5 +631,14 @@ public class OrganisationUnitVisualizationDataServiceImpl implements
         }
 
         return new Pair<>(startYear, endYear);
+    }
+
+    @Override
+    public ProjectActivityDTO getProjectActivity(Integer organisationUnitId, Integer startYear,
+                                                 Integer endYear) {
+        return ProjectActivityCalculator.calculate(
+            projectActivityLookup.findParticipationPeriodsForOrganisationUnit(organisationUnitId),
+            startYear, endYear,
+            LocalDate.now().getYear());
     }
 }

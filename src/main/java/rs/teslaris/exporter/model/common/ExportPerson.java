@@ -20,6 +20,12 @@ public class ExportPerson extends BaseExportEntity {
     @Field("name")
     private ExportPersonName name;
 
+    @Field("biography")
+    private List<ExportMultilingualContent> biography = new ArrayList<>();
+
+    @Field("keywords")
+    private List<ExportMultilingualContent> keywords = new ArrayList<>();
+
     @Field("identifiers")
     private List<ExportEntityIdentifier> identifiers = new ArrayList<>();
 

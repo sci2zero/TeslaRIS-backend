@@ -2,6 +2,7 @@ package rs.teslaris.reporting.service.impl.configuration;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Function;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Primary;
@@ -29,6 +30,10 @@ public class BaseChartsDisplayConfigurationServiceImpl
     extends JPAServiceImpl<ChartsDisplayConfiguration> implements
     BaseChartsDisplayConfigurationService {
 
+    protected static final String PROJECT_COUNT_TOTAL = "projectCountTotal";
+
+    protected static final String PROJECT_COUNT_BY_YEAR = "projectCountByYear";
+
     protected final ChartsDisplayConfigurationRepository
         chartsDisplayConfigurationRepository;
 
@@ -55,9 +60,9 @@ public class BaseChartsDisplayConfigurationServiceImpl
         configuration
             .put("publicationCategoryRatio", settings.getPublicationCategoryRatio());
         configuration
-            .put("citationCountTotal", settings.getPublicationTypeRatio());
+            .put("citationCountTotal", settings.getCitationCountTotal());
         configuration
-            .put("citationCountByYear", settings.getPublicationCategoryRatio());
+            .put("citationCountByYear", settings.getCitationCountByYear());
         configuration
             .put("viewCountTotal", settings.getViewCountTotal());
         configuration
@@ -113,6 +118,8 @@ public class BaseChartsDisplayConfigurationServiceImpl
             .put("downloadCountDocumentLeaderboard", new ChartDisplaySettings(true, false));
         configuration
             .put("citationCountDocumentLeaderboard", new ChartDisplaySettings(true, false));
+
+        setProjectConfigurationDefaultFields(configuration);
     }
 
     protected void setDigitalLibraryConfigurationSpecificDefaultFields(
@@ -145,7 +152,37 @@ public class BaseChartsDisplayConfigurationServiceImpl
 
     protected void setPersonConfigurationSpecificDefaultFields(
         Map<String, ChartDisplaySettings> configuration) {
-        // Empty for now, kept for easier maintenance and scaling
+        setProjectConfigurationDefaultFields(configuration);
+    }
+
+    protected void setProjectConfigurationDefaultFields(
+        Map<String, ChartDisplaySettings> configuration) {
+        configuration
+            .put(PROJECT_COUNT_TOTAL, new ChartDisplaySettings(true, false));
+        configuration
+            .put(PROJECT_COUNT_BY_YEAR, new ChartDisplaySettings(true, false));
+    }
+
+    protected void setProjectConfigurationFields(Map<String, ChartDisplaySettings> configuration,
+                                                 ChartDisplaySettings projectCountTotal,
+                                                 ChartDisplaySettings projectCountByYear) {
+        // Clients that predate the projects charts send no value; keep what is stored instead.
+        if (Objects.nonNull(projectCountTotal)) {
+            configuration.put(PROJECT_COUNT_TOTAL, projectCountTotal);
+        }
+        if (Objects.nonNull(projectCountByYear)) {
+            configuration.put(PROJECT_COUNT_BY_YEAR, projectCountByYear);
+        }
+    }
+
+    /**
+     * Configurations saved before a chart existed have no entry for it, so it falls back to
+     * being displayed.
+     */
+    protected ChartDisplaySettings getSavedChartSetting(
+        Map<String, ChartDisplaySettings> configuration, String chartKey) {
+        var setting = configuration.get(chartKey);
+        return Objects.nonNull(setting) ? setting : new ChartDisplaySettings(true, false);
     }
 
     protected void setDocumentConfigurationSpecificDefaultFields(
@@ -169,15 +206,19 @@ public class BaseChartsDisplayConfigurationServiceImpl
         String chartKey,
         Function<ChartsDisplayConfiguration, Map<String, ChartDisplaySettings>> settingsExtractor) {
 
-        boolean display = configurations.stream()
-            .anyMatch(conf -> settingsExtractor.apply(conf)
-                .getOrDefault(chartKey, new ChartDisplaySettings(true, true))
-                .getDisplay());
+        // A key can be missing (saved before the chart existed) or hold null (saved by a client
+        // that did not send it); both fall back to displayed.
+        var settings = configurations.stream()
+            .map(conf -> settingsExtractor.apply(conf).get(chartKey))
+            .map(setting -> Objects.nonNull(setting) ? setting :
+                new ChartDisplaySettings(true, true))
+            .toList();
 
-        boolean spanWholeRow = configurations.stream()
-            .anyMatch(conf -> settingsExtractor.apply(conf)
-                .getOrDefault(chartKey, new ChartDisplaySettings(true, true))
-                .getSpanWholeRow());
+        boolean display = settings.stream()
+            .anyMatch(setting -> Boolean.TRUE.equals(setting.getDisplay()));
+
+        boolean spanWholeRow = settings.stream()
+            .anyMatch(setting -> Boolean.TRUE.equals(setting.getSpanWholeRow()));
 
         return new ChartDisplaySettings(display, spanWholeRow);
     }
@@ -236,6 +277,10 @@ public class BaseChartsDisplayConfigurationServiceImpl
             personSettings.get("viewCountByMonth"),
             personSettings.get("viewCountByCountry")
         ));
+        response.getPersonChartDisplaySettings()
+            .setProjectCountTotal(getSavedChartSetting(personSettings, PROJECT_COUNT_TOTAL));
+        response.getPersonChartDisplaySettings()
+            .setProjectCountByYear(getSavedChartSetting(personSettings, PROJECT_COUNT_BY_YEAR));
 
         var ouSettings = configuration.getOuChartDisplaySettings();
         response.setOuChartDisplaySettings(new OUChartDisplaySettingsDTO(
@@ -261,6 +306,10 @@ public class BaseChartsDisplayConfigurationServiceImpl
             ouSettings.get("downloadCountDocumentLeaderboard"),
             ouSettings.get("citationCountDocumentLeaderboard")
         ));
+        response.getOuChartDisplaySettings()
+            .setProjectCountTotal(getSavedChartSetting(ouSettings, PROJECT_COUNT_TOTAL));
+        response.getOuChartDisplaySettings()
+            .setProjectCountByYear(getSavedChartSetting(ouSettings, PROJECT_COUNT_BY_YEAR));
 
         var documentSettings = configuration.getDocumentChartDisplaySettings();
         response.setDocumentChartDisplaySettings(new DocumentChartDisplaySettingsDTO(

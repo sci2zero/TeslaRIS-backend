@@ -30,6 +30,10 @@ public class OUChartDisplaySettingsDTO extends BaseChartDisplaySettingsDTO {
 
     private ChartDisplaySettings downloadCountDocumentLeaderboard;
 
+    private ChartDisplaySettings projectCountTotal;
+
+    private ChartDisplaySettings projectCountByYear;
+
 
     public OUChartDisplaySettingsDTO(
         ChartDisplaySettings publicationCountTotal,
@@ -150,5 +154,9 @@ public class OUChartDisplaySettingsDTO extends BaseChartDisplaySettingsDTO {
         this.citationCountDocumentLeaderboard =
             other.citationCountDocumentLeaderboard != null ?
                 new ChartDisplaySettings(other.citationCountDocumentLeaderboard) : null;
+        this.projectCountTotal = other.projectCountTotal != null ?
+            new ChartDisplaySettings(other.projectCountTotal) : null;
+        this.projectCountByYear = other.projectCountByYear != null ?
+            new ChartDisplaySettings(other.projectCountByYear) : null;
     }
 }

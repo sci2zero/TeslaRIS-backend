@@ -1,5 +1,6 @@
 package rs.teslaris.project.repository.project;
 
+import java.util.Collection;
 import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -7,6 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
+import rs.teslaris.core.dto.project.ProjectParticipationPeriodDTO;
 import rs.teslaris.project.model.project.Project;
 
 @Repository
@@ -40,6 +42,24 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
         "internal_identifiers @> to_jsonb(array[cast(?1 as text)]) AND deleted = FALSE ORDER BY id",
         nativeQuery = true)
     List<Integer> findIdsByInternalIdentifier(String identifier);
+
+    @Query("SELECT new rs.teslaris.core.dto.project.ProjectParticipationPeriodDTO(" +
+        "p.id, p.dateFrom, p.dateTo, c.dateFrom, c.dateTo) " +
+        "FROM PersonProjectContribution c JOIN c.project p " +
+        "WHERE c.person.id = :personId AND p.dateFrom IS NOT NULL " +
+        "AND (:includeHidden = TRUE OR p.publicationCandidate IS NULL " +
+        "OR p.publicationCandidate = TRUE)")
+    List<ProjectParticipationPeriodDTO> findParticipationPeriodsForPerson(Integer personId,
+                                                                          boolean includeHidden);
+
+    @Query("SELECT new rs.teslaris.core.dto.project.ProjectParticipationPeriodDTO(" +
+        "p.id, p.dateFrom, p.dateTo, c.dateFrom, c.dateTo) " +
+        "FROM OrganisationUnitProjectContribution c JOIN c.project p " +
+        "WHERE c.organisationUnit.id IN :organisationUnitIds AND p.dateFrom IS NOT NULL " +
+        "AND (:includeHidden = TRUE OR p.publicationCandidate IS NULL " +
+        "OR p.publicationCandidate = TRUE)")
+    List<ProjectParticipationPeriodDTO> findParticipationPeriodsForOrganisationUnits(
+        Collection<Integer> organisationUnitIds, boolean includeHidden);
 
     // A bulk update skips @UpdateTimestamp, so the time is set here.
     @Modifying

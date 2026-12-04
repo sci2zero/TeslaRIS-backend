@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.springframework.stereotype.Service;
+import rs.teslaris.core.dto.project.ProjectActivityDTO;
 import rs.teslaris.core.model.document.DocumentContributionType;
 import rs.teslaris.core.util.functional.Pair;
 import rs.teslaris.reporting.dto.CommissionYearlyCounts;
@@ -42,4 +43,6 @@ public interface PersonVisualizationDataService {
 
     Pair<Integer, Integer> getContributionYearRange(Integer personId,
                                                     Set<DocumentContributionType> contributionTypes);
+
+    ProjectActivityDTO getProjectActivity(Integer personId, Integer startYear, Integer endYear);
 }

@@ -6,6 +6,7 @@ import java.time.YearMonth;
 import java.util.List;
 import java.util.Map;
 import org.springframework.stereotype.Service;
+import rs.teslaris.core.dto.project.ProjectActivityDTO;
 import rs.teslaris.reporting.dto.CommissionYearlyCounts;
 import rs.teslaris.reporting.dto.MCategoryCounts;
 import rs.teslaris.reporting.dto.StatisticsByCountry;
@@ -36,4 +37,6 @@ public interface OrganisationUnitVisualizationDataService {
 
     Map<Year, Long> getCitationsByYearForInstitution(Integer institutionId, Integer fromYear,
                                                      Integer toYear);
+
+    ProjectActivityDTO getProjectActivity(Integer organisationUnitId, Integer startYear, Integer endYear);
 }

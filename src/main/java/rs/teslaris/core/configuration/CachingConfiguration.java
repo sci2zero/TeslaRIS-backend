@@ -28,6 +28,12 @@ public class CachingConfiguration {
     // Global leaderboards are unparameterised, so this cache holds one entry per endpoint.
     private static final int GLOBAL_LEADERBOARDS_MAX_ENTRIES = 16;
 
+    // One entry for each organisation unit of each hierarchy direction.
+    private static final int OU_HIERARCHY_MAX_ENTRIES = 10_000;
+
+    // An eviction that a write path does not do corrects itself after this time.
+    private static final Duration OU_HIERARCHY_TTL = Duration.ofHours(1);
+
     @Value("${reporting.leaderboards.cache-ttl-minutes:30}")
     private long leaderboardCacheTtlMinutes;
 
@@ -41,7 +47,10 @@ public class CachingConfiguration {
             // Language tags and identifiers are evicted explicitly on write, so these stay unbounded.
             new CaffeineCache(LANGUAGE_TAGS_CACHE, Caffeine.newBuilder().build()),
             new CaffeineCache(IDENTIFIERS_CACHE, Caffeine.newBuilder().build()),
-            new CaffeineCache(OU_HIERARCHY_CACHE, Caffeine.newBuilder().build()),
+            new CaffeineCache(OU_HIERARCHY_CACHE, Caffeine.newBuilder()
+                .maximumSize(OU_HIERARCHY_MAX_ENTRIES)
+                .expireAfterWrite(OU_HIERARCHY_TTL)
+                .build()),
             new CaffeineCache(EMPLOYMENT_POSITION_CODES_CACHE, Caffeine.newBuilder().build()),
             new CaffeineCache(GLOBAL_LEADERBOARDS_CACHE, Caffeine.newBuilder()
                 .maximumSize(GLOBAL_LEADERBOARDS_MAX_ENTRIES)

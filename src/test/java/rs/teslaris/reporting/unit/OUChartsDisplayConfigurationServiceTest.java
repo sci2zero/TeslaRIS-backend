@@ -245,6 +245,39 @@ class OUChartsDisplayConfigurationServiceTest {
     }
 
     @Test
+    void shouldSaveEachSettingUnderItsOwnKey() {
+        // Given
+        when(configurationRepository.getConfigurationForInstitution(INSTITUTION_ID))
+            .thenReturn(Optional.empty());
+
+        var dto = createCompleteOUChartDisplaySettingsDTO();
+        dto.setProjectCountTotal(new ChartDisplaySettings(false, true));
+        dto.setProjectCountByYear(new ChartDisplaySettings(true, false));
+
+        // When
+        service.saveOrganisationUnitDisplaySettings(INSTITUTION_ID, dto);
+
+        // Then
+        verify(configurationRepository).save(argThat(config -> {
+            var settings = config.getOuChartDisplaySettings();
+            return settings.get("citationCountTotal") == dto.getCitationCountTotal() &&
+                settings.get("citationCountByYear") == dto.getCitationCountByYear() &&
+                settings.get("viewCountPersonLeaderboard") ==
+                    dto.getViewCountPersonLeaderboard() &&
+                settings.get("viewCountDocumentLeaderboard") ==
+                    dto.getViewCountDocumentLeaderboard() &&
+                settings.get("downloadCountDocumentLeaderboard") ==
+                    dto.getDownloadCountDocumentLeaderboard() &&
+                settings.get("citationCountDocumentLeaderboard") ==
+                    dto.getCitationCountDocumentLeaderboard() &&
+                settings.get("assessmentPointCountSubUnitLeaderboard") ==
+                    dto.getAssessmentPointSubUnitLeaderboard() &&
+                settings.get("projectCountTotal") == dto.getProjectCountTotal() &&
+                settings.get("projectCountByYear") == dto.getProjectCountByYear();
+        }));
+    }
+
+    @Test
     void shouldHandleEmptyOrganisationUnitHierarchy() {
         // Given
         when(organisationUnitService.getSuperOUsHierarchyRecursive(ORGANISATION_UNIT_ID))

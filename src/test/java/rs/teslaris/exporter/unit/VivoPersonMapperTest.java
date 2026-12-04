@@ -394,4 +394,56 @@ public class VivoPersonMapperTest {
             node.model().createProperty(VIVO + "abbreviation"),
             node.model().createLiteral("PhD", "en")));
     }
+
+    @Test
+    public void shouldMapBiographyToOverviewInEachLanguage() {
+        // Given
+        var person = person();
+        person.setBiography(new ArrayList<>(List.of(
+            new ExportMultilingualContent("EN", "Researcher in semantic web.", 1),
+            new ExportMultilingualContent("SR", "Istrazivac semantickog veba.", 2),
+            new ExportMultilingualContent("EN", "   ", 3))));
+
+        // When
+        var model = mapper.toRdf(person, target());
+
+        // Then
+        var subject = model.createResource(NS + "teslaris-person-7");
+        var overview = model.createProperty(VIVO + "overview");
+        assertTrue(model.contains(subject, overview,
+            model.createLiteral("Researcher in semantic web.", "en")));
+        assertTrue(model.contains(subject, overview,
+            model.createLiteral("Istrazivac semantickog veba.", "sr")));
+        assertEquals(2, model.listStatements(subject, overview, (String) null).toList().size());
+    }
+
+    @Test
+    public void shouldMapEachKeywordLineToOneFreetextKeyword() {
+        // Given
+        var person = person();
+        person.setKeywords(new ArrayList<>(List.of(
+            new ExportMultilingualContent("EN", "semantic web\nlinked data\n   ", 1))));
+
+        // When
+        var model = mapper.toRdf(person, target());
+
+        // Then
+        var subject = model.createResource(NS + "teslaris-person-7");
+        var keyword = model.createProperty(VIVO + "freetextKeyword");
+        assertTrue(model.contains(subject, keyword,
+            model.createLiteral("semantic web", "en")));
+        assertTrue(model.contains(subject, keyword, model.createLiteral("linked data", "en")));
+        assertEquals(2, model.listStatements(subject, keyword, (String) null).toList().size());
+    }
+
+    @Test
+    public void shouldWriteNoOverviewOrKeywordWhenPersonHasNeither() {
+        // When
+        var model = mapper.toRdf(person(), target());
+
+        // Then
+        var subject = model.createResource(NS + "teslaris-person-7");
+        assertFalse(model.contains(subject, model.createProperty(VIVO + "overview")));
+        assertFalse(model.contains(subject, model.createProperty(VIVO + "freetextKeyword")));
+    }
 }

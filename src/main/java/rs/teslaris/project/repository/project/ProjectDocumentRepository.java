@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 import rs.teslaris.project.model.project.ProjectDocument;
+import rs.teslaris.project.model.project.ProjectDocumentType;
 
 @Repository
 public interface ProjectDocumentRepository extends JpaRepository<ProjectDocument, Integer> {
@@ -24,5 +25,17 @@ public interface ProjectDocumentRepository extends JpaRepository<ProjectDocument
         "WHERE pd.project.id IN :projectIds AND pd.document IS NOT NULL " +
         "AND pd.privateInfo = FALSE ORDER BY pd.project.id, pd.id")
     List<Object[]> findDocumentLinksForProjects(Collection<Integer> projectIds);
+
+    @Query("SELECT pd.document.id, fp.funding.id " +
+        "FROM ProjectDocument pd JOIN pd.fundingParts fp " +
+        "WHERE pd.document.id IN :documentIds AND pd.privateInfo = FALSE " +
+        "AND pd.relationType IN :relationTypes " +
+        "AND pd.project.deleted = FALSE AND fp.funding.deleted = FALSE")
+    List<Object[]> findFundingLinksForDocuments(Collection<Integer> documentIds,
+                                                Collection<ProjectDocumentType> relationTypes);
+
+    @Query("SELECT pd.document.id FROM ProjectDocument pd JOIN pd.fundingParts fp " +
+        "WHERE fp.id = :fundingPartId AND pd.document IS NOT NULL")
+    List<Integer> findDocumentIdsByFundingPartId(Integer fundingPartId);
 
 }

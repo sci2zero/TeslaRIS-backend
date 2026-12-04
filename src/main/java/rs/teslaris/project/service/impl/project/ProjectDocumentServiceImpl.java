@@ -13,6 +13,8 @@ import org.springframework.transaction.annotation.Transactional;
 import rs.teslaris.core.dto.funding.FundingPartDTO;
 import rs.teslaris.core.indexmodel.DocumentPublicationIndex;
 import rs.teslaris.core.indexrepository.DocumentPublicationIndexRepository;
+import rs.teslaris.core.model.document.Document;
+import rs.teslaris.core.repository.document.DocumentRepository;
 import rs.teslaris.core.service.impl.JPAServiceImpl;
 import rs.teslaris.core.service.interfaces.commontypes.IndexBulkUpdateService;
 import rs.teslaris.core.service.interfaces.commontypes.MultilingualContentService;
@@ -35,6 +37,8 @@ public class ProjectDocumentServiceImpl extends JPAServiceImpl<ProjectDocument>
     implements ProjectDocumentService {
 
     private final ProjectDocumentRepository projectDocumentRepository;
+
+    private final DocumentRepository documentRepository;
 
     private final FundingPartRepository fundingPartRepository;
 
@@ -106,6 +110,7 @@ public class ProjectDocumentServiceImpl extends JPAServiceImpl<ProjectDocument>
 
         buildFundingParts(savedProjectDocument, projectDocumentDTO);
         markProjectChanged(savedProjectDocument.getProject());
+        markDocumentChanged(savedProjectDocument.getDocument());
 
         if (Objects.nonNull(savedProjectDocument.getDocument())) {
             indexBulkUpdateService.setIdFieldForRecord("document_publication", "databaseId",
@@ -125,6 +130,7 @@ public class ProjectDocumentServiceImpl extends JPAServiceImpl<ProjectDocument>
 
         delete(projectDocumentId);
         markProjectChanged(projectDocument.getProject());
+        markDocumentChanged(document);
 
         if (Objects.nonNull(document)) {
             indexBulkUpdateService.setIdFieldForRecord("document_publication", "databaseId",
@@ -141,6 +147,15 @@ public class ProjectDocumentServiceImpl extends JPAServiceImpl<ProjectDocument>
 
         project.setLastModification(new Date());
         projectService.save(project);
+    }
+
+    private void markDocumentChanged(Document document) {
+        if (Objects.isNull(document)) {
+            return;
+        }
+
+        document.setLastModification(new Date());
+        documentRepository.save(document);
     }
 
     private void setCommonFields(ProjectDocument projectDocument, ProjectDocumentDTO dto) {

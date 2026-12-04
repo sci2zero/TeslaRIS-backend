@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mockStatic;
@@ -17,9 +18,11 @@ import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.bson.Document;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -29,13 +32,20 @@ import org.springframework.test.util.ReflectionTestUtils;
 import rs.teslaris.core.model.document.JournalPublicationType;
 import rs.teslaris.core.model.institution.OrganisationUnit;
 import rs.teslaris.core.model.oaipmh.common.OAIPMHResponse;
+import rs.teslaris.core.model.oaipmh.dublincore.DCType;
+import rs.teslaris.core.model.oaipmh.etdms.ETDMSThesis;
+import rs.teslaris.core.model.oaipmh.etdms.ThesisType;
 import rs.teslaris.core.repository.institution.OrganisationUnitsRelationRepository;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
 import rs.teslaris.core.util.exceptionhandling.exception.LoadingException;
+import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
+import rs.teslaris.exporter.model.common.ExportContribution;
 import rs.teslaris.exporter.model.common.ExportDocument;
+import rs.teslaris.exporter.model.common.ExportPerson;
 import rs.teslaris.exporter.model.common.ExportPublicationType;
 import rs.teslaris.exporter.model.converter.ExportConverterBase;
 import rs.teslaris.exporter.service.impl.OutboundExportServiceImpl;
+import rs.teslaris.exporter.util.ExportDataFormat;
 import rs.teslaris.exporter.util.ExportHandlersConfigurationLoader;
 
 @SpringBootTest
@@ -67,10 +77,270 @@ public class OutboundExportServiceTest {
                 null, false,
                 null, Map.of());
 
+        var filterHandler =
+            new ExportHandlersConfigurationLoader.Handler("filterHandler", "1",
+                "name", "description", "en",
+                true, null, null,
+                List.of(new ExportHandlersConfigurationLoader.Set("theses", "theses", "Theses",
+                    "ExportDocument", "THESIS", "thesis_type:PHD", null,
+                    "open_access=bool:true;is_archived?=bool:true", true, false, false)),
+                List.of("oai_cerif_openaire", "dim"), null, false, null, Map.of());
+
+        var suffixHandler =
+            new ExportHandlersConfigurationLoader.Handler("suffixHandler", "1",
+                "name", "description", "en",
+                true, null, null,
+                List.of(new ExportHandlersConfigurationLoader.Set("openaire_cris_publications",
+                    "OpenAIRE_CRIS_publications", "Publications", "ExportDocument",
+                    "JOURNAL,THESIS", null, null, null, true, false, true)),
+                List.of("oai_cerif_openaire", "dim"), Map.of("JOURNAL", "ps"), false, null,
+                Map.of());
+
         var mocked = mockStatic(ExportHandlersConfigurationLoader.class);
         mocked.when(() -> ExportHandlersConfigurationLoader.getHandlerByIdentifier("handler"))
             .thenReturn(
                 Optional.of(handler));
+        mocked.when(() -> ExportHandlersConfigurationLoader.getHandlerByIdentifier("filterHandler"))
+            .thenReturn(Optional.of(filterHandler));
+        mocked.when(() -> ExportHandlersConfigurationLoader.getHandlerByIdentifier("suffixHandler"))
+            .thenReturn(Optional.of(suffixHandler));
+    }
+
+    private static void collectValues(Object node, String key, List<Object> values) {
+        if (node instanceof Document document) {
+            if (document.containsKey(key)) {
+                values.add(document.get(key));
+            }
+
+            document.values().forEach(child -> collectValues(child, key, values));
+        } else if (node instanceof List<?> nodes) {
+            nodes.forEach(child -> collectValues(child, key, values));
+        }
+    }
+
+    private static List<Object> valuesOf(Document query, String key) {
+        var values = new ArrayList<>();
+        collectValues(query, key, values);
+
+        return values;
+    }
+
+    private static boolean acceptsAMissingField(Document query, String key) {
+        return valuesOf(query, key).stream().anyMatch(value -> value instanceof Document condition
+            && Boolean.FALSE.equals(condition.get("$exists")));
+    }
+
+    private Document queryOfListRecords(String handlerName, String set) {
+        var document = new ExportDocument();
+        document.setDatabaseId(1);
+        document.setLastUpdated(new Date());
+        document.setType(ExportPublicationType.THESIS);
+
+        when(mongoTemplate.find(any(Query.class), eq(ExportDocument.class)))
+            .thenReturn(List.of(document));
+        when(mongoTemplate.count(any(Query.class), eq(ExportDocument.class))).thenReturn(1L);
+        when(organisationUnitService.findOne(any())).thenReturn(new OrganisationUnit());
+
+        outboundExportService.listRequestedRecords(handlerName, "dim", "2023-01-01",
+            "2023-12-31", set, new OAIPMHResponse(), 0, true);
+
+        var captor = ArgumentCaptor.forClass(Query.class);
+        verify(mongoTemplate).count(captor.capture(), eq(ExportDocument.class));
+
+        return captor.getValue().getQueryObject();
+    }
+
+    @Test
+    void shouldLetATombstoneOfTheSetPassEveryContentFilter() {
+        // When
+        var query = queryOfListRecords("filterHandler", "theses");
+
+        // Then
+        assertTrue(valuesOf(query, "deleted").contains(true));
+        assertFalse(valuesOf(query, "type").isEmpty());
+        assertFalse(valuesOf(query, "related_institution_ids").isEmpty());
+    }
+
+    @Test
+    void shouldAcceptAMissingFieldOnlyForAnOptionalAdditionalFilter() {
+        // When
+        var query = queryOfListRecords("filterHandler", "theses");
+
+        // Then
+        assertTrue(valuesOf(query, "open_access").contains(true));
+        assertFalse(acceptsAMissingField(query, "open_access"));
+
+        assertTrue(valuesOf(query, "is_archived").contains(true));
+        assertTrue(acceptsAMissingField(query, "is_archived"));
+
+        assertTrue(acceptsAMissingField(query, "thesis_type"));
+    }
+
+    @Test
+    void shouldLetATombstonePassTheInstitutionFilterOfASingleRecord() {
+        // Given
+        var tombstone = new ExportDocument();
+        tombstone.setDatabaseId(11);
+        tombstone.setLastUpdated(new Date());
+        tombstone.setType(ExportPublicationType.THESIS);
+        tombstone.setDeleted(true);
+
+        when(mongoTemplate.findOne(any(Query.class), eq(ExportDocument.class)))
+            .thenReturn(tombstone);
+
+        var response = new OAIPMHResponse();
+
+        // When
+        var result = outboundExportService.listRequestedRecord("handler", "dim",
+            "oai:CRIS.UNS:Publications/(TESLARIS)11", response);
+
+        // Then
+        assertNotNull(result);
+        assertNull(response.getError());
+        assertEquals("deleted", result.getRecord().getHeader().getStatus());
+
+        var captor = ArgumentCaptor.forClass(Query.class);
+        verify(mongoTemplate).findOne(captor.capture(), eq(ExportDocument.class));
+        var query = captor.getValue().getQueryObject();
+
+        assertTrue(valuesOf(query, "deleted").contains(true));
+        assertFalse(valuesOf(query, "related_institution_ids").isEmpty());
+    }
+
+    @Test
+    void shouldApplyCustomMappingsToEtdmsThesis() {
+        // Given
+        var thesisType = new ThesisType();
+        thesisType.getType().add(new DCType("THESIS", null, "PHD"));
+        var thesis = new ETDMSThesis(thesisType);
+
+        var handler = new ExportHandlersConfigurationLoader.Handler("etdmsHandler", "1",
+            "name", "description", "en",
+            true, null, null,
+            List.of(new ExportHandlersConfigurationLoader.Set("theses", "theses", "Theses",
+                "ExportDocument", "THESIS", null, null, null, true, false, false)),
+            List.of("oai_etdms"), null, false, null,
+            Map.of("THESIS", "(DEFAULT)Thesis§etdms"));
+        when(organisationUnitService.findOne(any())).thenReturn(new OrganisationUnit());
+
+        // When
+        ExportConverterBase.applyCustomMappings(thesis, ExportDataFormat.ETD_MS,
+            organisationUnitService, handler);
+
+        // Then
+        assertEquals(1, thesis.getThesisType().getType().size());
+        assertEquals("Thesis", thesis.getThesisType().getType().getFirst().getValue());
+        assertEquals("etdms", thesis.getThesisType().getType().getFirst().getScheme());
+    }
+
+    @Test
+    void shouldKeepTypeFilterOfAnIdentifierThatCarriesASuffix() {
+        // Given
+        var journal = new ExportDocument();
+        journal.setDatabaseId(5);
+        journal.setLastUpdated(new Date());
+        journal.setType(ExportPublicationType.JOURNAL);
+
+        when(mongoTemplate.findOne(any(Query.class), eq(ExportDocument.class)))
+            .thenReturn(journal);
+
+        // When
+        outboundExportService.listRequestedRecord("suffixHandler", "dim",
+            "oai:CRIS.UNS:Publications/(TESLARIS)5_ps", new OAIPMHResponse());
+
+        // Then
+        var captor = ArgumentCaptor.forClass(Query.class);
+        verify(mongoTemplate).findOne(captor.capture(), eq(ExportDocument.class));
+        var query = captor.getValue().getQueryObject();
+
+        assertTrue(valuesOf(query, "type").toString().contains("JOURNAL"));
+        assertFalse(valuesOf(query, "type").toString().contains("THESIS"));
+        assertTrue(valuesOf(query, "database_id").contains(5));
+    }
+
+    @Test
+    void shouldForceRightsOfEtdmsThesis() {
+        // Given
+        var thesisType = new ThesisType();
+        thesisType.getRights().add("info:eu-repo/semantics/metadataOnlyAccess");
+        var thesis = new ETDMSThesis(thesisType);
+
+        // When
+        ExportConverterBase.performExceptionalHandlingWhereAbsolutelyNecessary(thesis,
+            ExportDataFormat.ETD_MS, ExportDocument.class, null);
+
+        // Then
+        assertEquals(List.of("info:eu-repo/semantics/openAccess",
+                "http://creativecommons.org/licenses/by-sa/2.0/uk/"),
+            thesis.getThesisType().getRights());
+    }
+
+    @Test
+    void shouldConvertRecordThatEmbedsPersonWithoutName() {
+        // Given
+        var namelessPerson = new ExportPerson();
+        namelessPerson.setDatabaseId(2);
+        namelessPerson.setDeleted(true);
+        var contribution = new ExportContribution();
+        contribution.setDisplayName("Doe, John");
+        contribution.setPerson(namelessPerson);
+
+        var document = new ExportDocument();
+        document.setDatabaseId(1);
+        document.setLastUpdated(new Date());
+        document.setType(ExportPublicationType.JOURNAL_PUBLICATION);
+        document.setJournalPublicationType(JournalPublicationType.RESEARCH_ARTICLE);
+        document.getAuthors().add(contribution);
+
+        when(mongoTemplate.find(any(Query.class), eq(ExportDocument.class)))
+            .thenReturn(List.of(document));
+        when(mongoTemplate.count(any(Query.class), eq(ExportDocument.class))).thenReturn(1L);
+
+        var response = new OAIPMHResponse();
+
+        // When
+        var result = outboundExportService.listRequestedRecords("handler", "oai_cerif_openaire",
+            "2023-01-01", "2023-12-31", "openaire_cris_publications", response, 0, false);
+
+        // Then
+        assertNotNull(result);
+        assertNull(response.getError());
+        assertEquals(1, result.getRecords().size());
+        assertNotNull(result.getRecords().getFirst().getMetadata());
+    }
+
+    @Test
+    void shouldSkipRecordThatDoesNotConvertAndKeepTheRest() {
+        // Given
+        var convertible = new ExportDocument();
+        convertible.setDatabaseId(1);
+        convertible.setLastUpdated(new Date());
+        convertible.setType(ExportPublicationType.JOURNAL_PUBLICATION);
+        convertible.setJournalPublicationType(JournalPublicationType.RESEARCH_ARTICLE);
+
+        var broken = new ExportDocument();
+        broken.setDatabaseId(2);
+        broken.setLastUpdated(new Date());
+        broken.setType(ExportPublicationType.THESIS);
+        broken.setThesisType(rs.teslaris.core.model.document.ThesisType.PHD);
+
+        when(mongoTemplate.find(any(Query.class), eq(ExportDocument.class)))
+            .thenReturn(List.of(convertible, broken));
+        when(mongoTemplate.count(any(Query.class), eq(ExportDocument.class))).thenReturn(2L);
+        when(organisationUnitService.findOne(any())).thenThrow(
+            new NotFoundException("No organisation unit."));
+
+        var response = new OAIPMHResponse();
+
+        // When
+        var result = outboundExportService.listRequestedRecords("handler", "dim",
+            "2023-01-01", "2023-12-31", "openaire_cris_publications", response, 0, false);
+
+        // Then
+        assertNotNull(result);
+        assertNull(response.getError());
+        assertEquals(1, result.getRecords().size());
+        assertNotNull(result.getRecords().getFirst().getMetadata());
     }
 
     @BeforeEach

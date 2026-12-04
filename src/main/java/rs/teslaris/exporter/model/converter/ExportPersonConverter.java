@@ -20,6 +20,7 @@ import rs.teslaris.core.model.oaipmh.person.PersonName;
 import rs.teslaris.core.model.person.Employment;
 import rs.teslaris.core.model.person.Person;
 import rs.teslaris.core.repository.person.InvolvementRepository;
+import rs.teslaris.core.service.interfaces.person.PersonFieldVisibilityService;
 import rs.teslaris.core.util.identifier.PublicPersonIdentifiers;
 import rs.teslaris.core.util.language.LanguageAbbreviations;
 import rs.teslaris.core.util.persistence.IdentifierUtil;
@@ -40,16 +41,20 @@ public class ExportPersonConverter extends ExportConverterBase {
 
     private static InvolvementRepository involvementRepository;
 
+    private static PersonFieldVisibilityService personFieldVisibilityService;
+
 
     @Autowired
     public ExportPersonConverter(
         DocumentPublicationIndexRepository documentPublicationIndexRepository,
         PersonIndexRepository personIndexRepository,
-        InvolvementRepository involvementRepository) {
+        InvolvementRepository involvementRepository,
+        PersonFieldVisibilityService personFieldVisibilityService) {
         ExportPersonConverter.documentPublicationIndexRepository =
             documentPublicationIndexRepository;
         ExportPersonConverter.personIndexRepository = personIndexRepository;
         ExportPersonConverter.involvementRepository = involvementRepository;
+        ExportPersonConverter.personFieldVisibilityService = personFieldVisibilityService;
     }
 
     public static ExportPerson toCommonExportModel(Person person, boolean computeRelations) {
@@ -69,12 +74,26 @@ public class ExportPersonConverter extends ExportConverterBase {
                 personIdentifier.getIdentifier().getUrlTemplate())));
         commonExportPerson.setOrcid(person.getOrcid());
         commonExportPerson.setScopusAuthorId(person.getScopusAuthorId());
-        commonExportPerson.setSex(person.getPersonalInfo().getSex());
-        if (Objects.nonNull(person.getPersonalInfo().getProfessionalContact())) {
+
+        // The snapshot is public, so it holds only the fields that a visitor without an account
+        // can see.
+        var visibility = personFieldVisibilityService.readPublicFieldConfiguration(person.getId());
+
+        if (visibility.sexVisible()) {
+            commonExportPerson.setSex(person.getPersonalInfo().getSex());
+        }
+        if (visibility.contactEmailVisible() &&
+            Objects.nonNull(person.getPersonalInfo().getProfessionalContact())) {
             commonExportPerson.getElectronicAddresses()
                 .add(person.getPersonalInfo().getProfessionalContact().getContactEmail());
         }
         commonExportPerson.getOldIds().addAll(person.getOldIds());
+        if (visibility.biographyVisible()) {
+            commonExportPerson.setBiography(
+                ExportMultilingualContentConverter.toCommonExportModel(person.getBiography()));
+        }
+        commonExportPerson.setKeywords(
+            ExportMultilingualContentConverter.toCommonExportModel(person.getKeyword()));
         commonExportPerson.setResearchAreaIds(
             ExportResearchAreaConverter.researchAreaIds(person.getResearchAreas()));
 
@@ -166,8 +185,10 @@ public class ExportPersonConverter extends ExportConverterBase {
                 "https://orcid.org/" + exportPerson.getOrcid().replace("https://orcid.org/", ""));
         }
 
-        openairePerson.setPersonName(new PersonName(exportPerson.getName().getLastName(),
-            exportPerson.getName().getFirstName(), null));
+        if (Objects.nonNull(exportPerson.getName())) {
+            openairePerson.setPersonName(new PersonName(exportPerson.getName().getLastName(),
+                exportPerson.getName().getFirstName(), null));
+        }
 
         openairePerson.setElectronicAddresses(new ArrayList<>());
         exportPerson.getElectronicAddresses().forEach(elAddress -> {

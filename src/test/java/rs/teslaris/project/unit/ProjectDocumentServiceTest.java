@@ -20,6 +20,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import rs.teslaris.core.dto.commontypes.MonetaryAmountDTO;
 import rs.teslaris.core.dto.funding.FundingPartDTO;
 import rs.teslaris.core.model.document.Proceedings;
+import rs.teslaris.core.repository.document.DocumentRepository;
 import rs.teslaris.core.service.interfaces.commontypes.IndexBulkUpdateService;
 import rs.teslaris.core.service.interfaces.commontypes.MultilingualContentService;
 import rs.teslaris.core.service.interfaces.document.DocumentPublicationService;
@@ -58,6 +59,9 @@ public class ProjectDocumentServiceTest {
 
     @Mock
     private FundingPartFactory fundingPartFactory;
+
+    @Mock
+    private DocumentRepository documentRepository;
 
     @InjectMocks
     private ProjectDocumentServiceImpl projectDocumentService;
@@ -103,6 +107,33 @@ public class ProjectDocumentServiceTest {
         verify(projectService).save(project);
         verify(indexBulkUpdateService).setIdFieldForRecord("document_publication", "databaseId", 2,
             "project_id", 1);
+        assertNotNull(document.getLastModification());
+        verify(documentRepository).save(document);
+    }
+
+    @Test
+    public void shouldMarkDocumentChangedWhenLinkDeleted() {
+        // given
+        var project = new Project();
+        project.setId(1);
+
+        var document = new Proceedings();
+        document.setId(2);
+
+        var projectDocument = new ProjectDocument();
+        projectDocument.setId(10);
+        projectDocument.setProject(project);
+        projectDocument.setDocument(document);
+
+        when(projectDocumentRepository.findById(10)).thenReturn(Optional.of(projectDocument));
+
+        // when
+        projectDocumentService.deleteProjectDocument(10);
+
+        // then
+        assertNotNull(document.getLastModification());
+        verify(documentRepository).save(document);
+        verify(projectService).save(project);
     }
 
     @Test

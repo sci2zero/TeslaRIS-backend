@@ -1,5 +1,6 @@
 package rs.teslaris.core.unit;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -11,6 +12,8 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
@@ -90,6 +93,42 @@ public class PersonFieldVisibilityServiceTest {
     }
 
     @Test
+    public void shouldReadConfigurationOfEveryPersonOfTheBatch() {
+        // Given
+        var person = new Person();
+        person.setId(1);
+
+        var configuration = new PersonFieldVisibility();
+        configuration.setPerson(person);
+        configuration.setContactEmailVisible(true);
+        configuration.setBiographyVisible(true);
+
+        when(personFieldVisibilityRepository.findAllByPersonIdIn(List.of(1, 2)))
+            .thenReturn(List.of(configuration));
+
+        // When
+        var result = service.readPublicFieldConfigurations(List.of(1, 2));
+
+        // Then
+        assertEquals(2, result.size());
+        assertTrue(result.get(1).contactEmailVisible());
+        assertTrue(result.get(1).biographyVisible());
+        assertFalse(result.get(2).contactEmailVisible());
+        assertFalse(result.get(2).biographyVisible());
+        assertFalse(result.get(2).sexVisible());
+    }
+
+    @Test
+    public void shouldReadNoConfigurationWhenTheBatchIsEmpty() {
+        // When
+        var result = service.readPublicFieldConfigurations(List.of());
+
+        // Then
+        assertTrue(result.isEmpty());
+        verify(personFieldVisibilityRepository, never()).findAllByPersonIdIn(any());
+    }
+
+    @Test
     public void shouldSavePublicFieldConfigurationWhenConfigurationExists() {
         // Given
         int personId = 789;
@@ -136,6 +175,7 @@ public class PersonFieldVisibilityServiceTest {
         ));
         verify(personService, never()).findOne(anyInt());
         verify(personIndexRepository, times(1)).save(any());
+        verify(personService).save(argThat(saved -> Objects.nonNull(saved.getLastModification())));
     }
 
     @Test
@@ -178,5 +218,6 @@ public class PersonFieldVisibilityServiceTest {
         ));
         verify(personService).findOne(personId);
         verify(personIndexRepository, times(1)).save(any());
+        verify(personService).save(argThat(saved -> Objects.nonNull(saved.getLastModification())));
     }
 }

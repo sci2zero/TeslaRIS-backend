@@ -10,6 +10,11 @@ import rs.teslaris.reporting.model.ChartDisplaySettings;
 @NoArgsConstructor
 public class PersonChartDisplaySettingsDTO extends BaseChartDisplaySettingsDTO {
 
+    private ChartDisplaySettings projectCountTotal;
+
+    private ChartDisplaySettings projectCountByYear;
+
+
     public PersonChartDisplaySettingsDTO(ChartDisplaySettings publicationCountTotal,
                                          ChartDisplaySettings publicationCountByYear,
                                          ChartDisplaySettings publicationTypeByYear,

@@ -31,6 +31,19 @@ public interface ProjectService extends JPAService<Project> {
                                              List<ProjectStatus> allowedStatuses,
                                              Pageable pageable);
 
+    /**
+     * Projects the person took part in during the given year, within the intersection of the
+     * project's and the contribution's date ranges.
+     */
+    Page<ProjectIndex> findActiveProjectsForPerson(Integer personId, Integer year,
+                                                   Pageable pageable);
+
+    /**
+     * Like {@link #findActiveProjectsForPerson}, for the organisation unit and its sub-units.
+     */
+    Page<ProjectIndex> findActiveProjectsForOrganisationUnit(Integer organisationUnitId,
+                                                             Integer year, Pageable pageable);
+
     Page<ProjectIndex> findProjectsForOrganisationUnit(Integer organisationUnitId,
                                                        List<String> tokens, boolean onlyActive,
                                                        List<ProjectStatus> allowedStatuses,

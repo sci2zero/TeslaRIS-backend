@@ -25,6 +25,8 @@ import rs.teslaris.exporter.util.push.RdfMapping;
 @RequiredArgsConstructor
 public class VivoOrganisationUnitMapper implements RdfMapper<ExportOrganisationUnit> {
 
+    private static final String ROR_URL_PREFIX = "https://ror.org/";
+
     private final VivoTeslarisLinks teslarisLinks;
 
     /**
@@ -104,6 +106,9 @@ public class VivoOrganisationUnitMapper implements RdfMapper<ExportOrganisationU
             parent.addProperty(model.createProperty(OBO + "BFO_0000051"), organisationUnit);
         }
 
+        VivoRdfSupport.addIdentifierUrl(organisationUnit,
+            model.createProperty(VIVO + "rorId"), ROR_URL_PREFIX, snapshot.getRor());
+
         VivoRdfSupport.addCountry(model, organisationUnit, snapshot.getCountry());
         VivoRdfSupport.addResearchAreas(model, organisationUnit, target,
             snapshot.getResearchAreaIds(), true, references);
@@ -117,12 +122,11 @@ public class VivoOrganisationUnitMapper implements RdfMapper<ExportOrganisationU
         return new RdfMapping(model, List.of(), List.copyOf(references));
     }
 
-    // VIVO has no organisation identifier properties, so the links show the identifiers.
+    // Only ROR has an identifier property in VIVO, so the links show the other identifiers.
     private List<Link> links(ExportOrganisationUnit snapshot) {
         var links = new ArrayList<Link>();
         links.add(teslarisLinks.profileLink("organisation-units", snapshot.getDatabaseId()));
-        VivoRdfSupport.addIdentifierLink(links, "ror", "ROR", "https://ror.org/",
-            snapshot.getRor());
+        VivoRdfSupport.addIdentifierLink(links, "ror", "ROR", ROR_URL_PREFIX, snapshot.getRor());
         VivoRdfSupport.addIdentifierLink(links, "openalex", "OpenAlex", "https://openalex.org/",
             snapshot.getOpenAlex());
         VivoRdfSupport.addIdentifierLink(links, "scopus", "Scopus",

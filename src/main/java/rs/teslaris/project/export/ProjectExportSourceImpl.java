@@ -9,6 +9,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -24,6 +25,7 @@ import rs.teslaris.project.model.identifier.ProjectIdentifier;
 import rs.teslaris.project.model.project.OrganisationUnitProjectContribution;
 import rs.teslaris.project.model.project.PersonProjectContribution;
 import rs.teslaris.project.model.project.Project;
+import rs.teslaris.project.model.project.ProjectDocumentType;
 import rs.teslaris.project.repository.funding.FundingRepository;
 import rs.teslaris.project.repository.identifier.FundingIdentifierRepository;
 import rs.teslaris.project.repository.identifier.ProjectIdentifierRepository;
@@ -34,6 +36,9 @@ import rs.teslaris.project.util.ProjectScopeCalculator;
 @Service
 @RequiredArgsConstructor
 public class ProjectExportSourceImpl implements ProjectExportSource {
+
+    private static final Set<ProjectDocumentType> FUNDED_RELATION_TYPES =
+        Set.of(ProjectDocumentType.RESULT, ProjectDocumentType.REPORT);
 
     private final ProjectRepository projectRepository;
 
@@ -111,6 +116,22 @@ public class ProjectExportSourceImpl implements ProjectExportSource {
     @Transactional
     public int markProjectsOfPersonChanged(Integer personId) {
         return projectRepository.markContributionsOfPersonChanged(personId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Integer> findFundingIdsOfDocument(Integer documentId) {
+        if (Objects.isNull(documentId)) {
+            return List.of();
+        }
+
+        return projectDocumentRepository.findFundingLinksForDocuments(List.of(documentId),
+                FUNDED_RELATION_TYPES).stream()
+            .map(row -> (Integer) row[1])
+            .filter(Objects::nonNull)
+            .distinct()
+            .sorted()
+            .toList();
     }
 
     /**

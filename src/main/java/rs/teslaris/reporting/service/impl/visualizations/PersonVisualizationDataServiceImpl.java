@@ -27,6 +27,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import rs.teslaris.core.converter.commontypes.MultilingualContentConverter;
+import rs.teslaris.core.dto.project.ProjectActivityDTO;
 import rs.teslaris.core.indexmodel.DocumentPublicationType;
 import rs.teslaris.core.indexrepository.DocumentPublicationIndexRepository;
 import rs.teslaris.core.indexrepository.PersonIndexRepository;
@@ -35,7 +36,9 @@ import rs.teslaris.core.model.document.DocumentContributionType;
 import rs.teslaris.core.repository.person.InvolvementRepository;
 import rs.teslaris.core.repository.user.UserRepository;
 import rs.teslaris.core.service.interfaces.person.PersonService;
+import rs.teslaris.core.service.interfaces.project.ProjectActivityLookup;
 import rs.teslaris.core.util.functional.Pair;
+import rs.teslaris.core.util.project.ProjectActivityCalculator;
 import rs.teslaris.core.util.visibility.PublicVisibilityQueries;
 import rs.teslaris.reporting.dto.CommissionYearlyCounts;
 import rs.teslaris.reporting.dto.MCategoryCounts;
@@ -61,6 +64,8 @@ public class PersonVisualizationDataServiceImpl implements PersonVisualizationDa
     private final PersonIndexRepository personIndexRepository;
 
     private final DocumentPublicationIndexRepository documentPublicationIndexRepository;
+
+    private final ProjectActivityLookup projectActivityLookup;
 
 
     @Override
@@ -606,5 +611,13 @@ public class PersonVisualizationDataServiceImpl implements PersonVisualizationDa
             case ASSOCIATED_EDITOR -> "associated_editor_ids";
             case INVITED_EDITOR -> "invited_editor_ids";
         };
+    }
+
+    @Override
+    public ProjectActivityDTO getProjectActivity(Integer personId, Integer startYear,
+                                                 Integer endYear) {
+        return ProjectActivityCalculator.calculate(
+            projectActivityLookup.findParticipationPeriodsForPerson(personId), startYear, endYear,
+            LocalDate.now().getYear());
     }
 }

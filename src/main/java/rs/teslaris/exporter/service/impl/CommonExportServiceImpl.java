@@ -267,7 +267,6 @@ public class CommonExportServiceImpl implements CommonExportService {
 
             if (!futures.isEmpty()) {
                 CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).join();
-                linkFundings();
                 log.info("Completed export for types: {}", exportTypes);
             } else {
                 log.info("No valid export types specified, skipping export.");
@@ -355,12 +354,6 @@ public class CommonExportServiceImpl implements CommonExportService {
     }
 
     private void linkFundings() {
-        var linkedDocumentCount = commonExportWorker.linkDocumentFundings();
-
-        if (linkedDocumentCount > 0) {
-            log.info("Linked grants to {} document export record(s).", linkedDocumentCount);
-        }
-
         var linkedProjectCount = commonExportWorker.linkProjectFundings();
 
         if (linkedProjectCount > 0) {

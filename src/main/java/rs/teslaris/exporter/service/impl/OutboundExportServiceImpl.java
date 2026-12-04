@@ -19,6 +19,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.logging.log4j.util.Strings;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.annotation.Value;
@@ -78,6 +79,7 @@ import rs.teslaris.exporter.util.ResumptionTokenStash;
 @Service
 @RequiredArgsConstructor
 @Traceable
+@Slf4j
 public class OutboundExportServiceImpl implements OutboundExportService {
 
     private final MongoTemplate mongoTemplate;
@@ -242,8 +244,11 @@ public class OutboundExportServiceImpl implements OutboundExportService {
                         converterClass, ExportDataFormat.fromStringValue(metadataPrefix), metadata,
                         fetchedRecordEntity, handlerConfiguration.get());
                 } catch (ConverterDoesNotExistException e) {
-                    response.setError(OAIErrorFactory.constructNoRecordsMatchError());
-                    return null;
+                    // A record that does not convert must not hide the rest of the page.
+                    log.error("Skipping record {} in format {}. Reason: {}",
+                        header.getIdentifier(), metadataPrefix, e.getMessage());
+                    listRecords.getRecords().remove(record);
+                    continue;
                 }
 
                 record.setMetadata(metadata);
@@ -359,6 +364,8 @@ public class OutboundExportServiceImpl implements OutboundExportService {
             setMetadataFieldsInGivenFormat(set, recordClass, converterClass, metadataFormat,
                 metadata, requestedRecordOptional.get(), handlerConfiguration.get());
         } catch (ConverterDoesNotExistException e) {
+            log.error("Record {} in format {} did not convert. Reason: {}", identifier,
+                metadataPrefix, e.getMessage());
             response.setError(OAIErrorFactory.constructNoRecordsMatchError());
             return null;
         }
@@ -457,9 +464,13 @@ public class OutboundExportServiceImpl implements OutboundExportService {
                     metadata.setFunding((FundingConvertable) convertedEntity);
                     break;
             }
-        } catch (NoSuchMethodException | IllegalAccessException | InvocationTargetException e) {
+        } catch (NoSuchMethodException e) {
             throw new ConverterDoesNotExistException(
                 converterClass.getName() + "." + conversionFunctionName + " is not implemented.");
+        } catch (IllegalAccessException | InvocationTargetException | RuntimeException e) {
+            var cause = Objects.nonNull(e.getCause()) ? e.getCause() : e;
+            throw new ConverterDoesNotExistException(
+                converterClass.getName() + "." + conversionFunctionName + " failed with " + cause);
         }
     }
 
@@ -473,8 +484,8 @@ public class OutboundExportServiceImpl implements OutboundExportService {
             var identifierParts = identifier.split("_", 2);
             identifier = identifierParts[0];
             var suffix = identifierParts[1];
-            var requiredType =
-                handlerConfiguration.getIdentifierSuffixToTypeMapping().getOrDefault(suffix, null);
+            var requiredType = handlerConfiguration.getIdentifierSuffixToTypeMapping()
+                .getOrDefault("_" + suffix, null);
             if (Objects.nonNull(requiredType)) {
                 query.addCriteria(
                     Criteria.where("type")
@@ -506,10 +517,12 @@ public class OutboundExportServiceImpl implements OutboundExportService {
                 Criteria.where("database_id").is(OAIPMHParseUtility.parseBISISID(identifier)));
         }
 
+        Criteria institutionCriteria;
+
         if (handlerConfiguration.exportOnlyActiveEmployees()) {
-            query.addCriteria(Criteria.where("actively_related_institution_ids")
+            institutionCriteria = Criteria.where("actively_related_institution_ids")
                 .in(getAllOUSubUnitsIds(
-                    Integer.parseInt(handlerConfiguration.internalInstitutionId()))));
+                    Integer.parseInt(handlerConfiguration.internalInstitutionId())));
         } else {
             var ouIds = getAllOUSubUnitsIds(
                 Integer.parseInt(handlerConfiguration.internalInstitutionId()));
@@ -531,18 +544,20 @@ public class OutboundExportServiceImpl implements OutboundExportService {
                 );
             }
 
-            Criteria baseCriteria;
-
             if (employmentCriteria.size() == 1) {
-                baseCriteria = employmentCriteria.getFirst(); // no need for OR
+                institutionCriteria = employmentCriteria.getFirst(); // no need for OR
             } else {
-                baseCriteria = new Criteria().orOperator(
+                institutionCriteria = new Criteria().orOperator(
                     employmentCriteria.toArray(new Criteria[0])
                 );
             }
-
-            query.addCriteria(baseCriteria);
         }
+
+        // A tombstone carries no relations, so a list and this record agree about a deletion.
+        query.addCriteria(new Criteria().orOperator(
+            institutionCriteria,
+            Criteria.where("deleted").is(true)
+        ));
         query.limit(1);
 
         return Optional.ofNullable(mongoTemplate.findOne(query, entityClass));
@@ -557,6 +572,7 @@ public class OutboundExportServiceImpl implements OutboundExportService {
         Boolean includeActiveEmployments,
         Boolean includeYearOfPublicationEmployments) {
         List<Criteria> rootCriteria = new ArrayList<>();
+        List<Criteria> contentCriteria = new ArrayList<>();
 
         rootCriteria.add(
             Criteria.where("last_updated")
@@ -568,7 +584,7 @@ public class OutboundExportServiceImpl implements OutboundExportService {
             Integer.parseInt(handlerConfiguration.internalInstitutionId()));
 
         if (handlerConfiguration.exportOnlyActiveEmployees()) {
-            rootCriteria.add(
+            contentCriteria.add(
                 Criteria.where("actively_related_institution_ids").in(ouIds)
             );
         } else {
@@ -591,9 +607,9 @@ public class OutboundExportServiceImpl implements OutboundExportService {
             }
 
             if (employmentCriteria.size() == 1) {
-                rootCriteria.add(employmentCriteria.getFirst());
+                contentCriteria.add(employmentCriteria.getFirst());
             } else {
-                rootCriteria.add(new Criteria().orOperator(
+                contentCriteria.add(new Criteria().orOperator(
                     employmentCriteria.toArray(new Criteria[0])
                 ));
             }
@@ -603,18 +619,8 @@ public class OutboundExportServiceImpl implements OutboundExportService {
             rootCriteria.add(Criteria.where("type").in(publicationTypeFilters));
         }
 
-        if (!additionalFilters.isEmpty()) {
-            additionalFilters.forEach((field, value) -> {
-                if (value.startsWith("bool:")) {
-                    rootCriteria.add(
-                        Criteria.where(field)
-                            .is(Boolean.parseBoolean(value.substring(5)))
-                    );
-                } else {
-                    rootCriteria.add(Criteria.where(field).is(value));
-                }
-            });
-        }
+        additionalFilters.forEach(
+            (field, value) -> contentCriteria.add(additionalFilterCriteria(field, value)));
 
         if (!concreteTypeFilters.isEmpty()) {
             List<Criteria> fieldBlocks = new ArrayList<>();
@@ -626,8 +632,16 @@ public class OutboundExportServiceImpl implements OutboundExportService {
                 ));
             });
 
-            rootCriteria.add(new Criteria().andOperator(
+            contentCriteria.add(new Criteria().andOperator(
                 fieldBlocks.toArray(new Criteria[0])
+            ));
+        }
+
+        // A tombstone carries no metadata, so the harvester still learns of the deletion.
+        if (!contentCriteria.isEmpty()) {
+            rootCriteria.add(new Criteria().orOperator(
+                new Criteria().andOperator(contentCriteria.toArray(new Criteria[0])),
+                Criteria.where("deleted").is(true)
             ));
         }
 
@@ -644,6 +658,27 @@ public class OutboundExportServiceImpl implements OutboundExportService {
         var records = mongoTemplate.find(query, entityClass);
 
         return new PageImpl<>(records, pageRequest, totalCount);
+    }
+
+    /**
+     * Builds one filter of the set. A field name that ends with a question mark marks the filter
+     * as optional, so a record that does not have the field at all still matches. Use it for a
+     * field that a snapshot of an earlier build cannot have, and never for a field that decides
+     * whether a record may be published.
+     */
+    private Criteria additionalFilterCriteria(String field, String value) {
+        var optional = field.endsWith("?");
+        var name = optional ? field.substring(0, field.length() - 1) : field;
+
+        var criteria = value.startsWith("bool:") ?
+            Criteria.where(name).is(Boolean.parseBoolean(value.substring(5))) :
+            Criteria.where(name).is(value);
+
+        if (!optional) {
+            return criteria;
+        }
+
+        return new Criteria().orOperator(criteria, Criteria.where(name).exists(false));
     }
 
     private HashSet<Integer> getAllOUSubUnitsIds(Integer organisationUnitId) {

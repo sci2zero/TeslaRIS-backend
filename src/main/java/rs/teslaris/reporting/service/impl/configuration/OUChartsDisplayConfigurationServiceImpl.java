@@ -84,6 +84,12 @@ public class OUChartsDisplayConfigurationServiceImpl
         trueConfiguration.setCitationCountDocumentLeaderboard(
             createChartSetting(configurations, "citationCountDocumentLeaderboard",
                 ChartsDisplayConfiguration::getOuChartDisplaySettings));
+        trueConfiguration.setProjectCountTotal(
+            createChartSetting(configurations, PROJECT_COUNT_TOTAL,
+                ChartsDisplayConfiguration::getOuChartDisplaySettings));
+        trueConfiguration.setProjectCountByYear(
+            createChartSetting(configurations, PROJECT_COUNT_BY_YEAR,
+                ChartsDisplayConfiguration::getOuChartDisplaySettings));
 
         return trueConfiguration;
     }
@@ -102,6 +108,8 @@ public class OUChartsDisplayConfigurationServiceImpl
         }
 
         setBaseConfigurationFields(configuration.getOuChartDisplaySettings(), settings);
+        setProjectConfigurationFields(configuration.getOuChartDisplaySettings(),
+            settings.getProjectCountTotal(), settings.getProjectCountByYear());
 
         configuration.getOuChartDisplaySettings()
             .put("publicationCountPersonLeaderboard",
@@ -121,16 +129,16 @@ public class OUChartsDisplayConfigurationServiceImpl
                 settings.getAssessmentPointSubUnitLeaderboard());
         configuration.getOuChartDisplaySettings()
             .put("viewCountPersonLeaderboard",
-                settings.getAssessmentPointSubUnitLeaderboard());
+                settings.getViewCountPersonLeaderboard());
         configuration.getOuChartDisplaySettings()
             .put("viewCountDocumentLeaderboard",
-                settings.getAssessmentPointSubUnitLeaderboard());
+                settings.getViewCountDocumentLeaderboard());
         configuration.getOuChartDisplaySettings()
             .put("downloadCountDocumentLeaderboard",
-                settings.getAssessmentPointSubUnitLeaderboard());
+                settings.getDownloadCountDocumentLeaderboard());
         configuration.getOuChartDisplaySettings()
             .put("citationCountDocumentLeaderboard",
-                settings.getAssessmentPointSubUnitLeaderboard());
+                settings.getCitationCountDocumentLeaderboard());
 
         save(configuration);
     }

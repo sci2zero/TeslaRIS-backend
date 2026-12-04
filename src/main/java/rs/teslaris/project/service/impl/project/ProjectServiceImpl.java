@@ -7,6 +7,7 @@ import co.elastic.clients.elasticsearch._types.query_dsl.TermQuery;
 import co.elastic.clients.elasticsearch._types.query_dsl.TermsQuery;
 import co.elastic.clients.json.JsonData;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -40,11 +41,13 @@ import rs.teslaris.core.service.interfaces.commontypes.MultilingualContentServic
 import rs.teslaris.core.service.interfaces.commontypes.ResearchAreaService;
 import rs.teslaris.core.service.interfaces.commontypes.SearchService;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
+import rs.teslaris.core.service.interfaces.project.ProjectActivityLookup;
 import rs.teslaris.core.util.exceptionhandling.exception.DateRangeException;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.core.util.functional.FunctionalUtil;
 import rs.teslaris.core.util.migration.MigrationContext;
 import rs.teslaris.core.util.persistence.IdentifierUtil;
+import rs.teslaris.core.util.project.ProjectActivityCalculator;
 import rs.teslaris.core.util.restoration.RestorationSupport;
 import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.core.util.visibility.PublicVisibility;
@@ -113,6 +116,8 @@ public class ProjectServiceImpl extends JPAServiceImpl<Project> implements Proje
 
     private final ProjectScopeCalculator projectScopeCalculator;
 
+    private final ProjectActivityLookup projectActivityLookup;
+
     @Override
     protected JpaRepository<Project, Integer> getEntityRepository() {
         return projectRepository;
@@ -167,6 +172,45 @@ public class ProjectServiceImpl extends JPAServiceImpl<Project> implements Proje
 
         return runContributorFilteredQuery(tokens, onlyActive, allowedStatuses, contributionFilter,
             pageable);
+    }
+
+    @Override
+    public Page<ProjectIndex> findActiveProjectsForPerson(Integer personId, Integer year,
+                                                          Pageable pageable) {
+        var projectIds = ProjectActivityCalculator.projectIdsForYear(
+            projectActivityLookup.findParticipationPeriodsForPerson(personId), year,
+            LocalDate.now().getYear());
+
+        return findProjectsByDatabaseIds(projectIds, pageable);
+    }
+
+    @Override
+    public Page<ProjectIndex> findActiveProjectsForOrganisationUnit(Integer organisationUnitId,
+                                                                    Integer year,
+                                                                    Pageable pageable) {
+        var projectIds = ProjectActivityCalculator.projectIdsForYear(
+            projectActivityLookup.findParticipationPeriodsForOrganisationUnit(organisationUnitId),
+            year, LocalDate.now().getYear());
+
+        return findProjectsByDatabaseIds(projectIds, pageable);
+    }
+
+    private Page<ProjectIndex> findProjectsByDatabaseIds(Collection<Integer> projectIds,
+                                                         Pageable pageable) {
+        if (Objects.isNull(projectIds) || projectIds.isEmpty()) {
+            return Page.empty(pageable);
+        }
+
+        var idFilter = TermsQuery.of(t -> t
+            .field("databaseId")
+            .terms(v -> v.value(projectIds.stream()
+                .map(String::valueOf)
+                .map(FieldValue::of)
+                .toList()))
+        )._toQuery();
+
+        return searchService.runQuery(PublicVisibilityQueries.restrictForAnonymous(idFilter),
+            pageable, ProjectIndex.class, "project");
     }
 
     private Page<ProjectIndex> runContributorFilteredQuery(List<String> tokens,

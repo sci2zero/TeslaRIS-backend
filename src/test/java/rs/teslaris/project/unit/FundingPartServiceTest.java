@@ -17,9 +17,12 @@ import org.mockito.Mock;
 import org.springframework.boot.test.context.SpringBootTest;
 import rs.teslaris.core.dto.commontypes.MonetaryAmountDTO;
 import rs.teslaris.core.dto.funding.FundingPartDTO;
+import rs.teslaris.core.model.document.Proceedings;
+import rs.teslaris.core.repository.document.DocumentRepository;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.project.model.funding.FundingPart;
 import rs.teslaris.project.repository.funding.FundingPartRepository;
+import rs.teslaris.project.repository.project.ProjectDocumentRepository;
 import rs.teslaris.project.service.impl.funding.FundingPartServiceImpl;
 import rs.teslaris.project.util.FundingPartFactory;
 
@@ -31,6 +34,12 @@ public class FundingPartServiceTest {
 
     @Mock
     private FundingPartFactory fundingPartFactory;
+
+    @Mock
+    private ProjectDocumentRepository projectDocumentRepository;
+
+    @Mock
+    private DocumentRepository documentRepository;
 
     @InjectMocks
     private FundingPartServiceImpl fundingPartService;
@@ -105,6 +114,29 @@ public class FundingPartServiceTest {
         // then
         verify(fundingPartRepository).findById(fundingPartId);
         verify(fundingPartRepository).save(fundingPart);
+    }
+
+    @Test
+    public void shouldMarkFundedDocumentChangedWhenPartDeleted() {
+        // given
+        var fundingPartId = 1;
+        var fundingPart = new FundingPart();
+        fundingPart.setId(fundingPartId);
+
+        var document = new Proceedings();
+        document.setId(7);
+
+        when(fundingPartRepository.findById(fundingPartId)).thenReturn(Optional.of(fundingPart));
+        when(projectDocumentRepository.findDocumentIdsByFundingPartId(fundingPartId))
+            .thenReturn(List.of(7));
+        when(documentRepository.findById(7)).thenReturn(Optional.of(document));
+
+        // when
+        fundingPartService.deleteFundingPart(fundingPartId);
+
+        // then
+        assertThat(document.getLastModification()).isNotNull();
+        verify(documentRepository).save(document);
     }
 
     @Test

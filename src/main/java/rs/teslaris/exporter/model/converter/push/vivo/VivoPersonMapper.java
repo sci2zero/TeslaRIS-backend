@@ -101,6 +101,10 @@ public class VivoPersonMapper implements RdfMapper<ExportPerson> {
             addName(model, vcard, uri, snapshot.getName());
         }
 
+        VivoRdfSupport.addLiterals(model, person, model.createProperty(VIVO + "overview"),
+            snapshot.getBiography(), target);
+        VivoRdfSupport.addKeywords(model, person, snapshot.getKeywords(), target);
+
         addEmails(model, vcard, uri, snapshot.getElectronicAddresses());
 
         if (StringUtil.valueExists(snapshot.getOrcid())) {

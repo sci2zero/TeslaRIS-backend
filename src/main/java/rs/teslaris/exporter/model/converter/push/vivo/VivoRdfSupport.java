@@ -227,12 +227,22 @@ public final class VivoRdfSupport {
 
     public static void addIdentifierLink(List<Link> links, String key, String label,
                                          String urlPrefix, String value) {
+        identifierUrl(urlPrefix, value).ifPresent(url -> links.add(new Link(key, label, url)));
+    }
+
+    public static void addIdentifierUrl(Resource subject, Property property, String urlPrefix,
+                                        String value) {
+        identifierUrl(urlPrefix, value).ifPresent(url -> subject.addProperty(property, url));
+    }
+
+    // A value that the user typed can already hold the prefix.
+    private static Optional<String> identifierUrl(String urlPrefix, String value) {
         if (Objects.isNull(value) || value.isBlank()) {
-            return;
+            return Optional.empty();
         }
 
         var trimmed = value.trim();
-        links.add(new Link(key, label, trimmed.startsWith("http") ? trimmed : urlPrefix + trimmed));
+        return Optional.of(trimmed.startsWith("http") ? trimmed : urlPrefix + trimmed);
     }
 
     public static List<Link> withWebpages(List<Link> fixedLinks, List<String> uris) {

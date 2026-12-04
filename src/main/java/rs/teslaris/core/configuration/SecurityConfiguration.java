@@ -407,6 +407,10 @@ public class SecurityConfiguration {
                 .permitAll()
                 .requestMatchers(HttpMethod.GET,
                     "/api/project/for-organisation-unit/{organisationUnitId}").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/project/for-researcher/{personId}/active")
+                .permitAll()
+                .requestMatchers(HttpMethod.GET,
+                    "/api/project/for-organisation-unit/{organisationUnitId}/active").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/project/count").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/project/{projectId}").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/project/{projectId}/documents").permitAll()

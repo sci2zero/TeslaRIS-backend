@@ -42,6 +42,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.springframework.boot.test.context.SpringBootTest;
+import rs.teslaris.core.dto.project.ProjectParticipationPeriodDTO;
 import rs.teslaris.core.indexmodel.PersonIndex;
 import rs.teslaris.core.indexrepository.DocumentPublicationIndexRepository;
 import rs.teslaris.core.indexrepository.PersonIndexRepository;
@@ -51,6 +52,7 @@ import rs.teslaris.core.model.person.Person;
 import rs.teslaris.core.repository.person.InvolvementRepository;
 import rs.teslaris.core.repository.user.UserRepository;
 import rs.teslaris.core.service.interfaces.person.PersonService;
+import rs.teslaris.core.service.interfaces.project.ProjectActivityLookup;
 import rs.teslaris.reporting.dto.YearlyCounts;
 import rs.teslaris.reporting.service.impl.visualizations.PersonVisualizationDataServiceImpl;
 
@@ -74,6 +76,9 @@ public class PersonVisualizationDataServiceTest {
 
     @Mock
     private DocumentPublicationIndexRepository documentPublicationIndexRepository;
+
+    @Mock
+    private ProjectActivityLookup projectActivityLookup;
 
     @InjectMocks
     private PersonVisualizationDataServiceImpl service;
@@ -708,5 +713,23 @@ public class PersonVisualizationDataServiceTest {
         // Then
         assertEquals(Integer.MAX_VALUE, result.a);
         assertEquals(Integer.MIN_VALUE, result.b);
+    }
+
+    @Test
+    void shouldCountProjectActivityWithinContributionPeriod() {
+        // Given
+        var personId = 1;
+        when(projectActivityLookup.findParticipationPeriodsForPerson(personId)).thenReturn(
+            List.of(new ProjectParticipationPeriodDTO(10, LocalDate.of(2022, 1, 1),
+                LocalDate.of(2024, 12, 31), LocalDate.of(2022, 1, 1),
+                LocalDate.of(2023, 12, 31))));
+
+        // When
+        var result = service.getProjectActivity(personId, 2022, 2024);
+
+        // Then
+        assertEquals(1L, result.total());
+        assertEquals(List.of(1L, 1L, 0L), result.yearlyCounts().stream()
+            .map(yearlyCount -> yearlyCount.count()).toList());
     }
 }
