@@ -7,9 +7,7 @@ import org.springframework.context.annotation.Configuration;
 import rs.teslaris.core.dto.institution.OrganisationUnitDTO;
 import rs.teslaris.core.dto.institution.OrganisationUnitRequestDTO;
 import rs.teslaris.core.dto.person.ImportPersonDTO;
-import rs.teslaris.core.model.person.Person;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
-import rs.teslaris.core.service.interfaces.person.PersonService;
 import rs.teslaris.migrator.client.fetcher.HttpPagedFetcher;
 import rs.teslaris.migrator.client.hydrator.HydratorCVClient;
 import rs.teslaris.migrator.client.hydrator.HydratorProjectClient;
@@ -31,6 +29,7 @@ import rs.teslaris.migrator.converter.hydrator.HydratorProjectConverter;
 import rs.teslaris.migrator.converter.hydrator.HydratorServiceRouter;
 import rs.teslaris.migrator.converter.hydrator.HydratorSource;
 import rs.teslaris.migrator.converter.hydrator.HydratorSupervisionExtractor;
+import rs.teslaris.migrator.converter.hydrator.PersonEntityCreator;
 import rs.teslaris.migrator.converter.hydrator.PersonMigrationWriter;
 import rs.teslaris.migrator.converter.hydrator.PrizeEntityCreator;
 import rs.teslaris.migrator.converter.hydrator.ProjectDocumentEntityCreator;
@@ -128,7 +127,7 @@ public class HydratorPipelineConfiguration {
 
     private final OrganisationUnitService organisationUnitService;
 
-    private final PersonService personService;
+    private final PersonEntityCreator personEntityCreator;
 
     /**
      * Convenience list documenting the intended pass order for a full migration.
@@ -247,8 +246,7 @@ public class HydratorPipelineConfiguration {
         return new SimpleMapping<>(
             MigrationEntityType.PERSON,
             RecordExtractor.of(personConverter),
-            EntityCreator.of(
-                personService::importPersonWithBasicInfo, Person::getId),
+            personEntityCreator,
             UpdatePlan.<ImportPersonDTO>of(personMigrationWriter::read,
                 personMigrationWriter::update),
             personMergeFailureHandler,
