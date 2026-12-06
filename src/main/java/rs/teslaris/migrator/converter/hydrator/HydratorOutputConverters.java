@@ -73,6 +73,11 @@ public class HydratorOutputConverters {
 
     private static final String HANDLE_CODE = "handle";
 
+    private static final String DOI_CODE = "doi";
+
+    private static final Pattern DOI_URI =
+        Pattern.compile("^https?://(?:dx\\.)?doi\\.org/10\\.", Pattern.CASE_INSENSITIVE);
+
     private static final String OTHER_ID_CODE = "other-id";
 
     // "No id" answers written into other-id, not values
@@ -1337,7 +1342,8 @@ public class HydratorOutputConverters {
                                    String title, String language, HydratorCVModel.DateInfo date,
                                    String url, HydratorCVModel.OutputAuthors authors,
                                    HydratorCVModel.CodeValue ownerRole) {
-        dto.setTitle(conversionUtil.multilingualContent(title, language));
+        dto.setTitle(conversionUtil.multilingualContent(
+            conversionUtil.withoutInlineMarkup(title), language));
         dto.setSubTitle(List.of());
         dto.setDescription(List.of());
         dto.setKeywords(List.of());
@@ -1427,6 +1433,7 @@ public class HydratorOutputConverters {
                                   HydratorCVModel.OutputIdentifiers identifiers,
                                   String containerCode) {
         if (Objects.isNull(identifiers) || Objects.isNull(identifiers.identifier())) {
+            applyDoiFromUri(dto);
             return;
         }
 
@@ -1485,6 +1492,25 @@ public class HydratorOutputConverters {
                 target.setter().accept(dto, value);
             }
         }
+
+        applyDoiFromUri(dto);
+    }
+
+    // Some outputs carry their DOI only as the link ("https://doi.org/10.3390/nu9060638")
+    private void applyDoiFromUri(DocumentDTO dto) {
+        if (!isBlank(dto.getDoi()) || Objects.isNull(dto.getUris())) {
+            return;
+        }
+
+        var target = IDENTIFIER_TARGETS.get(DOI_CODE);
+
+        dto.getUris().stream()
+            .map(String::trim)
+            .filter(uri -> DOI_URI.matcher(uri).find())
+            .map(uri -> withoutPrefix(DOI_CODE, uri))
+            .filter(doi -> target.pattern().matcher(doi).matches())
+            .findFirst()
+            .ifPresent(doi -> target.setter().accept(dto, doi));
     }
 
     // Core's handle field only takes "20.500.x/…", so any other handle is kept as a link
@@ -1587,11 +1613,18 @@ public class HydratorOutputConverters {
 
         var people = new ArrayList<HydratorCVModel.OutputAuthor>();
         var names = new ArrayList<PersonNameDTO>();
+        var truncated = false;
 
         for (var author : separated(authors.author())) {
             var personName = conversionUtil.splitName(author.name(), null);
 
-            if (Objects.nonNull(personName) && !isEtAl(author.name())) {
+            if (Objects.isNull(personName)) {
+                continue;
+            }
+
+            if (isEtAl(author.name())) {
+                truncated = true;
+            } else {
                 people.add(author);
                 names.add(personName);
             }
@@ -1608,7 +1641,32 @@ public class HydratorOutputConverters {
                     personResolver.resolveByCienciaId(people.get(i).cienciaId())));
         }
 
+        if (truncated && ownerIndex == -1 && !people.isEmpty()) {
+            addOwnerAfterTruncatedAuthors(contributions, record, key, entityType, authorsRule,
+                ownerRole);
+        }
+
         return contributions;
+    }
+
+    // The owner listed the work, but the author list stops at "et al" before reaching them
+    private void addOwnerAfterTruncatedAuthors(List<PersonDocumentContributionDTO> contributions,
+                                               HydratorCVModel.Curriculum record, String key,
+                                               MigrationEntityType entityType,
+                                               String authorsRule,
+                                               HydratorCVModel.CodeValue ownerRole) {
+        var ownerName = personResolver.ownerName(record);
+
+        if (Objects.isNull(ownerName)) {
+            return;
+        }
+
+        var role = ownerContributionType(ownerRole);
+        contributions.add(contribution(role, contributions.size() + 1, ownerName,
+            personResolver.resolveOwner(record)));
+
+        migrationLog.valueDefaulted(HydratorSource.NAME, entityType.name(), key, authorsRule,
+            "owner not in the author list cut at 'et al', added last as " + role);
     }
 
     // CW-001-MAP-000087: proceedings editors
@@ -1688,7 +1746,7 @@ public class HydratorOutputConverters {
      * {@code self}, so the owner's Ciência ID and then their name forms are tried as well, read
      * surname first only when nothing else matches.
      *
-     * @return the owner's position in {@code people}, or -1 when they cannot be told apart
+     * @return the owner's position in {@code people}, -1 when no author matches, -2 when several
      */
     private int ownerIndex(HydratorCVModel.Curriculum record, String key,
                            MigrationEntityType entityType, String authorsRule,
@@ -1716,11 +1774,20 @@ public class HydratorOutputConverters {
             match = nameMatch(names, personResolver.ownerSurnameFirstNames(record));
         }
 
+        if (match == -1) {
+            match = surnameWordMatch(names, personResolver.ownerNames(record));
+
+            if (match >= 0) {
+                migrationLog.valueDefaulted(HydratorSource.NAME, entityType.name(), key,
+                    authorsRule, "owner matched by surname word: '" +
+                        people.get(match).name().trim() + "'");
+            }
+        }
+
         if (match < 0 && !people.isEmpty()) {
             migrationLog.valueDropped(HydratorSource.NAME, entityType.name(), key, authorsRule,
                 (match == -2 ? "several authors match the owner's name" :
                     "owner not identified") + " among " + people.size() + " authors");
-            return -1;
         }
 
         return match;
@@ -1756,6 +1823,68 @@ public class HydratorOutputConverters {
 
         if (byGivenName.size() == 1) {
             return byGivenName.getFirst();
+        }
+
+        var isRepeated = candidates.stream()
+            .map(i -> conversionUtil.fullNameKey(names.get(i)))
+            .distinct()
+            .count() == 1;
+
+        return isRepeated ? candidates.getFirst() : -2;
+    }
+
+    /**
+     * The author sharing one surname word and the first initial with one of the owner's names, for
+     * compound surnames written in part ("Rina Simón, César" for "Simón, César", "Cepeda, Gabriel"
+     * for "Cepeda-Carrion, Gabriel"). Every initial of the author must occur in the owner's names,
+     * and an author given only by initials must carry the owner's last surname word, so that
+     * "Ribeiro da Silva, M." is not taken for "Maria Agostinha Ribeiro de Matos". A first given
+     * name written out must be one of the owner's, so "Lima, Adriano" is not "Lima, Adriana".
+     *
+     * @return the author's position, -1 when none matches, -2 when several remain
+     */
+    private int surnameWordMatch(List<PersonNameDTO> names, List<PersonNameDTO> ownerNames) {
+        var ownerSurnameWords = new HashSet<String>();
+        var ownerLastSurnameWords = new HashSet<String>();
+        var ownerFirstInitials = new HashSet<String>();
+        var ownerInitials = new HashSet<String>();
+        var ownerGivenNames = new HashSet<String>();
+
+        for (var ownerName : ownerNames) {
+            var surnameWords = conversionUtil.surnameWords(ownerName);
+            var initials = conversionUtil.givenNameInitials(ownerName);
+
+            if (surnameWords.isEmpty() || initials.isEmpty()) {
+                continue;
+            }
+
+            ownerSurnameWords.addAll(surnameWords);
+            ownerLastSurnameWords.add(surnameWords.getLast());
+            ownerFirstInitials.add(initials.getFirst());
+            ownerInitials.addAll(initials);
+            surnameWords.forEach(word -> ownerInitials.add(word.substring(0, 1)));
+            ownerGivenNames.addAll(conversionUtil.fullGivenNames(ownerName));
+        }
+
+        var candidates = IntStream.range(0, names.size())
+            .filter(i -> {
+                var name = names.get(i);
+                var surnameWords = conversionUtil.surnameWords(name);
+                var initials = conversionUtil.givenNameInitials(name);
+                var firstGivenName = conversionUtil.fullFirstGivenName(name);
+
+                return !initials.isEmpty() && ownerFirstInitials.contains(initials.getFirst()) &&
+                    (firstGivenName.isEmpty() || ownerGivenNames.contains(firstGivenName)) &&
+                    ownerInitials.containsAll(initials) &&
+                    surnameWords.stream().anyMatch(ownerSurnameWords::contains) &&
+                    (!conversionUtil.hasOnlyInitials(name) ||
+                        surnameWords.stream().anyMatch(ownerLastSurnameWords::contains));
+            })
+            .boxed()
+            .toList();
+
+        if (candidates.size() <= 1) {
+            return candidates.isEmpty() ? -1 : candidates.getFirst();
         }
 
         var isRepeated = candidates.stream()

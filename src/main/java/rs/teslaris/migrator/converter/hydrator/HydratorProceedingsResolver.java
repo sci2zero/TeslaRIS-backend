@@ -93,7 +93,7 @@ public class HydratorProceedingsResolver implements RunScopedCache {
         var conferenceId = resolveConference(record, output, language, performIndex);
 
         return containers.computeIfAbsent(
-            "conference:" + conferenceId + "|" + conversionUtil.normalise(title(source)),
+            "conference:" + conferenceId + "|" + conversionUtil.normalise(matchTitle(source)),
             key -> storedStub(MigrationEntityType.PROCEEDINGS, key)
                 .map(this::container)
                 .orElseGet(() -> create(key, record, output, language, null, performIndex)));
@@ -379,9 +379,20 @@ public class HydratorProceedingsResolver implements RunScopedCache {
         return isbn;
     }
 
-    private String title(Source source) {
+    // Untitled proceedings of one conference are the same stub, however its name is written
+    private String matchTitle(Source source) {
         return isBlank(source.proceedingsTitle()) ? NOT_INFORMED :
             source.proceedingsTitle().trim();
+    }
+
+    // Untitled proceedings are named after their conference ("Proceedings of <conference>")
+    private String title(Source source) {
+        if (!isBlank(source.proceedingsTitle())) {
+            return source.proceedingsTitle().trim();
+        }
+
+        return isBlank(source.conferenceName()) ? NOT_INFORMED :
+            "Proceedings of " + source.conferenceName().trim();
     }
 
     // CW-001-MAP-000077…085, 000372…376, 000380, 000388/389

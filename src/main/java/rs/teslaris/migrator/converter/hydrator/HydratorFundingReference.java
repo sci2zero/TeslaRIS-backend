@@ -24,6 +24,8 @@ public record HydratorFundingReference(
     private static final Pattern QREN = Pattern.compile(
         "(?<![A-Za-z0-9-])[A-Z0-9]+-\\d{2}-\\d{4}-[A-Z]+-\\d{6}(?![0-9])");
 
+    private static final Pattern SPACED_SLASH = Pattern.compile("\\s*/\\s*");
+
     private static final String EU_REPO_PREFIX = "info:eu-repo/";
 
     // info:eu-repo/grantAgreement/Funder/FundingProgram/ProjectID[/Jurisdiction/...]
@@ -43,7 +45,8 @@ public record HydratorFundingReference(
             return ofEuRepo(original);
         }
 
-        var fctCode = FCT_CODE.matcher(original);
+        // Some sources space the code out around its slashes, e.g. "SFRH / BD / 1234 / 2004"
+        var fctCode = FCT_CODE.matcher(SPACED_SLASH.matcher(original).replaceAll("/"));
         if (fctCode.find()) {
             return new HydratorFundingReference(original, Kind.FCT, fctCode.group());
         }

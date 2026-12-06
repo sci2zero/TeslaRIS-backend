@@ -67,6 +67,8 @@ public class HydratorMonographResolver implements RunScopedCache {
 
     private final Set<Integer> untitledStubs = ConcurrentHashMap.newKeySet();
 
+    private final Set<Integer> undatedStubs = ConcurrentHashMap.newKeySet();
+
 
     public Integer resolveOrCreate(HydratorCVModel.Curriculum record,
                                    HydratorCVModel.Output output, boolean performIndex) {
@@ -79,6 +81,7 @@ public class HydratorMonographResolver implements RunScopedCache {
                     .orElseGet(() -> create(key, record, output, isbns, performIndex)));
 
             if (Objects.nonNull(existing)) {
+                dateUndatedStub(output, existing);
                 nameUntitledStub(record, output, existing);
                 return existing;
             }
@@ -139,6 +142,20 @@ public class HydratorMonographResolver implements RunScopedCache {
         monographService.editMonograph(monographId, existing);
 
         return "book filled the stub of monograph " + monographId;
+    }
+
+    // A chapter giving the year of a stub created from an undated chapter of the same book
+    private void dateUndatedStub(HydratorCVModel.Output output, Integer monographId) {
+        var date = conversionUtil.flexibleDate(
+            converters.yearDate(output.bookChapter().publicationYear()));
+
+        if (Objects.isNull(date) || !undatedStubs.remove(monographId)) {
+            return;
+        }
+
+        var stub = monographService.readMonographById(monographId);
+        stub.setDocumentDate(date);
+        monographService.editMonograph(monographId, stub);
     }
 
     // A chapter naming the book of a stub created untitled from its ISBN
@@ -262,6 +279,7 @@ public class HydratorMonographResolver implements RunScopedCache {
     public void clearCache() {
         monographIds.clear();
         untitledStubs.clear();
+        undatedStubs.clear();
     }
 
     private List<String> isbns(HydratorCVModel.Curriculum record, HydratorCVModel.Output output) {
@@ -374,6 +392,10 @@ public class HydratorMonographResolver implements RunScopedCache {
 
         if (!isbns.isEmpty() && NOT_INFORMED.equals(title)) {
             untitledStubs.add(created.getId());
+        }
+
+        if (!isbns.isEmpty() && Objects.isNull(dto.getDocumentDate())) {
+            undatedStubs.add(created.getId());
         }
 
         return created.getId();

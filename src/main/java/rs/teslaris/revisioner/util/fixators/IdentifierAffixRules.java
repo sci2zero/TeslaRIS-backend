@@ -59,7 +59,8 @@ public final class IdentifierAffixRules {
             "https://www.webofscience.com/wos/author/record/");
 
     public static final Rule SCHOLAR_ID =
-        rule("[a-zA-Z0-9_-]{12,}", Casing.AS_IS, "https://scholar.google.com/citations?user=");
+        rule("[a-zA-Z0-9_-]{12}(?![a-zA-Z0-9_-])", Casing.AS_IS,
+            "https://scholar.google.com/citations?user=");
 
     public static final Rule AUTHENTICUS_ID =
         rule("A-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}", Casing.UPPER, "https://www.authenticus.pt/");
@@ -80,7 +81,7 @@ public final class IdentifierAffixRules {
     public static final Rule RINGGOLD = rule("[0-9]+", Casing.AS_IS);
 
     public static final Rule FUNDREF =
-        rule("[0-9]+", Casing.AS_IS, "https://doi.org/10.13039/", "10.13039/");
+        rule("\\d{9}(?:\\d{3})?", Casing.AS_IS, "https://doi.org/10.13039/", "10.13039/");
 
     public static final Rule ISNI = rule("[0-9X]{16}", Casing.UPPER, "https://isni.org/isni/");
 
