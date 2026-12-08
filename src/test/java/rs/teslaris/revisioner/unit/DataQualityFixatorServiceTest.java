@@ -56,14 +56,14 @@ public class DataQualityFixatorServiceTest {
 
     private FixatorPipeline configured(String name, int version) {
         return new FixatorPipeline(name, PROFILE, version, List.of("titleTooLong"),
-            List.of("noIdentifierPresent"), List.of(), true);
+            List.of("noIdentifierPresent"), List.of(), true, false, null);
     }
 
     private DataQualityFixatorPipelineDTO dto(String name, Integer version, String profileName,
                                               List<String> remarkKeys,
                                               List<String> appliedFixators) {
         return new DataQualityFixatorPipelineDTO(name, profileName, version, remarkKeys,
-            List.of("noIdentifierPresent"), appliedFixators, false);
+            List.of("noIdentifierPresent"), appliedFixators, false, false, null);
     }
 
     @Test
@@ -117,7 +117,7 @@ public class DataQualityFixatorServiceTest {
     public void shouldSeedPipelineWithoutSkippedRemarkKeysAsEmptyList() {
         var configuredPipeline =
             new FixatorPipeline("titles", PROFILE, 1, List.of("titleTooLong"), null, List.of(),
-                false);
+                false, false, null);
 
         when(dataQualityFixatorPipelineRepository.findByPipelineName("titles")).thenReturn(
             Optional.empty());
@@ -251,7 +251,7 @@ public class DataQualityFixatorServiceTest {
 
             result = dataQualityFixatorService.createPipeline(
                 new DataQualityFixatorPipelineDTO("titles", PROFILE, null,
-                    List.of("titleTooLong"), null, List.of(), false));
+                    List.of("titleTooLong"), null, List.of(), false, false, null));
         }
 
         assertEquals(List.of(), result.explicitlySkippedRemarkKeys());
@@ -280,6 +280,109 @@ public class DataQualityFixatorServiceTest {
         }
 
         assertEquals(1, result.version());
+    }
+
+    @Test
+    public void shouldThrowWhenCreatingPipelineWithTakenMigrationOrder() {
+        when(dataQualityFixatorPipelineRepository.findByPipelineName("titles")).thenReturn(
+            Optional.empty());
+        when(dataQualityFixatorPipelineRepository.existsByMigrationOrderAndPipelineNameNot(2,
+            "titles")).thenReturn(true);
+
+        try (var profiles = mockStatic(DataQualityAssessmentConfigurationLoader.class)) {
+            profiles.when(DataQualityAssessmentConfigurationLoader::listAvailableProfiles)
+                .thenReturn(Set.of(PROFILE));
+
+            assertThrows(FixatorPipelineAlreadyExistsException.class,
+                () -> dataQualityFixatorService.createPipeline(
+                    new DataQualityFixatorPipelineDTO("titles", PROFILE, null,
+                        List.of("titleTooLong"), null, List.of(), false, true, 2)));
+        }
+
+        verify(dataQualityFixatorPipelineRepository, never()).save(any());
+    }
+
+    @Test
+    public void shouldKeepTheMigrationOrderOfThePipelineBeingUpdated() {
+        var existing = pipeline("titles", 1);
+        existing.setMigrationOrder(2);
+
+        when(dataQualityFixatorPipelineRepository.findByPipelineName("titles")).thenReturn(
+            Optional.of(existing));
+        when(dataQualityFixatorPipelineRepository.existsByMigrationOrderAndPipelineNameNot(2,
+            "titles")).thenReturn(false);
+        when(dataQualityFixatorPipelineRepository.save(any())).thenAnswer(
+            invocation -> invocation.getArgument(0));
+
+        DataQualityFixatorPipelineDTO result;
+
+        try (var loader = mockStatic(DataQualityFixatorConfigurationLoader.class);
+             var profiles = mockStatic(DataQualityAssessmentConfigurationLoader.class)) {
+            profiles.when(DataQualityAssessmentConfigurationLoader::listAvailableProfiles)
+                .thenReturn(Set.of(PROFILE));
+
+            result = dataQualityFixatorService.updatePipeline("titles",
+                new DataQualityFixatorPipelineDTO("titles", PROFILE, null,
+                    List.of("titleTooLong"), null, List.of(), false, true, 2));
+        }
+
+        assertEquals(2, result.migrationOrder());
+    }
+
+    @Test
+    public void shouldGiveAMandatoryPipelineWithoutOrderTheNextOrder() {
+        var highest = pipeline("cleanup", 1);
+        highest.setMigrationOrder(4);
+
+        when(dataQualityFixatorPipelineRepository.findByPipelineName("titles")).thenReturn(
+            Optional.empty());
+        when(dataQualityFixatorPipelineRepository
+            .findTopByMigrationOrderNotNullOrderByMigrationOrderDesc())
+            .thenReturn(Optional.of(highest));
+        when(dataQualityFixatorPipelineRepository.save(any())).thenAnswer(
+            invocation -> invocation.getArgument(0));
+
+        DataQualityFixatorPipelineDTO result;
+
+        try (var loader = mockStatic(DataQualityFixatorConfigurationLoader.class);
+             var profiles = mockStatic(DataQualityAssessmentConfigurationLoader.class)) {
+            profiles.when(DataQualityAssessmentConfigurationLoader::listAvailableProfiles)
+                .thenReturn(Set.of(PROFILE));
+
+            result = dataQualityFixatorService.createPipeline(
+                new DataQualityFixatorPipelineDTO("titles", PROFILE, null,
+                    List.of("titleTooLong"), null, List.of(), false, true, null));
+        }
+
+        assertEquals(true, result.isMandatoryAfterMigration());
+        assertEquals(5, result.migrationOrder());
+    }
+
+    @Test
+    public void shouldKeepTheOrderOfAPipelineTurnedOffAfterMigration() {
+        var existing = pipeline("titles", 1);
+        existing.setIsMandatoryAfterMigration(true);
+        existing.setMigrationOrder(3);
+
+        when(dataQualityFixatorPipelineRepository.findByPipelineName("titles")).thenReturn(
+            Optional.of(existing));
+        when(dataQualityFixatorPipelineRepository.save(any())).thenAnswer(
+            invocation -> invocation.getArgument(0));
+
+        DataQualityFixatorPipelineDTO result;
+
+        try (var loader = mockStatic(DataQualityFixatorConfigurationLoader.class);
+             var profiles = mockStatic(DataQualityAssessmentConfigurationLoader.class)) {
+            profiles.when(DataQualityAssessmentConfigurationLoader::listAvailableProfiles)
+                .thenReturn(Set.of(PROFILE));
+
+            result = dataQualityFixatorService.updatePipeline("titles",
+                new DataQualityFixatorPipelineDTO("titles", PROFILE, null,
+                    List.of("titleTooLong"), null, List.of(), false, false, 3));
+        }
+
+        assertEquals(false, result.isMandatoryAfterMigration());
+        assertEquals(3, result.migrationOrder());
     }
 
     @Test

@@ -18,6 +18,7 @@ import rs.teslaris.revisioner.model.EntityRevision;
 import rs.teslaris.revisioner.model.qualityassessment.DataQualityAssessment;
 import rs.teslaris.revisioner.repository.DataQualityAssessmentRepository;
 import rs.teslaris.revisioner.repository.EntityRevisionRepository;
+import rs.teslaris.revisioner.util.AssessmentChainTracker;
 import rs.teslaris.revisioner.util.DataQualityCalculator;
 import rs.teslaris.revisioner.util.ObjectMapperProvider;
 
@@ -33,6 +34,8 @@ public class DataQualityAssessmentListener {
     private final DataQualityAssessmentRepository repository;
 
     private final ApplicationEventPublisher applicationEventPublisher;
+
+    private final AssessmentChainTracker assessmentChainTracker;
 
 
     public static List<String> resolveTargetTypes(String entityType) {
@@ -52,6 +55,14 @@ public class DataQualityAssessmentListener {
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void handle(DataQualityAssessmentEvent event) {
+        try {
+            assess(event);
+        } finally {
+            assessmentChainTracker.complete(event.chainId());
+        }
+    }
+
+    private void assess(DataQualityAssessmentEvent event) {
         var profiles = DataQualityAssessmentConfigurationLoader.listAvailableProfiles()
             .stream()
             .filter(profile -> Objects.isNull(event.profileName()) ||

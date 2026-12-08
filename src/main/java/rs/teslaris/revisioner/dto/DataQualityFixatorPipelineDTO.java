@@ -1,7 +1,9 @@
 package rs.teslaris.revisioner.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import java.util.List;
 
 public record DataQualityFixatorPipelineDTO(
@@ -23,6 +25,12 @@ public record DataQualityFixatorPipelineDTO(
     List<String> appliedFixators,
 
     @NotNull
-    Boolean createVersionOnEveryStep
+    Boolean createVersionOnEveryStep,
+
+    @JsonProperty("isMandatoryAfterMigration")
+    Boolean isMandatoryAfterMigration,
+
+    @Positive
+    Integer migrationOrder
 ) {
 }

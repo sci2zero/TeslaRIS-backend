@@ -205,6 +205,22 @@ public class DataQualityCalculator {
                 (dto, assessment) -> assessEntity((FundingQualityViewDTO) dto, assessment))
         );
 
+    /**
+     * A multilingual title/name counts as present only if at least one locale entry carries a
+     * real value: entries that are blank or hold the "Not Informed" placeholder (case
+     * insensitive) do not count.
+     */
+    private static boolean hasMultilingualValue(Collection<MultilingualContentDTO> content) {
+        if (!CollectionOperations.containsValues(content)) {
+            return false;
+        }
+
+        return content.stream()
+            .filter(Objects::nonNull)
+            .map(MultilingualContentDTO::getContent)
+            .anyMatch(value -> StringUtil.valueExists(value) &&
+                !NOT_INFORMED_PLACEHOLDER.equalsIgnoreCase(value.trim()));
+    }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public boolean assessDataQuality(DataQualityAssessment assessment, String json,
@@ -819,8 +835,14 @@ public class DataQualityCalculator {
             }
         }
 
-        var personNames = new ArrayList<>(List.of(dto.getPersonName()));
-        personNames.addAll(dto.getPersonOtherNames());
+        // List.of refuses a null name.
+        var personNames = Stream.concat(
+                Stream.ofNullable(dto.getPersonName()),
+                Objects.isNull(dto.getPersonOtherNames())
+                    ? Stream.<PersonNameDTO>empty()
+                    : dto.getPersonOtherNames().stream())
+            .filter(Objects::nonNull)
+            .toList();
 
         if (!CollectionOperations.containsValues(personNames)) {
             reportIssue(assessment, "nameMissing");
@@ -2067,7 +2089,6 @@ public class DataQualityCalculator {
         }
     }
 
-
     private void checkMinLength(DataQualityAssessment assessment, String issueKey, String value) {
         if (!StringUtil.valueExists(value)) {
             return;
@@ -2138,23 +2159,6 @@ public class DataQualityCalculator {
         if (Objects.nonNull(maxCardinality) && size > maxCardinality) {
             reportIssue(assessment, issueKey, size, maxCardinality);
         }
-    }
-
-    /**
-     * A multilingual title/name counts as present only if at least one locale entry carries a
-     * real value: entries that are blank or hold the "Not Informed" placeholder (case
-     * insensitive) do not count.
-     */
-    private static boolean hasMultilingualValue(Collection<MultilingualContentDTO> content) {
-        if (!CollectionOperations.containsValues(content)) {
-            return false;
-        }
-
-        return content.stream()
-            .filter(Objects::nonNull)
-            .map(MultilingualContentDTO::getContent)
-            .anyMatch(value -> StringUtil.valueExists(value) &&
-                !NOT_INFORMED_PLACEHOLDER.equalsIgnoreCase(value.trim()));
     }
 
     /**
@@ -2377,13 +2381,19 @@ public class DataQualityCalculator {
                 .filter(ConstraintEvaluationResult::isBlocking)
                 .count());
 
+        var distinctFailedRules = (int) assessment.getIssues().stream()
+            .filter(i -> i.getSeverity() == IssueSeverity.ERROR ||
+                i.getSeverity() == IssueSeverity.WARNING)
+            .map(ConstraintEvaluationResult::getKey)
+            .distinct()
+            .count();
+
         assessment.setPassedRules(
             DataQualityAssessmentConfigurationLoader.getTotalRuleCount(
                 assessment.getProfileName(),
                 assessment.getProfileVersion(),
                 targets)
-                - assessment.getErrorFailedRules()
-                - assessment.getWarningFailedRules()
+                - distinctFailedRules
         );
     }
 
@@ -2408,8 +2418,13 @@ public class DataQualityCalculator {
         EnumMap<QualityDimension, Double> deductedPerDimension =
             new EnumMap<>(QualityDimension.class);
 
-        for (var issue : issues) {
-            var remark = scoringRemark(assessment, issue.getKey());
+        var distinctKeys = issues.stream()
+            .map(ConstraintEvaluationResult::getKey)
+            .distinct()
+            .toList();
+
+        for (var issueKey : distinctKeys) {
+            var remark = scoringRemark(assessment, issueKey);
 
             if (Objects.isNull(remark)) {
                 continue;
@@ -2466,7 +2481,7 @@ public class DataQualityCalculator {
                 new DimensionScore(
                     dimensionTotal,
                     achieved,
-                    achieved / dimensionTotal * 100.0));
+                    percentage(achieved, dimensionTotal)));
         }
 
         return dimensionScores;
@@ -2568,7 +2583,19 @@ public class DataQualityCalculator {
     }
 
     private double percentage(double achieved, double total) {
-        return total == 0 ? 100.0 : achieved / total * 100.0;
+        if (total == 0) {
+            return 100.0;
+        }
+
+        var percentage = achieved / total * 100.0;
+
+        if (percentage < 0.0 || percentage > 100.0) {
+            log.warn(
+                "Quality percentage {} out of range, achieved {} of total {}.",
+                percentage, achieved, total);
+        }
+
+        return Math.clamp(percentage, 0.0, 100.0);
     }
 
     private record Deductions(

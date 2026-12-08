@@ -61,6 +61,7 @@ public class DataQualityFixatorServiceImpl implements DataQualityFixatorService 
         assertNameIsFree(pipeline.pipelineName());
         assertFixatorsExist(pipeline.appliedFixators());
         assertProfileExists(pipeline.profileName());
+        assertMigrationOrderIsFree(pipeline.migrationOrder(), pipeline.pipelineName());
 
         var newPipeline = new DataQualityFixatorPipeline();
         newPipeline.setVersion(1);
@@ -84,6 +85,7 @@ public class DataQualityFixatorServiceImpl implements DataQualityFixatorService 
 
         assertFixatorsExist(pipeline.appliedFixators());
         assertProfileExists(pipeline.profileName());
+        assertMigrationOrderIsFree(pipeline.migrationOrder(), pipelineName);
 
         existingPipeline.setVersion(existingPipeline.getVersion() + 1);
         apply(existingPipeline, pipeline);
@@ -177,6 +179,20 @@ public class DataQualityFixatorServiceImpl implements DataQualityFixatorService 
         }
     }
 
+    private void assertMigrationOrderIsFree(Integer migrationOrder, String pipelineName) {
+        if (Objects.nonNull(migrationOrder) && dataQualityFixatorPipelineRepository
+            .existsByMigrationOrderAndPipelineNameNot(migrationOrder, pipelineName)) {
+            throw new FixatorPipelineAlreadyExistsException("duplicateMigrationOrderMessage");
+        }
+    }
+
+    private Integer nextMigrationOrder() {
+        return dataQualityFixatorPipelineRepository
+            .findTopByMigrationOrderNotNullOrderByMigrationOrderDesc()
+            .map(pipeline -> pipeline.getMigrationOrder() + 1)
+            .orElse(1);
+    }
+
     private void assertFixatorsExist(List<String> appliedFixators) {
         var unknownFixators = appliedFixators.stream()
             .filter(fixator -> !dataQualityFixatorRegistry.exists(fixator))
@@ -204,6 +220,13 @@ public class DataQualityFixatorServiceImpl implements DataQualityFixatorService 
                 List.<String>of())));
         pipeline.setAppliedFixators(new ArrayList<>(dto.appliedFixators()));
         pipeline.setCreateVersionOnEveryStep(dto.createVersionOnEveryStep());
+        pipeline.setIsMandatoryAfterMigration(
+            Boolean.TRUE.equals(dto.isMandatoryAfterMigration()));
+        pipeline.setMigrationOrder(
+            Boolean.TRUE.equals(dto.isMandatoryAfterMigration()) &&
+                Objects.isNull(dto.migrationOrder())
+                ? nextMigrationOrder()
+                : dto.migrationOrder());
     }
 
     private DataQualityFixatorPipeline fromConfiguration(FixatorPipeline configuredPipeline) {
@@ -227,5 +250,7 @@ public class DataQualityFixatorServiceImpl implements DataQualityFixatorService 
             new ArrayList<>(Objects.requireNonNullElse(configuredPipeline.appliedFixators(),
                 List.of())));
         pipeline.setCreateVersionOnEveryStep(configuredPipeline.createVersionOnEveryStep());
+        pipeline.setIsMandatoryAfterMigration(configuredPipeline.isMandatoryAfterMigration());
+        pipeline.setMigrationOrder(configuredPipeline.migrationOrder());
     }
 }

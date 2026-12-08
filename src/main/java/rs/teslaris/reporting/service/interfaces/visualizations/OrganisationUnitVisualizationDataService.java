@@ -38,5 +38,6 @@ public interface OrganisationUnitVisualizationDataService {
     Map<Year, Long> getCitationsByYearForInstitution(Integer institutionId, Integer fromYear,
                                                      Integer toYear);
 
-    ProjectActivityDTO getProjectActivity(Integer organisationUnitId, Integer startYear, Integer endYear);
+    ProjectActivityDTO getProjectActivity(Integer organisationUnitId, Integer startYear,
+                                          Integer endYear);
 }

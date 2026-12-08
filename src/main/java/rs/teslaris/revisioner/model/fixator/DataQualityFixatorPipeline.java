@@ -55,4 +55,11 @@ public class DataQualityFixatorPipeline extends BaseEntity {
     @Column(name = "create_version_on_every_step", nullable = false)
     @Builder.Default
     private Boolean createVersionOnEveryStep = false;
+
+    @Column(name = "is_mandatory_after_migration", nullable = false)
+    @Builder.Default
+    private Boolean isMandatoryAfterMigration = false;
+
+    @Column(name = "migration_order")
+    private Integer migrationOrder;
 }

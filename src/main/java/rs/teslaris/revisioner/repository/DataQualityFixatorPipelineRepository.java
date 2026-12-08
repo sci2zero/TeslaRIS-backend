@@ -13,4 +13,11 @@ public interface DataQualityFixatorPipelineRepository
     Optional<DataQualityFixatorPipeline> findByPipelineName(String pipelineName);
 
     List<DataQualityFixatorPipeline> findAllByOrderByPipelineNameAsc();
+
+    List<DataQualityFixatorPipeline>
+    findAllByIsMandatoryAfterMigrationTrueAndMigrationOrderNotNullOrderByMigrationOrderAsc();
+
+    Optional<DataQualityFixatorPipeline> findTopByMigrationOrderNotNullOrderByMigrationOrderDesc();
+
+    boolean existsByMigrationOrderAndPipelineNameNot(Integer migrationOrder, String pipelineName);
 }

@@ -30,16 +30,20 @@ public class MigrationRunSweeper {
 
     private final MigrationRunRepository runRepository;
 
+    private final MigrationRunAnnouncer runAnnouncer;
+
 
     @EventListener(ApplicationReadyEvent.class)
     public void failInterruptedRuns() {
         try {
             var swept = runRepository.failRunningRuns();
 
-            if (swept > 0) {
+            if (!swept.isEmpty()) {
                 log.warn("Marked {} migration run(s) as failed, a restart interrupted them.",
-                    swept);
+                    swept.size());
             }
+
+            swept.forEach(runAnnouncer::announce);
         } catch (DataAccessException e) {
             log.warn("Could not sweep interrupted migration runs, as Mongo is not reachable. " +
                 "The next startup tries again.", e);

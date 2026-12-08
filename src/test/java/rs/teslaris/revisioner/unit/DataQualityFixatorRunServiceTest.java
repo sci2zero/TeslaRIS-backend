@@ -142,7 +142,7 @@ public class DataQualityFixatorRunServiceTest {
         dataQualityFixatorRunService.runPipeline("titles", USER_ID);
 
         verify(revisionService, times(2)).applyFixedState(eq("PUBLISHER"), any(), any(),
-            eq("revisionFixator:titles"));
+            eq("revisionFixator:titles"), any());
     }
 
     @Test
@@ -193,7 +193,7 @@ public class DataQualityFixatorRunServiceTest {
 
         dataQualityFixatorRunService.runPipeline("titles", USER_ID);
 
-        verify(revisionService, never()).applyFixedState(any(), any(), any(), any());
+        verify(revisionService, never()).applyFixedState(any(), any(), any(), any(), any());
     }
 
     @Test
@@ -227,7 +227,7 @@ public class DataQualityFixatorRunServiceTest {
 
         dataQualityFixatorRunService.runPipeline("titles", USER_ID);
 
-        verify(revisionService, never()).applyFixedState(any(), any(), any(), any());
+        verify(revisionService, never()).applyFixedState(any(), any(), any(), any(), any());
     }
 
     @Test
@@ -240,7 +240,7 @@ public class DataQualityFixatorRunServiceTest {
 
         dataQualityFixatorRunService.runPipeline("titles", USER_ID);
 
-        verify(revisionService, never()).applyFixedState(any(), any(), any(), any());
+        verify(revisionService, never()).applyFixedState(any(), any(), any(), any(), any());
     }
 
     @Test
@@ -254,7 +254,7 @@ public class DataQualityFixatorRunServiceTest {
 
         dataQualityFixatorRunService.runPipeline("titles", USER_ID);
 
-        verify(revisionService, times(2)).applyFixedState(any(), any(), any(), any());
+        verify(revisionService, times(2)).applyFixedState(any(), any(), any(), any(), any());
     }
 
     @Test
@@ -280,7 +280,7 @@ public class DataQualityFixatorRunServiceTest {
         dataQualityFixatorRunService.runPipeline("titles", USER_ID);
 
         verify(revisionService, times(BATCH_SIZE)).applyFixedState(eq("PUBLISHER"), any(), any(),
-            any());
+            any(), any());
     }
 
     @Test
@@ -298,7 +298,7 @@ public class DataQualityFixatorRunServiceTest {
 
         dataQualityFixatorRunService.runPipeline("titles", USER_ID);
 
-        verify(revisionService, times(2)).applyFixedState(any(), any(), any(), any());
+        verify(revisionService, times(2)).applyFixedState(any(), any(), any(), any(), any());
     }
 
     @Test
@@ -315,7 +315,7 @@ public class DataQualityFixatorRunServiceTest {
 
         dataQualityFixatorRunService.runPipeline("titles", USER_ID);
 
-        verify(revisionService).applyFixedState(any(), any(), any(), any());
+        verify(revisionService).applyFixedState(any(), any(), any(), any(), any());
     }
 
     @Test
@@ -329,7 +329,7 @@ public class DataQualityFixatorRunServiceTest {
         dataQualityFixatorRunService.runPipeline("titles", USER_ID);
 
         verify(revisionService).applyFixedState(eq("PROJECT"), any(), any(),
-            eq("revisionFixator:titles"));
+            eq("revisionFixator:titles"), any());
     }
 
     @Test
@@ -389,7 +389,7 @@ public class DataQualityFixatorRunServiceTest {
             }
 
             return null;
-        }).when(revisionService).applyFixedState(any(), any(), any(), any());
+        }).when(revisionService).applyFixedState(any(), any(), any(), any(), any());
     }
 
     private static final class StubFixator implements DataQualityFixator {

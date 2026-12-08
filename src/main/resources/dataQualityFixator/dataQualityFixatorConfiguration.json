@@ -6,6 +6,8 @@
     "matchedRemarkKeys" : [ "doiNotResolvable", "doiTooLong", "doiTooShort" ],
     "explicitlySkippedRemarkKeys" : [ "noIdentifierPresent" ],
     "appliedFixators" : [ "identifierAffix", "typographicCharacter" ],
-    "createVersionOnEveryStep" : false
+    "createVersionOnEveryStep" : false,
+    "isMandatoryAfterMigration" : false,
+    "migrationOrder" : null
   } ]
 }

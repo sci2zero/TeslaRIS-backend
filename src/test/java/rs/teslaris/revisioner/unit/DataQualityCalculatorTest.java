@@ -1,12 +1,18 @@
 package rs.teslaris.revisioner.unit;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -15,7 +21,13 @@ import rs.teslaris.core.dto.document.DocumentDTO;
 import rs.teslaris.core.dto.document.MonographDTO;
 import rs.teslaris.core.dto.document.PersonDocumentContributionDTO;
 import rs.teslaris.core.dto.document.ProceedingsResponseDTO;
+import rs.teslaris.core.dto.person.PersonNameDTO;
+import rs.teslaris.core.dto.person.PersonSnapshotDTO;
+import rs.teslaris.core.dto.person.PersonalInfoDTO;
+import rs.teslaris.core.dto.person.PrizeResponseDTO;
+import rs.teslaris.core.dto.person.involvement.EmploymentDTO;
 import rs.teslaris.core.indexmodel.DocumentPublicationType;
+import rs.teslaris.core.indexmodel.EntityType;
 import rs.teslaris.core.indexrepository.OrganisationUnitIndexRepository;
 import rs.teslaris.core.model.document.MonographType;
 import rs.teslaris.core.repository.commontypes.CountryRepository;
@@ -28,7 +40,9 @@ import rs.teslaris.core.repository.person.PersonRepository;
 import rs.teslaris.core.service.interfaces.commontypes.LanguageTagService;
 import rs.teslaris.core.util.session.RestTemplateProvider;
 import rs.teslaris.revisioner.model.EntityRevision;
+import rs.teslaris.revisioner.model.qualityassessment.ConstraintEvaluationResult;
 import rs.teslaris.revisioner.model.qualityassessment.DataQualityAssessment;
+import rs.teslaris.revisioner.model.qualityassessment.IssueSeverity;
 import rs.teslaris.revisioner.repository.DataQualityAssessmentRepository;
 import rs.teslaris.revisioner.util.DataQualityCalculator;
 import rs.teslaris.revisioner.util.ObjectMapperProvider;
@@ -48,7 +62,22 @@ public class DataQualityCalculatorTest {
 
     private static final String TITLE_MISSING = "titleMissing";
 
+    private static final String CIENCIA_ID_MISSING = "cienciaIdMissing";
+
+    private static final String BIOGRAPHY_MISSING = "biographyMissing";
+
+    private static final String ACTIVITY_RESEARCH_AREAS_MISSING = "activityResearchAreasMissing";
+
+    private static final String PRIZE_DATE_MISSING = "prizeDateMissing";
+
+    private static final String NAME_MISSING = "nameMissing";
+
     private static final List<String> TARGETS = List.of("Document");
+
+    private static final List<String> PERSON_TARGETS = List.of("Person", "Contact", "Activity");
+
+    // 17 FAIR points on Person and Contact, 3 on Activity.
+    private static final double PERSON_FAIR_TOTAL = 20.0;
 
     private RevisionHydratorRegistry revisionHydratorRegistry;
 
@@ -197,6 +226,111 @@ public class DataQualityCalculatorTest {
         assertFalse(hasIssue(assessment, TITLE_MISSING));
     }
 
+    @Test
+    public void shouldKeepFairScoreAtOrAboveZeroWhenOneRuleFailsManyTimes() {
+        var person = personWithIncompleteEmployments(10);
+
+        var assessment = assess(person);
+
+        assertEquals(10, occurrencesOf(assessment, ACTIVITY_RESEARCH_AREAS_MISSING));
+        assertTrue(assessment.getQualityScoreFair() >= 0.0);
+    }
+
+    @Test
+    public void shouldDeductFairPointsOncePerRuleRegardlessOfOccurrenceCount() {
+        var assessment = assess(personWithIncompleteEmployments(10));
+
+        assertTrue(hasIssue(assessment, CIENCIA_ID_MISSING));
+        assertTrue(hasIssue(assessment, BIOGRAPHY_MISSING));
+
+        // 20 FAIR points, less 9 + 3 + 3.
+        assertEquals(25.0, assessment.getQualityScoreFair(), 0.001);
+    }
+
+    @Test
+    public void shouldScoreTheSameWhateverTheNumberOfOccurrences() {
+        var one = assess(personWithIncompleteEmployments(1));
+        var many = assess(personWithIncompleteEmployments(10));
+
+        assertEquals(1, occurrencesOf(one, ACTIVITY_RESEARCH_AREAS_MISSING));
+        assertEquals(10, occurrencesOf(many, ACTIVITY_RESEARCH_AREAS_MISSING));
+
+        assertEquals(one.getQualityScoreFair(), many.getQualityScoreFair(), 0.001);
+        assertEquals(one.getQualityScore(), many.getQualityScore(), 0.001);
+    }
+
+    @Test
+    public void shouldCountPassedRulesAsRulesNotEvaluations() {
+        var assessment = assess(personWithIncompleteEmployments(10));
+
+        var totalRuleCount = DataQualityAssessmentConfigurationLoader.getTotalRuleCount(
+            PROFILE, VERSION, PERSON_TARGETS);
+
+        assertTrue(assessment.getPassedRules() >= 0);
+        assertEquals(totalRuleCount - (int) distinctFailedRules(assessment),
+            assessment.getPassedRules().intValue());
+        assertTrue(assessment.getErrorFailedRules() + assessment.getWarningFailedRules() >
+            distinctFailedRules(assessment));
+    }
+
+    @Test
+    public void shouldDeductOncePerRulePerActivityWhenScoringActivities() {
+        var two = assess(personWithIncompleteEmployments(2));
+        var one = assess(personWithIncompleteEmployments(1));
+
+        assertEquals(2, two.getActivitiesCount().intValue());
+        assertEquals(1, one.getActivitiesCount().intValue());
+
+        assertTrue(one.getActivityScoreSum() > 0.0);
+        assertEquals(2 * one.getActivityScoreSum(), two.getActivityScoreSum(), 0.001);
+    }
+
+    @Test
+    public void shouldDeductPrizePointsOncePerRuleWhenEveryPrizeFails() {
+        var person = personWithIncompleteEmployments(0);
+        person.setPrizes(
+            IntStream.range(0, 5)
+                .mapToObj(index -> {
+                    var prize = new PrizeResponseDTO();
+                    prize.setDate(null);
+                    prize.setResearchAreas(new ArrayList<>());
+                    return prize;
+                })
+                .collect(Collectors.toCollection(ArrayList::new)));
+
+        var assessment = assess(person);
+
+        assertEquals(5, occurrencesOf(assessment, PRIZE_DATE_MISSING));
+
+        // 20 FAIR points, less 9 + 3 + 1 + 1.
+        assertEquals(30.0, assessment.getQualityScoreFair(), 0.001);
+    }
+
+    @Test
+    public void shouldAssessAPersonWithNoNameAtAll() {
+        var person = personWithIncompleteEmployments(0);
+        person.setPersonName(null);
+        person.setPersonOtherNames(null);
+
+        var assessment = assess(person);
+
+        assertTrue(hasIssue(assessment, NAME_MISSING));
+        assertTrue(assessment.getQualityScoreFair() >= 0.0);
+    }
+
+    @Test
+    public void shouldNeverReportAFairScoreOutsideZeroToHundred() {
+        for (var employmentCount : List.of(0, 1, 5, 25)) {
+            var assessment = assess(personWithIncompleteEmployments(employmentCount));
+
+            assertTrue(assessment.getQualityScoreFair() >= 0.0);
+            assertTrue(assessment.getQualityScoreFair() <= 100.0);
+            assertTrue(assessment.getQualityScore() >= 0.0);
+            assertTrue(assessment.getQualityScore() <= 100.0);
+            assertEquals(PERSON_FAIR_TOTAL, assessment.getTotalPointsFair(), 0.001);
+        }
+    }
+
     private MultilingualContentDTO title(String languageTag, String content) {
         return new MultilingualContentDTO(1, languageTag, content, 1);
     }
@@ -209,13 +343,21 @@ public class DataQualityCalculatorTest {
 
     private DataQualityAssessment assess(DocumentDTO dto,
                                          DocumentPublicationType entityType) {
+        return assess(dto, entityType.name(), TARGETS);
+    }
+
+    private DataQualityAssessment assess(PersonSnapshotDTO dto) {
+        return assess(dto, EntityType.PERSON.name(), PERSON_TARGETS);
+    }
+
+    private DataQualityAssessment assess(Object dto, String entityType, List<String> targets) {
         var objectMapper = ObjectMapperProvider.provideObjectmapper();
 
-        when(revisionHydratorRegistry.getAssessmentDtoClass(entityType.name()))
+        when(revisionHydratorRegistry.getAssessmentDtoClass(entityType))
             .thenAnswer(invocation -> dto.getClass());
 
         var assessment = DataQualityAssessment.builder()
-            .revision(EntityRevision.builder().entityType(entityType.name()).entityId(1).build())
+            .revision(EntityRevision.builder().entityType(entityType).entityId(1).build())
             .profileName(PROFILE)
             .profileVersion(VERSION)
             .startedAt(Instant.now())
@@ -228,7 +370,7 @@ public class DataQualityCalculatorTest {
                 objectMapper.writeValueAsString(dto),
                 objectMapper,
                 dataQualityAssessmentRepository,
-                TARGETS
+                targets
             );
 
             assertTrue(assessed);
@@ -237,6 +379,45 @@ public class DataQualityCalculatorTest {
         }
 
         return assessment;
+    }
+
+    private PersonSnapshotDTO personWithIncompleteEmployments(int employmentCount) {
+        var person = new PersonSnapshotDTO();
+        person.setPersonalInfo(new PersonalInfoDTO());
+        person.setBiography(List.of());
+
+        var name = new PersonNameDTO();
+        name.setFirstname("Ime");
+        name.setLastname("Prezime");
+        person.setPersonName(name);
+        person.setPersonOtherNames(new ArrayList<>());
+
+        person.setEmployments(
+            IntStream.range(0, employmentCount)
+                .mapToObj(index -> {
+                    var employment = new EmploymentDTO();
+                    employment.setDateFrom(LocalDate.of(2020, 1, 1));
+                    employment.setResearchAreasId(new HashSet<>());
+                    return employment;
+                })
+                .collect(Collectors.toCollection(ArrayList::new)));
+
+        return person;
+    }
+
+    private long occurrencesOf(DataQualityAssessment assessment, String issueKey) {
+        return assessment.getIssues().stream()
+            .filter(issue -> issueKey.equals(issue.getKey()))
+            .count();
+    }
+
+    private long distinctFailedRules(DataQualityAssessment assessment) {
+        return assessment.getIssues().stream()
+            .filter(issue -> issue.getSeverity() == IssueSeverity.ERROR ||
+                issue.getSeverity() == IssueSeverity.WARNING)
+            .map(ConstraintEvaluationResult::getKey)
+            .distinct()
+            .count();
     }
 
     private boolean hasIssue(DataQualityAssessment assessment, String issueKey) {

@@ -50,10 +50,13 @@ public class MigrationController {
                            Boolean backfillOnlyCreated,
                            @RequestParam(value = "isUpdate", defaultValue = "false")
                            Boolean isUpdate,
+                           @RequestParam(value = "fixAfterMigration", defaultValue = "false")
+                           Boolean fixAfterMigration,
                            @RequestHeader("Authorization") String bearerToken) {
         return migrationService.startRun(new MigrationRequestDTO(
             source, entityType, batchSize, performIndex, resume, modifiedAfter,
-            backfillOnlyCreated, isUpdate, tokenUtil.extractUserIdFromToken(bearerToken)));
+            backfillOnlyCreated, isUpdate, fixAfterMigration,
+            tokenUtil.extractUserIdFromToken(bearerToken)));
     }
 
     @PostMapping("/schedule")
@@ -70,12 +73,15 @@ public class MigrationController {
                             Boolean backfillOnlyCreated,
                             @RequestParam(value = "isUpdate", defaultValue = "false")
                             Boolean isUpdate,
+                            @RequestParam(value = "fixAfterMigration", defaultValue = "false")
+                            Boolean fixAfterMigration,
                             @RequestParam("timestamp") Instant timestamp,
                             @RequestParam("recurrence") RecurrenceType recurrence,
                             @RequestHeader("Authorization") String bearerToken) {
         migrationService.scheduleRun(timestamp, new MigrationScheduleRequestDTO(
             source, entityType, batchSize, performIndex, modifiedAfterDays, backfillOnlyCreated,
-            isUpdate, tokenUtil.extractUserIdFromToken(bearerToken)), recurrence);
+            isUpdate, fixAfterMigration, tokenUtil.extractUserIdFromToken(bearerToken)),
+            recurrence);
     }
 
     @GetMapping("/runs")

@@ -10,6 +10,9 @@ public interface DataQualityFixatorRunService {
 
     void runAllPipelines(Integer userId);
 
+    void runPipelineForMigration(String pipelineName, Instant assessedSince, Integer userId,
+                                 @Nullable String chainId);
+
     void scheduleFixatorRun(Instant timeToRun, @Nullable String pipelineName, Integer userId,
                             RecurrenceType recurrence);
 }

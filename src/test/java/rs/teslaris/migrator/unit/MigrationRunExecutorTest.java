@@ -11,7 +11,6 @@ import static org.mockito.Mockito.when;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -23,7 +22,6 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.springframework.context.ApplicationEventPublisher;
 import rs.teslaris.core.applicationevent.MigrationRunFinishedEvent;
-import rs.teslaris.migrator.model.MigrationItemStatus;
 import rs.teslaris.migrator.model.MigrationRun;
 import rs.teslaris.migrator.model.MigrationRunStatus;
 import rs.teslaris.migrator.pipeline.MigrationPipeline;
@@ -32,6 +30,7 @@ import rs.teslaris.migrator.pipeline.ResolvedPipeline;
 import rs.teslaris.migrator.pipeline.RunScopedCache;
 import rs.teslaris.migrator.repository.MigrationRecordLogRepository;
 import rs.teslaris.migrator.repository.MigrationRunRepository;
+import rs.teslaris.migrator.service.impl.MigrationRunAnnouncer;
 import rs.teslaris.migrator.service.impl.MigrationRunExecutor;
 import rs.teslaris.migrator.util.MigrationEntityType;
 
@@ -63,7 +62,8 @@ public class MigrationRunExecutorTest {
     @BeforeEach
     public void setUp() {
         executor = new MigrationRunExecutor(pipelineRunner, runRepository,
-            List.of(firstCache, secondCache), recordLogRepository, eventPublisher);
+            List.of(firstCache, secondCache),
+            new MigrationRunAnnouncer(recordLogRepository, eventPublisher));
     }
 
     @Test
@@ -92,14 +92,17 @@ public class MigrationRunExecutorTest {
     }
 
     @Test
-    public void shouldAnnounceTheUpdatedEntitiesOfAnUpdateRun() {
+    public void shouldAnnounceTheWindowOfTheRunEvenWhenItCreatedNothing() {
         // given
+        var startedAt = Instant.parse("2026-12-01T10:00:00Z");
+        var finishedAt = Instant.parse("2026-12-01T11:00:00Z");
         var run = MigrationRun.builder()
             .id("run-3")
             .source("test-source")
             .entityType(MigrationEntityType.PERSON)
             .status(MigrationRunStatus.RUNNING)
-            .startedAt(Instant.now())
+            .startedAt(startedAt)
+            .finishedAt(finishedAt)
             .batchSize(2)
             .currentPage(0)
             .isUpdate(true)
@@ -107,9 +110,7 @@ public class MigrationRunExecutorTest {
         var resolved = new ResolvedPipeline<>(mock(MigrationPipeline.class),
             MigrationEntityType.PERSON);
 
-        when(recordLogRepository.findCreatedEntityTypes("run-3")).thenReturn(Set.of("PERSON"));
-        when(recordLogRepository.findTargetIdsByType("run-3", MigrationItemStatus.UPDATED))
-            .thenReturn(Map.of("PERSON", List.of(5)));
+        when(recordLogRepository.findCreatedEntityTypes("run-3")).thenReturn(Set.of());
 
         // when
         executor.execute(resolved, run);
@@ -118,10 +119,10 @@ public class MigrationRunExecutorTest {
         var event = ArgumentCaptor.forClass(MigrationRunFinishedEvent.class);
         verify(eventPublisher).publishEvent(event.capture());
 
-        assertEquals(Map.of("PERSON", List.of(5)), event.getValue().updatedEntityIdsByType());
+        assertEquals(startedAt, event.getValue().updateWindowStart());
+        assertEquals(finishedAt, event.getValue().updateWindowEnd());
         assertNull(event.getValue().createdEntityIdsByType());
-        verify(recordLogRepository, never())
-            .findTargetIdsByType("run-3", MigrationItemStatus.CREATED);
+        verify(recordLogRepository, never()).findTargetIdsByType(any(), any());
     }
 
     @Test

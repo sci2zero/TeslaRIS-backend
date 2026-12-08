@@ -11,10 +11,18 @@ public record DataQualityAssessmentEvent(
     String json,
 
     @Nullable
-    String profileName
+    String profileName,
+
+    @Nullable
+    String chainId
 ) {
 
     public DataQualityAssessmentEvent(EntityRevision entityRevision, String json) {
-        this(entityRevision, json, null);
+        this(entityRevision, json, null, null);
+    }
+
+    public DataQualityAssessmentEvent(EntityRevision entityRevision, String json,
+                                      @Nullable String profileName) {
+        this(entityRevision, json, profileName, null);
     }
 }

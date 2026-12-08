@@ -17,7 +17,9 @@ public class DataQualityFixatorPipelineConverter {
             new ArrayList<>(nullSafe(pipeline.getMatchedRemarkKeys())),
             new ArrayList<>(nullSafe(pipeline.getExplicitlySkippedRemarkKeys())),
             new ArrayList<>(nullSafe(pipeline.getAppliedFixators())),
-            Objects.requireNonNullElse(pipeline.getCreateVersionOnEveryStep(), false)
+            Objects.requireNonNullElse(pipeline.getCreateVersionOnEveryStep(), false),
+            Objects.requireNonNullElse(pipeline.getIsMandatoryAfterMigration(), false),
+            pipeline.getMigrationOrder()
         );
     }
 
@@ -29,7 +31,9 @@ public class DataQualityFixatorPipelineConverter {
             new ArrayList<>(nullSafe(pipeline.getMatchedRemarkKeys())),
             new ArrayList<>(nullSafe(pipeline.getExplicitlySkippedRemarkKeys())),
             new ArrayList<>(nullSafe(pipeline.getAppliedFixators())),
-            Objects.requireNonNullElse(pipeline.getCreateVersionOnEveryStep(), false)
+            Objects.requireNonNullElse(pipeline.getCreateVersionOnEveryStep(), false),
+            Objects.requireNonNullElse(pipeline.getIsMandatoryAfterMigration(), false),
+            pipeline.getMigrationOrder()
         );
     }
 

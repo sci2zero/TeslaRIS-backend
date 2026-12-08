@@ -2,6 +2,7 @@ package rs.teslaris.revisioner.unit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -27,6 +28,7 @@ import rs.teslaris.revisioner.model.EntityRevision;
 import rs.teslaris.revisioner.model.qualityassessment.DataQualityAssessment;
 import rs.teslaris.revisioner.repository.DataQualityAssessmentRepository;
 import rs.teslaris.revisioner.repository.EntityRevisionRepository;
+import rs.teslaris.revisioner.util.AssessmentChainTracker;
 import rs.teslaris.revisioner.util.DataQualityCalculator;
 import rs.teslaris.revisioner.util.dataquality.DataQualityAssessmentConfigurationLoader;
 import rs.teslaris.revisioner.util.dataquality.DataQualityAssessmentListener;
@@ -44,6 +46,8 @@ public class DataQualityAssessmentListenerTest {
     private EntityRevisionRepository entityRevisionRepository;
 
     private ApplicationEventPublisher applicationEventPublisher;
+
+    private AssessmentChainTracker assessmentChainTracker;
 
     private DataQualityAssessmentListener listener;
 
@@ -63,8 +67,10 @@ public class DataQualityAssessmentListenerTest {
         calculator = mock(DataQualityCalculator.class);
         entityRevisionRepository = mock(EntityRevisionRepository.class);
         applicationEventPublisher = mock(ApplicationEventPublisher.class);
+        assessmentChainTracker = mock(AssessmentChainTracker.class);
         listener = new DataQualityAssessmentListener(calculator, entityRevisionRepository,
-            mock(DataQualityAssessmentRepository.class), applicationEventPublisher);
+            mock(DataQualityAssessmentRepository.class), applicationEventPublisher,
+            assessmentChainTracker);
 
         loader = mockStatic(DataQualityAssessmentConfigurationLoader.class);
         loader.when(DataQualityAssessmentConfigurationLoader::listAvailableProfiles)
@@ -158,5 +164,34 @@ public class DataQualityAssessmentListenerTest {
 
         // Then
         verify(applicationEventPublisher, never()).publishEvent(any(Object.class));
+    }
+
+    @Test
+    void shouldCompleteTheChainWhenAssessed() {
+        // Given
+        var revision = revision(100);
+        profileDerivesVisibility(false);
+        assessAs(false);
+
+        // When
+        listener.handle(new DataQualityAssessmentEvent(revision, "{}", null, "chain-1"));
+
+        // Then
+        verify(assessmentChainTracker).complete("chain-1");
+    }
+
+    @Test
+    void shouldCompleteTheChainWhenAssessmentThrows() {
+        // Given
+        var revision = revision(100);
+        when(calculator.assessDataQuality(any(), anyString(), any(), any(), anyList()))
+            .thenThrow(new IllegalStateException("broken"));
+
+        // When
+        assertThrows(IllegalStateException.class, () -> listener.handle(
+            new DataQualityAssessmentEvent(revision, "{}", null, "chain-2")));
+
+        // Then
+        verify(assessmentChainTracker).complete("chain-2");
     }
 }

@@ -103,6 +103,7 @@ public class MigrationServiceImpl implements MigrationService {
                     put("modifiedAfterDays", request.modifiedAfterDays());
                     put("backfillOnlyCreated", request.shouldBackfillOnlyCreated());
                     put("isUpdate", request.shouldUpdate());
+                    put("fixAfterMigration", request.shouldFixAfterMigration());
                     put("userId", request.triggeredByUserId());
                 }}, recurrence));
         } catch (RuntimeException e) {
@@ -152,6 +153,7 @@ public class MigrationServiceImpl implements MigrationService {
             previousRun.getModifiedAfter(),
             previousRun.isBackfillOnlyCreated(),
             previousRun.isUpdate(),
+            previousRun.isFixAfterMigration(),
             triggeredByUserId));
     }
 
@@ -208,6 +210,7 @@ public class MigrationServiceImpl implements MigrationService {
             .modifiedAfter(request.modifiedAfter())
             .backfillOnlyCreated(request.shouldBackfillOnlyCreated())
             .isUpdate(request.shouldUpdate())
+            .fixAfterMigration(request.shouldFixAfterMigration())
             .triggeredByUserId(request.triggeredByUserId())
             .build());
     }

@@ -38,6 +38,8 @@ public class MigrationPipelineRunner {
 
     private final MigrationLog migrationLog;
 
+    private final MigrationTouchCollector touchCollector;
+
     @Value("${migrator.batch-failure-limit:25}")
     private int batchFailureLimit;
 
@@ -83,7 +85,11 @@ public class MigrationPipelineRunner {
                     break;
                 }
 
-                batch.records().forEach(record -> processRecord(resolved, run, record));
+                try {
+                    batch.records().forEach(record -> processRecord(resolved, run, record));
+                } finally {
+                    touchCollector.flush();
+                }
 
                 run.setRecordsRead(run.getRecordsRead() + batch.records().size());
                 cursor = batch.nextCursor();
@@ -214,9 +220,11 @@ public class MigrationPipelineRunner {
                                 MigrationItem<?> item) {
         try {
             var targetId = createWithRetry(resolved.pipeline(), run, item);
+            touchCollector.touch(item.type(), targetId);
             run.setItemsCreated(run.getItemsCreated() + 1);
             logOutcome(run, item, MigrationItemStatus.CREATED, targetId, null);
         } catch (ResolvedByHandlerException e) {
+            touchCollector.touch(item.type(), e.resolvedEntityId());
             run.setItemsResolved(run.getItemsResolved() + 1);
             logOutcome(run, item, MigrationItemStatus.RESOLVED, e.resolvedEntityId(),
                 e.getCause().getMessage());
@@ -238,10 +246,13 @@ public class MigrationPipelineRunner {
                 : item.dto();
 
             updateWithRetry(resolved.pipeline(), run, item, targetId, merged);
+            touchCollector.touch(item.type(), targetId);
 
             run.setItemsUpdated(run.getItemsUpdated() + 1);
             logOutcome(run, item, MigrationItemStatus.UPDATED, targetId, null);
         } catch (Exception e) {
+            touchCollector.touch(item.type(), targetId);
+
             run.setItemsFailed(run.getItemsFailed() + 1);
             migrationLog.itemFailed(run, item, e);
 

@@ -11,6 +11,7 @@ public record MigrationRequestDTO(
     String modifiedAfter,
     Boolean backfillOnlyCreated,
     Boolean isUpdate,
+    Boolean fixAfterMigration,
     Integer triggeredByUserId
 ) {
 
@@ -37,5 +38,9 @@ public record MigrationRequestDTO(
      */
     public boolean shouldBackfillOnlyCreated() {
         return Boolean.TRUE.equals(backfillOnlyCreated);
+    }
+
+    public boolean shouldFixAfterMigration() {
+        return Boolean.TRUE.equals(fixAfterMigration);
     }
 }

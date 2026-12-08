@@ -76,7 +76,7 @@ public class MigrationSchedulingTest {
 
     private static MigrationScheduleRequestDTO request(Integer modifiedAfterDays) {
         return new MigrationScheduleRequestDTO("test-source", MigrationEntityType.PERSON, 10, true,
-            modifiedAfterDays, false, true, 5);
+            modifiedAfterDays, false, true, false, 5);
     }
 
     @BeforeEach

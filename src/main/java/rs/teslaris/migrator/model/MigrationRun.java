@@ -55,6 +55,9 @@ public class MigrationRun {
     @Field("backfill_only_created")
     private boolean backfillOnlyCreated;
 
+    @Field("fix_after_migration")
+    private boolean fixAfterMigration;
+
     @Field("records_read")
     private long recordsRead;
 

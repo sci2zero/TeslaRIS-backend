@@ -70,6 +70,87 @@ public class MetadataPrepopulationServiceImpl implements MetadataPrepopulationSe
         return bibtex;
     }
 
+    /**
+     * Some registration agencies (e.g. EU Publications Office) list corporate authors without
+     * protecting braces, e.g. "European Commission. Directorate-General for Environment and
+     * Michez, Denis". When the other authors use the "Last, First" form, a name without a comma
+     * is treated as a corporate author and removed.
+     */
+    private static void removeUnbracedCorporateAuthors(List<String> authors) {
+        var authorsWithComma = authors.stream().filter(author -> author.contains(",")).count();
+        if (authorsWithComma == 0 || authorsWithComma == authors.size()) {
+            return;
+        }
+
+        if (authorsWithComma >= authors.size() - authorsWithComma) {
+            authors.removeIf(author -> !author.contains(","));
+        }
+    }
+
+    /**
+     * Splits a BibTeX author field on top-level "and" separators, so that "and" inside a
+     * braced name (e.g. {Ministry of Education and Science}) does not split it.
+     */
+    private static List<String> splitAuthorsRespectingBraces(String authorField) {
+        var authors = new ArrayList<String>();
+        var current = new StringBuilder();
+        var depth = 0;
+
+        for (var i = 0; i < authorField.length(); i++) {
+            var c = authorField.charAt(i);
+
+            if (c == '{') {
+                depth++;
+            } else if (c == '}') {
+                depth = Math.max(0, depth - 1);
+            } else if (depth == 0 && Character.isWhitespace(c) &&
+                authorField.regionMatches(true, i + 1, "and", 0, 3) &&
+                i + 4 < authorField.length() &&
+                Character.isWhitespace(authorField.charAt(i + 4))) {
+                addIfNotBlank(authors, current);
+                current.setLength(0);
+                i += 4;
+                continue;
+            }
+
+            current.append(c);
+        }
+
+        addIfNotBlank(authors, current);
+        return authors;
+    }
+
+    private static void addIfNotBlank(List<String> authors, StringBuilder author) {
+        var value = author.toString().trim();
+        if (!value.isEmpty()) {
+            authors.add(value);
+        }
+    }
+
+    /**
+     * Returns true when the whole name is wrapped in a single pair of braces.
+     */
+    private static boolean isFullyBraced(String author) {
+        if (!author.startsWith("{") || !author.endsWith("}")) {
+            return false;
+        }
+
+        var depth = 0;
+        for (var i = 0; i < author.length(); i++) {
+            var c = author.charAt(i);
+            if (c == '{') {
+                depth++;
+            } else if (c == '}') {
+                depth--;
+                if (depth == 0 && i < author.length() - 1) {
+                    return false; // first brace closes before the end, e.g. {A} and {B}
+                }
+            }
+        }
+
+        return depth == 0;
+    }
+
     @Override
     public PrepopulatedMetadataDTO fetchBibTexDataForDoi(String doi, Integer importPersonId) {
         String bibtexContent = fetchBibTexFromDoi(doi);
@@ -190,87 +271,6 @@ public class MetadataPrepopulationServiceImpl implements MetadataPrepopulationSe
                 resolveContributionsFromAuthorNames(authors.toArray(String[]::new),
                     importPersonId));
         }
-    }
-
-    /**
-     * Some registration agencies (e.g. EU Publications Office) list corporate authors without
-     * protecting braces, e.g. "European Commission. Directorate-General for Environment and
-     * Michez, Denis". When the other authors use the "Last, First" form, a name without a comma
-     * is treated as a corporate author and removed.
-     */
-    private static void removeUnbracedCorporateAuthors(List<String> authors) {
-        var authorsWithComma = authors.stream().filter(author -> author.contains(",")).count();
-        if (authorsWithComma == 0 || authorsWithComma == authors.size()) {
-            return;
-        }
-
-        if (authorsWithComma >= authors.size() - authorsWithComma) {
-            authors.removeIf(author -> !author.contains(","));
-        }
-    }
-
-    /**
-     * Splits a BibTeX author field on top-level "and" separators, so that "and" inside a
-     * braced name (e.g. {Ministry of Education and Science}) does not split it.
-     */
-    private static List<String> splitAuthorsRespectingBraces(String authorField) {
-        var authors = new ArrayList<String>();
-        var current = new StringBuilder();
-        var depth = 0;
-
-        for (var i = 0; i < authorField.length(); i++) {
-            var c = authorField.charAt(i);
-
-            if (c == '{') {
-                depth++;
-            } else if (c == '}') {
-                depth = Math.max(0, depth - 1);
-            } else if (depth == 0 && Character.isWhitespace(c) &&
-                authorField.regionMatches(true, i + 1, "and", 0, 3) &&
-                i + 4 < authorField.length() &&
-                Character.isWhitespace(authorField.charAt(i + 4))) {
-                addIfNotBlank(authors, current);
-                current.setLength(0);
-                i += 4;
-                continue;
-            }
-
-            current.append(c);
-        }
-
-        addIfNotBlank(authors, current);
-        return authors;
-    }
-
-    private static void addIfNotBlank(List<String> authors, StringBuilder author) {
-        var value = author.toString().trim();
-        if (!value.isEmpty()) {
-            authors.add(value);
-        }
-    }
-
-    /**
-     * Returns true when the whole name is wrapped in a single pair of braces.
-     */
-    private static boolean isFullyBraced(String author) {
-        if (!author.startsWith("{") || !author.endsWith("}")) {
-            return false;
-        }
-
-        var depth = 0;
-        for (var i = 0; i < author.length(); i++) {
-            var c = author.charAt(i);
-            if (c == '{') {
-                depth++;
-            } else if (c == '}') {
-                depth--;
-                if (depth == 0 && i < author.length() - 1) {
-                    return false; // first brace closes before the end, e.g. {A} and {B}
-                }
-            }
-        }
-
-        return depth == 0;
     }
 
     private void setPublishedInAndEntity(PrepopulatedMetadataDTO metadata, BibTeXEntry bibEntry) {

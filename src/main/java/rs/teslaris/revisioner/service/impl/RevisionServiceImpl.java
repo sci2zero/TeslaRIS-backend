@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.NullNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import jakarta.annotation.Nullable;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -46,6 +47,7 @@ import rs.teslaris.revisioner.model.DataQualityAssessmentEvent;
 import rs.teslaris.revisioner.model.EntityRevision;
 import rs.teslaris.revisioner.repository.EntityRevisionRepository;
 import rs.teslaris.revisioner.service.interfaces.RevisionService;
+import rs.teslaris.revisioner.util.AssessmentChainTracker;
 import rs.teslaris.revisioner.util.CompressionUtil;
 import rs.teslaris.revisioner.util.ObjectMapperProvider;
 import rs.teslaris.revisioner.util.RevisionConfigurationLoader;
@@ -70,6 +72,8 @@ public class RevisionServiceImpl implements RevisionService {
     private final ApplicationEventPublisher applicationEventPublisher;
 
     private final PlatformTransactionManager transactionManager;
+
+    private final AssessmentChainTracker assessmentChainTracker;
 
     private final ObjectMapper objectMapper = ObjectMapperProvider.provideObjectmapper();
 
@@ -244,7 +248,8 @@ public class RevisionServiceImpl implements RevisionService {
      */
     @Override
     public boolean recordRevisionFromCurrentState(String entityType, Integer entityId,
-                                                  String profileName) {
+                                                  String profileName,
+                                                  @Nullable String chainId) {
         var json = currentStateJson(entityType, entityId);
 
         if (Objects.isNull(json)) {
@@ -284,8 +289,9 @@ public class RevisionServiceImpl implements RevisionService {
 
             revisionRepository.save(revision);
 
+            assessmentChainTracker.track(chainId);
             applicationEventPublisher.publishEvent(
-                new DataQualityAssessmentEvent(revision, json, profileName));
+                new DataQualityAssessmentEvent(revision, json, profileName, chainId));
 
             log.info("Recorded current state of entity '{}' (ID={}) as revision {}.{}.",
                 entityType, entityId, revision.getMajorVersion(), revision.getMinorVersion());
@@ -460,7 +466,7 @@ public class RevisionServiceImpl implements RevisionService {
 
             recordRevision(entityType, entityId, revision, json, restorer, degradedReferences,
                 "revisionRestore:" + revision.getMajorVersion() + "." +
-                    revision.getMinorVersion());
+                    revision.getMinorVersion(), null);
         } catch (Exception e) {
             log.error("Failed to restore revision {}.{} of entity '{}' (ID={}).",
                 majorVersion, minorVersion, entityType, entityId, e);
@@ -481,7 +487,7 @@ public class RevisionServiceImpl implements RevisionService {
     @Override
     @Transactional
     public void applyFixedState(String entityType, Integer entityId, Object dto,
-                                String adminNote) {
+                                String adminNote, @Nullable String chainId) {
         var restorer = revisionRestorerRegistry
             .get(entityType)
             .orElseThrow(() -> new RevisionRestoreException(
@@ -505,7 +511,7 @@ public class RevisionServiceImpl implements RevisionService {
             });
 
             recordRevision(entityType, entityId, baselineRevision, fixedJson, restorer,
-                degradedReferences, adminNote);
+                degradedReferences, adminNote, chainId);
         } catch (Exception e) {
             log.error("Failed to apply fixed state to entity '{}' (ID={}), noted as '{}'.",
                 entityType, entityId, adminNote, e);
@@ -552,7 +558,8 @@ public class RevisionServiceImpl implements RevisionService {
     private void recordRevision(String entityType, Integer entityId,
                                 EntityRevision baselineRevision, String baselineJson,
                                 RevisionRestorer<?> restorer,
-                                List<DegradedReference> degradedReferences, String adminNote)
+                                List<DegradedReference> degradedReferences, String adminNote,
+                                @Nullable String chainId)
         throws JsonProcessingException {
 
         var latestRevision = revisionRepository
@@ -585,8 +592,9 @@ public class RevisionServiceImpl implements RevisionService {
                 entityType, entityId, adminNote, degradedReferences.size());
         }
 
+        assessmentChainTracker.track(chainId);
         applicationEventPublisher.publishEvent(
-            new DataQualityAssessmentEvent(revision, achievedJson));
+            new DataQualityAssessmentEvent(revision, achievedJson, null, chainId));
 
         log.info("Recorded state of entity '{}' (ID={}) as revision {}.{} ({}).",
             entityType, entityId, revision.getMajorVersion(), revision.getMinorVersion(),

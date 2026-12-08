@@ -1,6 +1,7 @@
 package rs.teslaris.migrator.repository;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -43,18 +44,31 @@ public class MigrationRunRepository {
         return new PageImpl<>(mongoTemplate.find(query, MigrationRun.class), pageable, total);
     }
 
-    /**
-     * Marks every run that is still recorded as running as failed, and gives back how many.
-     */
-    public long failRunningRuns() {
-        var query = new Query()
+    public List<MigrationRun> failRunningRuns() {
+        var runningQuery = new Query()
             .addCriteria(Criteria.where("status").is(MigrationRunStatus.RUNNING.name()));
+        var runs = mongoTemplate.find(runningQuery, MigrationRun.class);
+
+        if (runs.isEmpty()) {
+            return runs;
+        }
+
+        var finishedAt = Instant.now();
+        var runIds = runs.stream().map(MigrationRun::getId).toList();
+        var query = new Query().addCriteria(Criteria.where("_id").in(runIds));
 
         var update = new Update()
             .set("status", MigrationRunStatus.FAILED.name())
-            .set("finished_at", Instant.now());
+            .set("finished_at", finishedAt);
 
-        return mongoTemplate.updateMulti(query, update, MigrationRun.class).getModifiedCount();
+        mongoTemplate.updateMulti(query, update, MigrationRun.class);
+
+        runs.forEach(run -> {
+            run.setStatus(MigrationRunStatus.FAILED);
+            run.setFinishedAt(finishedAt);
+        });
+
+        return runs;
     }
 
     private Query runQuery(String source, MigrationEntityType entityType) {

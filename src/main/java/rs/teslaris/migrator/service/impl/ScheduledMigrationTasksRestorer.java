@@ -65,6 +65,7 @@ public class ScheduledMigrationTasksRestorer {
                 (Integer) data.get("modifiedAfterDays"),
                 Boolean.TRUE.equals(data.get("backfillOnlyCreated")),
                 Boolean.TRUE.equals(data.get("isUpdate")),
+                Boolean.TRUE.equals(data.get("fixAfterMigration")),
                 (Integer) data.get("userId")), metadata.getRecurrenceType());
 
         metadataRepository.deleteTaskForTaskId(metadata.getTaskId());

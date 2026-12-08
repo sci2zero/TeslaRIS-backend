@@ -48,6 +48,7 @@ import rs.teslaris.revisioner.service.interfaces.DataQualityFixatorRunService;
 import rs.teslaris.revisioner.service.interfaces.RevisionService;
 import rs.teslaris.revisioner.util.ObjectMapperProvider;
 import rs.teslaris.revisioner.util.RevisionRestorerRegistry;
+import rs.teslaris.revisioner.util.dataquality.PointInTimeQueries;
 import rs.teslaris.revisioner.util.fixators.DataQualityFixatorRegistry;
 
 @Service
@@ -112,6 +113,16 @@ public class DataQualityFixatorRunServiceImpl implements DataQualityFixatorRunSe
                     pipelineName)));
     }
 
+    @Override
+    public void runPipelineForMigration(String pipelineName, Instant assessedSince,
+                                        Integer userId, @Nullable String chainId) {
+        asUser(userId, () -> dataQualityFixatorPipelineRepository
+            .findByPipelineName(pipelineName)
+            .ifPresentOrElse(pipeline -> run(pipeline, new RunScope(assessedSince, chainId)),
+                () -> log.warn("Fixator pipeline '{}' does not exist, nothing to run.",
+                    pipelineName)));
+    }
+
     /**
      * A run reads and writes whatever the user who asked for it can reach. A scheduled task has no
      * security context of its own, and without this an unapproved record is invisible to the run.
@@ -129,6 +140,10 @@ public class DataQualityFixatorRunServiceImpl implements DataQualityFixatorRunSe
     }
 
     private void run(DataQualityFixatorPipeline pipeline) {
+        run(pipeline, RunScope.UNRESTRICTED);
+    }
+
+    private void run(DataQualityFixatorPipeline pipeline, RunScope scope) {
         var pipelineName = pipeline.getPipelineName();
 
         if (Objects.isNull(pipeline.getMatchedRemarkKeys()) ||
@@ -165,7 +180,7 @@ public class DataQualityFixatorRunServiceImpl implements DataQualityFixatorRunSe
         var counters = new RunCounters();
 
         try {
-            scan(pipeline, fixators, counters);
+            scan(pipeline, scope, fixators, counters);
         } finally {
             RUNNING_PIPELINES.remove(pipelineName);
         }
@@ -189,8 +204,8 @@ public class DataQualityFixatorRunServiceImpl implements DataQualityFixatorRunSe
 
     // The watermark includes its own id, because one entity id belongs to more than one entity
     // type.
-    private void scan(DataQualityFixatorPipeline pipeline, List<DataQualityFixator> fixators,
-                      RunCounters counters) {
+    private void scan(DataQualityFixatorPipeline pipeline, RunScope scope,
+                      List<DataQualityFixator> fixators, RunCounters counters) {
         var pageable = PageRequest.of(0, FIX_SCAN_BATCH_SIZE,
             Sort.by(Sort.Direction.ASC, "entity_id"));
         var seenAtWatermark = new HashSet<String>();
@@ -198,7 +213,7 @@ public class DataQualityFixatorRunServiceImpl implements DataQualityFixatorRunSe
 
         while (true) {
             var batch = searchService.runQueryWithoutTotal(
-                buildQuery(pipeline, watermark), pageable, DataQualityAssessmentIndex.class,
+                buildQuery(pipeline, scope, watermark), pageable, DataQualityAssessmentIndex.class,
                 ASSESSMENT_INDEX_NAME, FIX_SCAN_FIELDS).getContent();
 
             if (batch.isEmpty()) {
@@ -229,7 +244,7 @@ public class DataQualityFixatorRunServiceImpl implements DataQualityFixatorRunSe
 
             // A fix mutates the index that the scan reads, thus the batch is fully read first.
             records.forEach(
-                found -> fixRecord(pipeline, fixators, found.a, found.b, counters));
+                found -> fixRecord(pipeline, scope, fixators, found.a, found.b, counters));
 
             if (batch.size() < FIX_SCAN_BATCH_SIZE) {
                 break;
@@ -249,7 +264,8 @@ public class DataQualityFixatorRunServiceImpl implements DataQualityFixatorRunSe
         return Objects.requireNonNullElse(pipeline.getExplicitlySkippedRemarkKeys(), List.of());
     }
 
-    private Query buildQuery(DataQualityFixatorPipeline pipeline, @Nullable Integer watermark) {
+    private Query buildQuery(DataQualityFixatorPipeline pipeline, RunScope scope,
+                             @Nullable Integer watermark) {
         return BoolQuery.of(b -> {
             b.must(TermQuery.of(t -> t.field("is_latest").value(true))._toQuery());
             b.must(TermQuery.of(
@@ -272,6 +288,10 @@ public class DataQualityFixatorRunServiceImpl implements DataQualityFixatorRunSe
                 )._toQuery());
             }
 
+            if (Objects.nonNull(scope.assessedSince())) {
+                b.must(PointInTimeQueries.assessedSince(scope.assessedSince()));
+            }
+
             if (Objects.nonNull(watermark)) {
                 b.must(RangeQuery.of(
                     r -> r.field("entity_id").gte(JsonData.of(watermark)))._toQuery());
@@ -281,8 +301,9 @@ public class DataQualityFixatorRunServiceImpl implements DataQualityFixatorRunSe
         })._toQuery();
     }
 
-    private void fixRecord(DataQualityFixatorPipeline pipeline, List<DataQualityFixator> fixators,
-                           String entityType, Integer entityId, RunCounters counters) {
+    private void fixRecord(DataQualityFixatorPipeline pipeline, RunScope scope,
+                           List<DataQualityFixator> fixators, String entityType,
+                           Integer entityId, RunCounters counters) {
         try {
             var restorer = revisionRestorerRegistry.get(entityType).orElse(null);
 
@@ -294,11 +315,12 @@ public class DataQualityFixatorRunServiceImpl implements DataQualityFixatorRunSe
             }
 
             if (Boolean.TRUE.equals(pipeline.getCreateVersionOnEveryStep())) {
-                fixStepByStep(pipeline, fixators, restorer, entityType, entityId, counters);
+                fixStepByStep(pipeline, scope, fixators, restorer, entityType, entityId,
+                    counters);
                 return;
             }
 
-            fixInOneStep(pipeline, fixators, restorer, entityType, entityId, counters);
+            fixInOneStep(pipeline, scope, fixators, restorer, entityType, entityId, counters);
         } catch (Exception e) {
             log.warn("Pipeline '{}' failed on {} with ID {}. Reason: {}",
                 pipeline.getPipelineName(), entityType, entityId, e.getMessage());
@@ -306,7 +328,7 @@ public class DataQualityFixatorRunServiceImpl implements DataQualityFixatorRunSe
         }
     }
 
-    private void fixInOneStep(DataQualityFixatorPipeline pipeline,
+    private void fixInOneStep(DataQualityFixatorPipeline pipeline, RunScope scope,
                               List<DataQualityFixator> fixators, RevisionRestorer<?> restorer,
                               String entityType, Integer entityId, RunCounters counters) {
         var dto = restorer.readCurrentState(entityId);
@@ -326,11 +348,11 @@ public class DataQualityFixatorRunServiceImpl implements DataQualityFixatorRunSe
             return;
         }
 
-        write(pipeline, restorer, entityType, entityId, dto);
+        write(pipeline, scope, restorer, entityType, entityId, dto);
         counters.fixed++;
     }
 
-    private void fixStepByStep(DataQualityFixatorPipeline pipeline,
+    private void fixStepByStep(DataQualityFixatorPipeline pipeline, RunScope scope,
                                List<DataQualityFixator> fixators, RevisionRestorer<?> restorer,
                                String entityType, Integer entityId, RunCounters counters) {
         var fixedAnything = false;
@@ -352,7 +374,7 @@ public class DataQualityFixatorRunServiceImpl implements DataQualityFixatorRunSe
                 continue;
             }
 
-            write(pipeline, restorer, entityType, entityId, dto);
+            write(pipeline, scope, restorer, entityType, entityId, dto);
             fixedAnything = true;
         }
 
@@ -363,14 +385,15 @@ public class DataQualityFixatorRunServiceImpl implements DataQualityFixatorRunSe
         }
     }
 
-    private void write(DataQualityFixatorPipeline pipeline, RevisionRestorer<?> restorer,
-                       String entityType, Integer entityId, Object dto) {
+    private void write(DataQualityFixatorPipeline pipeline, RunScope scope,
+                       RevisionRestorer<?> restorer, String entityType, Integer entityId,
+                       Object dto) {
         // A journal is read as one DTO and written as its sibling.
         var writeDto = restorer.dtoClass().isInstance(dto) ? dto
             : ObjectMapperProvider.provideObjectmapper().convertValue(dto, restorer.dtoClass());
 
         revisionService.applyFixedState(entityType, entityId, writeDto,
-            "revisionFixator:" + pipeline.getPipelineName());
+            "revisionFixator:" + pipeline.getPipelineName(), scope.chainId());
     }
 
     private void dispatch(DataQualityFixator fixator, Object dto) {
@@ -399,6 +422,11 @@ public class DataQualityFixatorRunServiceImpl implements DataQualityFixatorRunSe
         } catch (Exception e) {
             throw new IllegalStateException("Unable to serialise the state of a fixed record.", e);
         }
+    }
+
+    private record RunScope(@Nullable Instant assessedSince, @Nullable String chainId) {
+
+        private static final RunScope UNRESTRICTED = new RunScope(null, null);
     }
 
     private static final class RunCounters {

@@ -128,7 +128,13 @@ public class DataQualityFixatorConfigurationLoader {
         List<String> appliedFixators,
 
         @JsonProperty(value = "createVersionOnEveryStep", required = true)
-        boolean createVersionOnEveryStep
+        boolean createVersionOnEveryStep,
+
+        @JsonProperty("isMandatoryAfterMigration")
+        boolean isMandatoryAfterMigration,
+
+        @JsonProperty("migrationOrder")
+        Integer migrationOrder
 
     ) {
     }

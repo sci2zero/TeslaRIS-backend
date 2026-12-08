@@ -1,6 +1,7 @@
 package rs.teslaris.core.applicationevent;
 
 import jakarta.annotation.Nullable;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -24,10 +25,6 @@ import java.util.Set;
  *                               precise but proportional to the size of the run, sweeping is
  *                               constant in the size of the run but proportional to the size of
  *                               the repository.
- * @param updatedEntityIdsByType the exact entities updated, always enumerated: an entity that the
- *                               run updated already has a revision, so a sweep would pass over it
- *                               and the identifier is the only way to reach it. Their number is
- *                               what one sync window changed, not what the source holds.
  */
 public record MigrationRunFinishedEvent(
     String runId,
@@ -38,7 +35,15 @@ public record MigrationRunFinishedEvent(
     Map<String, List<Integer>> createdEntityIdsByType,
 
     @Nullable
-    Map<String, List<Integer>> updatedEntityIdsByType
+    Instant updateWindowStart,
+
+    @Nullable
+    Instant updateWindowEnd,
+
+    boolean fixAfterMigration,
+
+    @Nullable
+    Integer triggeredByUserId
 ) {
 
     public boolean hasEnumeratedEntities() {
@@ -46,8 +51,8 @@ public record MigrationRunFinishedEvent(
             !createdEntityIdsByType.isEmpty();
     }
 
-    public boolean hasUpdatedEntities() {
-        return Objects.nonNull(updatedEntityIdsByType) &&
-            !updatedEntityIdsByType.isEmpty();
+    public boolean hasUpdateWindow() {
+        return Objects.nonNull(updateWindowStart) && Objects.nonNull(updateWindowEnd) &&
+            updateWindowStart.isBefore(updateWindowEnd);
     }
 }

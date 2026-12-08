@@ -1,5 +1,6 @@
 package rs.teslaris.revisioner.service.interfaces;
 
+import jakarta.annotation.Nullable;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -21,7 +22,7 @@ public interface RevisionService {
      * all when the state matches the newest revision.
      */
     boolean recordRevisionFromCurrentState(String entityType, Integer entityId,
-                                           String profileName);
+                                           String profileName, @Nullable String chainId);
 
     List<RevisionDTO> getRevisions(String entityType, Integer entityId);
 
@@ -35,5 +36,6 @@ public interface RevisionService {
      * {@code RevisionRestorer} and records the result as a new revision stamped with
      * {@code adminNote}.
      */
-    void applyFixedState(String entityType, Integer entityId, Object dto, String adminNote);
+    void applyFixedState(String entityType, Integer entityId, Object dto, String adminNote,
+                         @Nullable String chainId);
 }

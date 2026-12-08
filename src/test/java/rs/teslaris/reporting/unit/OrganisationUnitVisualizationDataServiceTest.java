@@ -774,12 +774,12 @@ class OrganisationUnitVisualizationDataServiceTest {
         var organisationUnitId = 1;
         when(projectActivityLookup.findParticipationPeriodsForOrganisationUnit(organisationUnitId))
             .thenReturn(List.of(
-            new ProjectParticipationPeriodDTO(10, LocalDate.of(2021, 1, 1),
-                LocalDate.of(2023, 12, 31), null, null),
-            new ProjectParticipationPeriodDTO(10, LocalDate.of(2021, 1, 1),
-                LocalDate.of(2023, 12, 31), LocalDate.of(2022, 1, 1), null),
-            new ProjectParticipationPeriodDTO(20, LocalDate.of(2022, 1, 1),
-                LocalDate.of(2022, 12, 31), null, null)));
+                new ProjectParticipationPeriodDTO(10, LocalDate.of(2021, 1, 1),
+                    LocalDate.of(2023, 12, 31), null, null),
+                new ProjectParticipationPeriodDTO(10, LocalDate.of(2021, 1, 1),
+                    LocalDate.of(2023, 12, 31), LocalDate.of(2022, 1, 1), null),
+                new ProjectParticipationPeriodDTO(20, LocalDate.of(2022, 1, 1),
+                    LocalDate.of(2022, 12, 31), null, null)));
 
         // When
         var result = service.getProjectActivity(organisationUnitId, 2021, 2023);

@@ -48,6 +48,7 @@ import rs.teslaris.revisioner.model.EntityRevision;
 import rs.teslaris.revisioner.model.qualityassessment.DataQualityAssessment;
 import rs.teslaris.revisioner.repository.EntityRevisionRepository;
 import rs.teslaris.revisioner.service.impl.RevisionServiceImpl;
+import rs.teslaris.revisioner.util.AssessmentChainTracker;
 import rs.teslaris.revisioner.util.CompressionUtil;
 import rs.teslaris.revisioner.util.RevisionConfigurationLoader;
 import rs.teslaris.revisioner.util.RevisionHydratorRegistry;
@@ -78,6 +79,9 @@ public class RevisionServiceTest {
 
     @Mock
     private DocumentLookupService documentLookupService;
+
+    @Mock
+    private AssessmentChainTracker assessmentChainTracker;
 
     @InjectMocks
     private RevisionServiceImpl revisionService;
@@ -376,7 +380,7 @@ public class RevisionServiceTest {
 
         try (var ignored = mockConfigurationLoader()) {
             // when
-            var recorded = revisionService.recordRevisionFromCurrentState(ENTITY_TYPE, 1, null);
+            var recorded = revisionService.recordRevisionFromCurrentState(ENTITY_TYPE, 1, null, null);
 
             // then
             assertTrue(recorded);
@@ -408,7 +412,7 @@ public class RevisionServiceTest {
 
         try (var ignored = mockConfigurationLoader()) {
             // when
-            var recorded = revisionService.recordRevisionFromCurrentState(ENTITY_TYPE, 1, null);
+            var recorded = revisionService.recordRevisionFromCurrentState(ENTITY_TYPE, 1, null, null);
 
             // then
             assertTrue(recorded);
@@ -431,7 +435,7 @@ public class RevisionServiceTest {
             ENTITY_TYPE, 1)).thenReturn(Optional.empty());
 
         try (var ignored = mockConfigurationLoader()) {
-            revisionService.recordRevisionFromCurrentState(ENTITY_TYPE, 1, null);
+            revisionService.recordRevisionFromCurrentState(ENTITY_TYPE, 1, null, null);
 
             var captor = ArgumentCaptor.forClass(EntityRevision.class);
             verify(revisionRepository).save(captor.capture());
@@ -442,7 +446,7 @@ public class RevisionServiceTest {
                 captor.getValue().getContentHash())));
 
             // when
-            var recorded = revisionService.recordRevisionFromCurrentState(ENTITY_TYPE, 1, null);
+            var recorded = revisionService.recordRevisionFromCurrentState(ENTITY_TYPE, 1, null, null);
 
             // then
             assertFalse(recorded);
@@ -710,7 +714,8 @@ public class RevisionServiceTest {
 
         try (var ignored = mockConfigurationLoader()) {
             // when
-            revisionService.applyFixedState(ENTITY_TYPE, 1, fixedDto, "revisionFixator:titles");
+            revisionService.applyFixedState(ENTITY_TYPE, 1, fixedDto, "revisionFixator:titles",
+                null);
 
             // then
             verify(restorer).restore(1, fixedDto);

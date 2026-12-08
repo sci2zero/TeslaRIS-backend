@@ -38,6 +38,7 @@ import rs.teslaris.migrator.pipeline.ItemRouter;
 import rs.teslaris.migrator.pipeline.MigrationItem;
 import rs.teslaris.migrator.pipeline.MigrationPipeline;
 import rs.teslaris.migrator.pipeline.MigrationPipelineRunner;
+import rs.teslaris.migrator.pipeline.MigrationTouchCollector;
 import rs.teslaris.migrator.pipeline.ResolvedPipeline;
 import rs.teslaris.migrator.pipeline.RetryPolicy;
 import rs.teslaris.migrator.pipeline.UpdatePlan;
@@ -64,6 +65,9 @@ public class MigrationPipelineRunnerTest {
 
     @Mock
     private MigrationLog migrationLog;
+
+    @Mock
+    private MigrationTouchCollector touchCollector;
 
     @InjectMocks
     private MigrationPipelineRunner runner;

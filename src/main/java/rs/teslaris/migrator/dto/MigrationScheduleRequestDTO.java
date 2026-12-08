@@ -10,6 +10,7 @@ public record MigrationScheduleRequestDTO(
     Integer modifiedAfterDays,
     Boolean backfillOnlyCreated,
     Boolean isUpdate,
+    Boolean fixAfterMigration,
     Integer triggeredByUserId
 ) {
 
@@ -25,11 +26,15 @@ public record MigrationScheduleRequestDTO(
         return Boolean.TRUE.equals(backfillOnlyCreated);
     }
 
+    public boolean shouldFixAfterMigration() {
+        return Boolean.TRUE.equals(fixAfterMigration);
+    }
+
     /**
      * The request of one firing, over the window the firing computes for itself.
      */
     public MigrationRequestDTO toRunRequest(String modifiedAfter) {
         return new MigrationRequestDTO(source, entityType, batchSize, performIndex, false,
-            modifiedAfter, backfillOnlyCreated, isUpdate, triggeredByUserId);
+            modifiedAfter, backfillOnlyCreated, isUpdate, fixAfterMigration, triggeredByUserId);
     }
 }

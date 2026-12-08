@@ -6,6 +6,7 @@ import co.elastic.clients.elasticsearch._types.query_dsl.RangeQuery;
 import co.elastic.clients.elasticsearch._types.query_dsl.TermQuery;
 import co.elastic.clients.json.JsonData;
 import jakarta.annotation.Nullable;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -26,6 +27,13 @@ public final class PointInTimeQueries {
 
     public static Query assessmentsValidOn(@Nullable LocalDate day) {
         return Objects.isNull(day) ? latestAssessments() : assessmentsValidAtEndOf(day);
+    }
+
+    public static Query assessedSince(Instant instant) {
+        var formatted = INSTANT_FORMAT.format(LocalDateTime.ofInstant(instant, ZoneOffset.UTC));
+
+        return RangeQuery.of(r -> r.field("assessment_date").gte(JsonData.of(formatted)))
+            ._toQuery();
     }
 
     public static Query latestAssessments() {
