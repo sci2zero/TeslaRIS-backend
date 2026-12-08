@@ -418,6 +418,14 @@ public class SecurityConfiguration {
                 .requestMatchers(HttpMethod.GET, "/api/funding/search").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/funding/{fundingId}").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/funding-application/search").permitAll()
+
+                // RESEARCH INFRASTRUCTURE
+                .requestMatchers(HttpMethod.GET, "/api/research-infrastructure-type/search")
+                .permitAll()
+                .requestMatchers(HttpMethod.GET,
+                    "/api/research-infrastructure-type/children/{parentId}").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/research-infrastructure-type/{typeId:\\d+}")
+                .permitAll()
                 
                 // EVERYTHING ELSE
                 .anyRequest().authenticated()
