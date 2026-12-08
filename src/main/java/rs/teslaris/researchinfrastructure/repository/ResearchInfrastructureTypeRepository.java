@@ -13,18 +13,13 @@ import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureType;
 public interface ResearchInfrastructureTypeRepository
     extends JpaRepository<ResearchInfrastructureType, Integer> {
 
-    @Query(value =
-        "SELECT DISTINCT t FROM ResearchInfrastructureType t JOIN t.name n WHERE " +
-            "(:kind IS NULL OR t.kind = :kind) AND n.language.languageTag = :languageTag AND " +
-            "(LOWER(n.content) LIKE LOWER(CONCAT('%', :searchExpression, '%')) OR " +
-            "t.processedName LIKE CONCAT('%', :searchExpression, '%') OR " +
-            "LOWER(t.code) LIKE LOWER(CONCAT('%', :searchExpression, '%')))",
-        countQuery =
-            "SELECT COUNT(DISTINCT t) FROM ResearchInfrastructureType t JOIN t.name n WHERE " +
-                "(:kind IS NULL OR t.kind = :kind) AND n.language.languageTag = :languageTag AND " +
-                "(LOWER(n.content) LIKE LOWER(CONCAT('%', :searchExpression, '%')) OR " +
-                "t.processedName LIKE CONCAT('%', :searchExpression, '%') OR " +
-                "LOWER(t.code) LIKE LOWER(CONCAT('%', :searchExpression, '%')))")
+    // The join is aliased "name" so that sorting by name.content uses the joined name of the
+    // requested language, as in ResearchAreaRepository.
+    @Query("SELECT t FROM ResearchInfrastructureType t JOIN t.name name WHERE " +
+        "(:kind IS NULL OR t.kind = :kind) AND name.language.languageTag = :languageTag AND " +
+        "(LOWER(name.content) LIKE LOWER(CONCAT('%', :searchExpression, '%')) OR " +
+        "t.processedName LIKE CONCAT('%', :searchExpression, '%') OR " +
+        "LOWER(t.code) LIKE LOWER(CONCAT('%', :searchExpression, '%')))")
     Page<ResearchInfrastructureType> searchTypes(String searchExpression, String languageTag,
                                                  ResearchInfrastructureKind kind,
                                                  Pageable pageable);
