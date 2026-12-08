@@ -116,8 +116,8 @@ public class ResearchInfrastructureTypeServiceImpl
         if (Objects.nonNull(uri) && uri.isEmpty()) {
             uri = null;
         }
-        if (Objects.nonNull(uri) && !isAbsoluteUri(uri)) {
-            throw new ValidationException("invalidUriMessage");
+        if (Objects.nonNull(uri) && !isHttpUri(uri)) {
+            throw new ValidationException("invalidUriError");
         }
 
         var superType = resolveSuperType(type, typeDTO);
@@ -176,9 +176,12 @@ public class ResearchInfrastructureTypeServiceImpl
         return superType;
     }
 
-    private boolean isAbsoluteUri(String uri) {
+    private boolean isHttpUri(String uri) {
         try {
-            return new URI(uri).isAbsolute();
+            var parsed = new URI(uri);
+            return Objects.nonNull(parsed.getHost()) &&
+                ("http".equalsIgnoreCase(parsed.getScheme()) ||
+                    "https".equalsIgnoreCase(parsed.getScheme()));
         } catch (URISyntaxException e) {
             return false;
         }

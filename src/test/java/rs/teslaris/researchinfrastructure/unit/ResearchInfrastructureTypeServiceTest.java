@@ -149,6 +149,19 @@ public class ResearchInfrastructureTypeServiceTest {
     }
 
     @Test
+    void shouldRejectNonHttpUri() {
+        var typeDTO = dto("SEM", ResearchInfrastructureKind.EQUIPMENT, null);
+        typeDTO.setUri("urn:example:sem");
+        when(researchInfrastructureTypeRepository.existsBySchemeNameAndCodeExcludingType(
+            null, "SEM", null))
+            .thenReturn(false);
+
+        assertThrows(ValidationException.class,
+            () -> researchInfrastructureTypeService.createType(typeDTO));
+        verify(researchInfrastructureTypeRepository, never()).save(any());
+    }
+
+    @Test
     void shouldRejectParentOfOtherKind() {
         when(researchInfrastructureTypeRepository.existsBySchemeNameAndCodeExcludingType(
             null, "SEM", null))
