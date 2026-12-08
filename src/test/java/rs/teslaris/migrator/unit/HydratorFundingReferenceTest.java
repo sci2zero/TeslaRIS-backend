@@ -26,6 +26,8 @@ public class HydratorFundingReferenceTest {
             Arguments.of("ptdc/abc/1234/2020", Kind.FCT, "ptdc/abc/1234/2020"),
             Arguments.of("PTDC/ABC-XYZ-QWE/1234/2020", Kind.FCT, "PTDC/ABC-XYZ-QWE/1234/2020"),
             Arguments.of("  PTDC/ABC/1234/2020  ", Kind.FCT, "PTDC/ABC/1234/2020"),
+            Arguments.of("SFRH / BD / 123456 / 2019.", Kind.FCT, "SFRH/BD/123456/2019"),
+            Arguments.of("PTDC/ABC/ 1234/2020", Kind.FCT, "PTDC/ABC/1234/2020"),
             Arguments.of("FCT - PTDC/ABC-XYZ/1234/2020 (Test Project)", Kind.FCT,
                 "PTDC/ABC-XYZ/1234/2020"),
             Arguments.of("info:eu-repo/grantAgreement/FCT/5876/PTDC%2FABC-XYZ%2F1234%2F2020/PT",

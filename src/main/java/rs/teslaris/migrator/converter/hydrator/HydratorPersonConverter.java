@@ -3,6 +3,7 @@ package rs.teslaris.migrator.converter.hydrator;
 import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -222,7 +223,11 @@ public class HydratorPersonConverter
             .filter(citationName -> isPublic(citationName.privacyLevel()))
             .sorted(Comparator.comparing(
                 citationName -> !PREFERRED.equals(citationName.preferredCitationName())))
-            .map(citationName -> conversionUtil.splitName(citationName.value(),
+            // One source entry can pack several variants separated by ';'
+            .flatMap(citationName -> Arrays.stream(
+                Objects.requireNonNullElse(citationName.value(), "").split(";")))
+            .filter(variant -> !isBlank(variant))
+            .map(variant -> conversionUtil.splitName(variant.trim(),
                 PersonNameType.CITATION_NAME))
             .forEach(candidates::add);
 

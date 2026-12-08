@@ -1,0 +1,22 @@
+databaseChangeLog:
+- changeSet:
+    id: 1796466566324-1
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: value_hidden
+            type: BOOLEAN
+        tableName: identifiers
+- changeSet:
+    id: 1796466566324-2
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: value_prefixed_with_code
+            type: BOOLEAN
+        tableName: identifiers
+

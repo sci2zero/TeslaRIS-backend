@@ -118,6 +118,26 @@ public class HydratorPersonConverterTest {
     }
 
     @Test
+    void shouldSplitCitationNameHoldingSeveralVariants() throws Exception {
+        // given
+        var record = curriculum("""
+            {"personInfo": {"names": "John Michael", "surnames": "Doe Smith"},
+             "citationNames": {"total": 1, "citationName": [
+                {"privacyLevel": "publico", "preferredCitationName": "true",
+                 "value": "SMITH, J.M.; Smith, John; ; SMITH, J.M."}]}}
+            """);
+
+        // when
+        var dto = converter.toDTO(record);
+
+        // then
+        var otherNames = dto.getOtherNames();
+        assertEquals(2, otherNames.size());
+        assertName(otherNames.get(0), "J.M.", "SMITH", PersonNameType.CITATION_NAME);
+        assertName(otherNames.get(1), "John", "Smith", PersonNameType.CITATION_NAME);
+    }
+
+    @Test
     void shouldFallBackToFullNameWhenNamesAreMissing() throws Exception {
         // given
         var record = curriculum("""
