@@ -33,6 +33,10 @@ public interface ResearchInfrastructureTypeRepository
         "WHERE t.superResearchInfrastructureType.id = :parentId")
     List<ResearchInfrastructureType> getChildTypes(Integer parentId);
 
+    @Query("SELECT t FROM ResearchInfrastructureType t " +
+        "WHERE t.superResearchInfrastructureType IS NULL AND (:kind IS NULL OR t.kind = :kind)")
+    List<ResearchInfrastructureType> getTopLevelTypes(ResearchInfrastructureKind kind);
+
     @Query("SELECT COUNT(t) > 0 FROM ResearchInfrastructureType t " +
         "WHERE t.superResearchInfrastructureType.id = :typeId")
     boolean hasChildTypes(Integer typeId);
@@ -42,6 +46,8 @@ public interface ResearchInfrastructureTypeRepository
     boolean hasChildTypesOfOtherKind(Integer typeId, ResearchInfrastructureKind kind);
 
     @Query("SELECT COUNT(t) > 0 FROM ResearchInfrastructureType t " +
-        "WHERE LOWER(t.code) = LOWER(:code) AND (:typeId IS NULL OR t.id <> :typeId)")
-    boolean existsByCodeExcludingType(String code, Integer typeId);
+        "WHERE LOWER(COALESCE(t.schemeName, '')) = LOWER(COALESCE(:schemeName, '')) " +
+        "AND LOWER(t.code) = LOWER(:code) AND (:typeId IS NULL OR t.id <> :typeId)")
+    boolean existsBySchemeNameAndCodeExcludingType(String schemeName, String code,
+                                                   Integer typeId);
 }
