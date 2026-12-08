@@ -237,8 +237,6 @@ public class TestingDataInitializer {
 
     private final ProjectDataInitializer projectDataInitializer;
 
-    private final ResearchInfrastructureDataInitializer researchInfrastructureDataInitializer;
-
     private final EmploymentPositionRepository employmentPositionRepository;
 
     private final CourseRepository courseRepository;
@@ -1557,9 +1555,6 @@ public class TestingDataInitializer {
 
         projectDataInitializer.initializeProjectTestingData(englishTag, dummyOU, dummyOU2,
             person1, dummyDocument);
-
-        researchInfrastructureDataInitializer.initializeResearchInfrastructureTestingData(
-            englishTag);
     }
 
     private PersonEventContribution eventContribution(Person person, OrganisationUnit institution,
