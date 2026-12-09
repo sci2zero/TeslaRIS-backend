@@ -27,6 +27,12 @@ public class OrganisationUnitAssociationConfiguration extends BaseEntity {
     @Column(name = "show_outputs")
     private Boolean showOutputs = true;
 
+    @Column(name = "show_projects")
+    private Boolean showProjects = true;
+
+    @Column(name = "show_research_infrastructure")
+    private Boolean showResearchInfrastructure = true;
+
     @Column(name = "show_by_specified_affiliation")
     private Boolean includeBySpecifiedAffiliation = true;
 

@@ -6,6 +6,12 @@ public record OrganisationUnitAssociationConfigurationDTO(
     @NotNull(message = "You have to specify whether you want to show outputs.")
     Boolean showOutputs,
 
+    @NotNull(message = "You have to specify whether you want to show projects.")
+    Boolean showProjects,
+
+    @NotNull(message = "You have to specify whether you want to show research infrastructure.")
+    Boolean showResearchInfrastructure,
+
     @NotNull(message = "You have to specify whether to include by specified affiliation.")
     Boolean includeBySpecifiedAffiliation,
 

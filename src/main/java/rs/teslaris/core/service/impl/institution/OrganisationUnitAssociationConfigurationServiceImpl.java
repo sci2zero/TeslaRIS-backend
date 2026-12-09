@@ -40,11 +40,13 @@ public class OrganisationUnitAssociationConfigurationServiceImpl
         return configuration.map(
                 associationConfiguration -> new OrganisationUnitAssociationConfigurationDTO(
                     associationConfiguration.getShowOutputs(),
+                    associationConfiguration.getShowProjects(),
+                    associationConfiguration.getShowResearchInfrastructure(),
                     associationConfiguration.getIncludeBySpecifiedAffiliation(),
                     associationConfiguration.getIncludeByEmploymentDuringContribution(),
                     associationConfiguration.getIncludeByCurrentEmployment()))
-            .orElseGet(
-                () -> new OrganisationUnitAssociationConfigurationDTO(true, true, true, true));
+            .orElseGet(() -> new OrganisationUnitAssociationConfigurationDTO(true, true, true,
+                true, true, true));
     }
 
     @Override
@@ -60,6 +62,8 @@ public class OrganisationUnitAssociationConfigurationServiceImpl
             });
 
         configuration.setShowOutputs(dto.showOutputs());
+        configuration.setShowProjects(dto.showProjects());
+        configuration.setShowResearchInfrastructure(dto.showResearchInfrastructure());
         configuration.setIncludeBySpecifiedAffiliation(dto.includeBySpecifiedAffiliation());
         configuration.setIncludeByEmploymentDuringContribution(
             dto.includeByEmploymentDuringContribution());

@@ -765,7 +765,7 @@ class OrganisationUnitVisualizationDataServiceTest {
     }
 
     private OrganisationUnitAssociationConfigurationDTO mockAssociationConfiguration() {
-        return new OrganisationUnitAssociationConfigurationDTO(true, true, true, true);
+        return new OrganisationUnitAssociationConfigurationDTO(true, true, true, true, true, true);
     }
 
     @Test

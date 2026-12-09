@@ -40,7 +40,7 @@ public class OrganisationUnitAssociationConfigurationControllerTest extends Base
         String jwtToken = authenticateInstitutionalEditorAndGetToken();
 
         var configurationDTO =
-            new OrganisationUnitAssociationConfigurationDTO(true, false, true, true);
+            new OrganisationUnitAssociationConfigurationDTO(true, false, true, false, true, true);
 
         String requestBody = objectMapper.writeValueAsString(configurationDTO);
         mockMvc.perform(
@@ -52,6 +52,8 @@ public class OrganisationUnitAssociationConfigurationControllerTest extends Base
                     .header(HttpHeaders.AUTHORIZATION, "Bearer " + jwtToken))
             .andExpect(status().isAccepted())
             .andExpect(jsonPath("$.showOutputs").value("true"))
+            .andExpect(jsonPath("$.showProjects").value("false"))
+            .andExpect(jsonPath("$.showResearchInfrastructure").value("true"))
             .andExpect(jsonPath("$.includeBySpecifiedAffiliation").value("false"))
             .andExpect(jsonPath("$.includeByEmploymentDuringContribution").value("true"))
             .andExpect(jsonPath("$.includeByCurrentEmployment").value("true"));

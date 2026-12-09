@@ -36,6 +36,8 @@ class OrganisationUnitAssociationConfigurationServiceTest {
         var organisationUnitId = 1;
         var existingConfiguration = new OrganisationUnitAssociationConfiguration();
         existingConfiguration.setShowOutputs(false);
+        existingConfiguration.setShowProjects(true);
+        existingConfiguration.setShowResearchInfrastructure(false);
         existingConfiguration.setIncludeBySpecifiedAffiliation(true);
         existingConfiguration.setIncludeByEmploymentDuringContribution(false);
         existingConfiguration.setIncludeByCurrentEmployment(true);
@@ -49,6 +51,8 @@ class OrganisationUnitAssociationConfigurationServiceTest {
 
         //then
         assertThat(result.showOutputs()).isFalse();
+        assertThat(result.showProjects()).isTrue();
+        assertThat(result.showResearchInfrastructure()).isFalse();
         assertThat(result.includeBySpecifiedAffiliation()).isTrue();
         assertThat(result.includeByEmploymentDuringContribution()).isFalse();
         assertThat(result.includeByCurrentEmployment()).isTrue();
@@ -67,6 +71,8 @@ class OrganisationUnitAssociationConfigurationServiceTest {
 
         //then
         assertThat(result.showOutputs()).isTrue();
+        assertThat(result.showProjects()).isTrue();
+        assertThat(result.showResearchInfrastructure()).isTrue();
         assertThat(result.includeBySpecifiedAffiliation()).isTrue();
         assertThat(result.includeByEmploymentDuringContribution()).isTrue();
         assertThat(result.includeByCurrentEmployment()).isTrue();
@@ -76,10 +82,13 @@ class OrganisationUnitAssociationConfigurationServiceTest {
     void shouldUpdateConfigurationWhenConfigurationExists() {
         //given
         var organisationUnitId = 3;
-        var dto = new OrganisationUnitAssociationConfigurationDTO(false, false, true, false);
+        var dto = new OrganisationUnitAssociationConfigurationDTO(false, true, false, false,
+            true, false);
 
         var existingConfiguration = new OrganisationUnitAssociationConfiguration();
         existingConfiguration.setShowOutputs(true);
+        existingConfiguration.setShowProjects(false);
+        existingConfiguration.setShowResearchInfrastructure(true);
         existingConfiguration.setIncludeBySpecifiedAffiliation(true);
         existingConfiguration.setIncludeByEmploymentDuringContribution(true);
         existingConfiguration.setIncludeByCurrentEmployment(true);
@@ -94,6 +103,8 @@ class OrganisationUnitAssociationConfigurationServiceTest {
         //then
         assertThat(result).isEqualTo(dto);
         assertThat(existingConfiguration.getShowOutputs()).isFalse();
+        assertThat(existingConfiguration.getShowProjects()).isTrue();
+        assertThat(existingConfiguration.getShowResearchInfrastructure()).isFalse();
         assertThat(existingConfiguration.getIncludeBySpecifiedAffiliation()).isFalse();
         assertThat(existingConfiguration.getIncludeByEmploymentDuringContribution()).isTrue();
         assertThat(existingConfiguration.getIncludeByCurrentEmployment()).isFalse();
@@ -105,7 +116,8 @@ class OrganisationUnitAssociationConfigurationServiceTest {
     void shouldCreateNewConfigurationWhenConfigurationDoesNotExist() {
         //given
         var organisationUnitId = 4;
-        var dto = new OrganisationUnitAssociationConfigurationDTO(true, false, false, true);
+        var dto = new OrganisationUnitAssociationConfigurationDTO(true, false, true, false,
+            false, true);
 
         var organisationUnit = new OrganisationUnit();
         organisationUnit.setId(organisationUnitId);
