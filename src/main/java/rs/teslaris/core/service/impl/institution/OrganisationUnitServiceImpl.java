@@ -1197,8 +1197,8 @@ public class OrganisationUnitServiceImpl extends JPAServiceImpl<OrganisationUnit
 
     @Override
     @Transactional
-    public OrganisationUnit editOrganisationalUnitApproveStatus(ApproveStatus approveStatus,
-                                                                Integer organisationUnitId) {
+    public OrganisationUnitDTO editOrganisationalUnitApproveStatus(ApproveStatus approveStatus,
+                                                                   Integer organisationUnitId) {
         OrganisationUnit organisationUnit =
             organisationUnitRepository.findByIdWithLangDataAndResearchArea(
                     organisationUnitId)
@@ -1208,7 +1208,7 @@ public class OrganisationUnitServiceImpl extends JPAServiceImpl<OrganisationUnit
 
         if (!organisationUnit.getApproveStatus().equals(ApproveStatus.REQUESTED)) {
             this.save(organisationUnit);
-            return organisationUnit;
+            return OrganisationUnitConverter.toDTO(organisationUnit);
         }
 
         organisationUnit.setApproveStatus(approveStatus);
@@ -1222,7 +1222,7 @@ public class OrganisationUnitServiceImpl extends JPAServiceImpl<OrganisationUnit
             EntityType.ORGANISATION_UNIT.name(), organisationUnitId,
             PublicVisibility.isPubliclyVisible(organisationUnit.getApproveStatus(),
                 organisationUnit.getPublicationCandidate())));
-        return organisationUnit;
+        return OrganisationUnitConverter.toDTO(organisationUnit);
     }
 
     @Override

@@ -74,8 +74,8 @@ public interface OrganisationUnitService extends JPAService<OrganisationUnit> {
     OrganisationUnit editOrganisationUnit(Integer organisationUnitId,
                                           OrganisationUnitRequestDTO organisationUnitDTORequest);
 
-    OrganisationUnit editOrganisationalUnitApproveStatus(ApproveStatus approveStatus,
-                                                         Integer organisationUnitId);
+    OrganisationUnitDTO editOrganisationalUnitApproveStatus(ApproveStatus approveStatus,
+                                                            Integer organisationUnitId);
 
     void deleteOrganisationUnit(Integer organisationUnitId);
 

@@ -67,4 +67,10 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
         "(SELECT ppc.project.id FROM PersonProjectContribution ppc " +
         "WHERE ppc.person.id = :personId)")
     int markContributionsOfPersonChanged(Integer personId);
+
+    @Modifying
+    @Query("UPDATE Project p SET p.lastModification = CURRENT_TIMESTAMP WHERE p.id IN " +
+        "(SELECT oupc.project.id FROM OrganisationUnitProjectContribution oupc " +
+        "WHERE oupc.organisationUnit.id = :organisationUnitId)")
+    int markContributionsOfOrganisationUnitChanged(Integer organisationUnitId);
 }

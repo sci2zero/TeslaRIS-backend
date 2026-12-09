@@ -427,6 +427,31 @@ public class CommonExportServiceImpl implements CommonExportService {
         }
     }
 
+    @Override
+    @Transactional
+    public void refreshOrganisationUnitReferences(Integer organisationUnitId,
+                                                  boolean publiclyVisible) {
+        var organisationUnitIsTombstone = commonExportWorker.isExportEntityDeleted(
+            organisationUnitId, ExportOrganisationUnit.class);
+
+        if (organisationUnitIsTombstone.isEmpty()) {
+            return;
+        }
+
+        var exportIsCurrent = organisationUnitIsTombstone.get() != publiclyVisible;
+        if (exportIsCurrent) {
+            return;
+        }
+
+        var count = projectExportSource.markProjectsAndFundingsOfOrganisationUnitChanged(
+            organisationUnitId);
+
+        if (count > 0) {
+            log.info("Marked {} funding(s) and project(s) of {} organisation unit with ID {} as " +
+                "changed.", count, publiclyVisible ? "public" : "hidden", organisationUnitId);
+        }
+    }
+
     private CompletableFuture<Void> createExportFuture(ExportPublicationType exportType,
                                                        boolean allTime) {
         try {

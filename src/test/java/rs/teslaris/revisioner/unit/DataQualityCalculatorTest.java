@@ -30,6 +30,7 @@ import rs.teslaris.core.indexmodel.DocumentPublicationType;
 import rs.teslaris.core.indexmodel.EntityType;
 import rs.teslaris.core.indexrepository.OrganisationUnitIndexRepository;
 import rs.teslaris.core.model.document.MonographType;
+import rs.teslaris.core.model.person.EmploymentPosition;
 import rs.teslaris.core.repository.commontypes.CountryRepository;
 import rs.teslaris.core.repository.commontypes.LanguageRepository;
 import rs.teslaris.core.repository.document.DocumentRepository;
@@ -71,6 +72,8 @@ public class DataQualityCalculatorTest {
     private static final String PRIZE_DATE_MISSING = "prizeDateMissing";
 
     private static final String NAME_MISSING = "nameMissing";
+
+    private static final String EMPLOYMENT_POSITION_MISSING = "employmentPositionMissing";
 
     private static final List<String> TARGETS = List.of("Document");
 
@@ -304,6 +307,34 @@ public class DataQualityCalculatorTest {
 
         // 20 FAIR points, less 9 + 3 + 1 + 1.
         assertEquals(30.0, assessment.getQualityScoreFair(), 0.001);
+    }
+
+    @Test
+    public void shouldNotReportMissingEmploymentPositionWhenTheHierarchyEntryIsSet() {
+        var person = personWithIncompleteEmployments(1);
+        person.getEmployments().getFirst().setEmploymentPositionId(7);
+
+        var assessment = assess(person);
+
+        assertFalse(hasIssue(assessment, EMPLOYMENT_POSITION_MISSING));
+    }
+
+    @Test
+    public void shouldNotReportMissingEmploymentPositionWhenTheEnumIsSet() {
+        var person = personWithIncompleteEmployments(1);
+        person.getEmployments().getFirst()
+            .setEmploymentPosition(EmploymentPosition.FULL_PROFESSOR);
+
+        var assessment = assess(person);
+
+        assertFalse(hasIssue(assessment, EMPLOYMENT_POSITION_MISSING));
+    }
+
+    @Test
+    public void shouldReportMissingEmploymentPositionWhenNeitherRepresentationIsSet() {
+        var assessment = assess(personWithIncompleteEmployments(1));
+
+        assertTrue(hasIssue(assessment, EMPLOYMENT_POSITION_MISSING));
     }
 
     @Test

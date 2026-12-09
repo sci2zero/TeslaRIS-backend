@@ -119,6 +119,13 @@ public class ProjectExportSourceImpl implements ProjectExportSource {
     }
 
     @Override
+    @Transactional
+    public int markProjectsAndFundingsOfOrganisationUnitChanged(Integer organisationUnitId) {
+        return fundingRepository.markFundingsOfFunderChanged(organisationUnitId) +
+            projectRepository.markContributionsOfOrganisationUnitChanged(organisationUnitId);
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public List<Integer> findFundingIdsOfDocument(Integer documentId) {
         if (Objects.isNull(documentId)) {

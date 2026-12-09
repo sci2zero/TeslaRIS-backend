@@ -583,12 +583,13 @@ public class OrganisationUnitServiceTest {
         when(organisationUnitRepository.findByIdWithLangDataAndResearchArea(
             organisationUnitId)).thenReturn(Optional.of(organisationUnit));
 
-        OrganisationUnit result =
+        var result =
             organisationUnitService.editOrganisationalUnitApproveStatus(approveStatus,
                 organisationUnitId);
 
         verify(organisationUnitRepository, times(1)).save(organisationUnit);
-        assertEquals(approveStatus, result.getApproveStatus());
+        assertEquals(approveStatus, organisationUnit.getApproveStatus());
+        assertEquals(organisationUnitId, result.getId());
         verify(organisationUnitIndexRepository).save(any(OrganisationUnitIndex.class));
         verify(applicationEventPublisher).publishEvent(new PublicVisibilityChangedEvent(
             EntityType.ORGANISATION_UNIT.name(), organisationUnitId, true));

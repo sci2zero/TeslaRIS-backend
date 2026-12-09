@@ -58,16 +58,8 @@ public class VivoFundingMapper implements RdfMapper<ExportFunding> {
                                   ExportProjectOrganisationContribution contribution,
                                   Map<String, SharedNode> sharedNodes,
                                   List<EntityReference> references) {
-        var organisationUnit = contribution.getOrganisationUnit();
-        if (Objects.nonNull(organisationUnit) &&
-            Objects.nonNull(organisationUnit.getDatabaseId())) {
-            references.add(new EntityReference(PushEntityType.ORGANISATION_UNITS,
-                organisationUnit.getDatabaseId()));
-            return VivoRdfSupport.organisationUnitUri(target, organisationUnit.getDatabaseId());
-        }
-
-        return VivoRdfSupport.externalOrganisation(target, contribution.getDisplayName(),
-            sharedNodes).orElse(null);
+        return VivoRdfSupport.organisationLink(target, contribution.getOrganisationUnit(),
+            contribution.getDisplayName(), sharedNodes, references).orElse(null);
     }
 
     // VIVO stores the amount as text, for example "125000.00 EUR".
@@ -186,18 +178,8 @@ public class VivoFundingMapper implements RdfMapper<ExportFunding> {
     private void addFunder(Model model, Resource grant, PushTarget target,
                            ExportFunding snapshot, Map<String, SharedNode> sharedNodes,
                            List<EntityReference> references) {
-        String funderUri = null;
-
-        var funder = snapshot.getFunder();
-        if (Objects.nonNull(funder) && Objects.nonNull(funder.getDatabaseId())) {
-            funderUri = VivoRdfSupport.organisationUnitUri(target, funder.getDatabaseId());
-            references.add(new EntityReference(PushEntityType.ORGANISATION_UNITS,
-                funder.getDatabaseId()));
-        } else {
-            // Same node as an external institution with this name.
-            funderUri = VivoRdfSupport.externalOrganisation(target, snapshot.getDisplayFunder(),
-                sharedNodes).orElse(null);
-        }
+        var funderUri = VivoRdfSupport.organisationLink(target, snapshot.getFunder(),
+            snapshot.getDisplayFunder(), sharedNodes, references).orElse(null);
 
         if (Objects.isNull(funderUri)) {
             return;

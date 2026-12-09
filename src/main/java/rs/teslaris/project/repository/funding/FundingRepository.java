@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 import rs.teslaris.project.model.funding.Funding;
@@ -37,4 +38,9 @@ public interface FundingRepository extends JpaRepository<Funding, Integer> {
     @Query("SELECT f.project.id, COUNT(f) FROM Funding f WHERE f.project.id IN :projectIds " +
         "GROUP BY f.project.id")
     List<Object[]> countFundingsForProjects(Collection<Integer> projectIds);
+
+    @Modifying
+    @Query("UPDATE Funding f SET f.lastModification = CURRENT_TIMESTAMP " +
+        "WHERE f.funder.id = :organisationUnitId")
+    int markFundingsOfFunderChanged(Integer organisationUnitId);
 }

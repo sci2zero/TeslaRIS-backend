@@ -35,6 +35,8 @@ public class ExportEventListener {
     @Async("taskExecutor")
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     protected void handlePublicVisibilityChanged(PublicVisibilityChangedEvent event) {
+        refreshEmbeddingRecords(event);
+
         if (!event.publiclyVisible()) {
             try {
                 commonExportService.deleteHiddenRecordFromCommonModel(event.entityType(),
@@ -44,17 +46,20 @@ public class ExportEventListener {
                     event.entityType(), event.entityId(), e.getMessage(), e);
             }
         }
+    }
 
-        if (!EntityType.PERSON.name().equals(event.entityType())) {
-            return;
-        }
-
+    private void refreshEmbeddingRecords(PublicVisibilityChangedEvent event) {
         try {
-            commonExportService.refreshPersonContributions(event.entityId(),
-                event.publiclyVisible());
+            if (EntityType.PERSON.name().equals(event.entityType())) {
+                commonExportService.refreshPersonContributions(event.entityId(),
+                    event.publiclyVisible());
+            } else if (EntityType.ORGANISATION_UNIT.name().equals(event.entityType())) {
+                commonExportService.refreshOrganisationUnitReferences(event.entityId(),
+                    event.publiclyVisible());
+            }
         } catch (Exception e) {
-            log.error("Unable to refresh export records of person with ID {}. Reason: {}",
-                event.entityId(), e.getMessage(), e);
+            log.error("Unable to refresh export records that embed {} with ID {}. Reason: {}",
+                event.entityType(), event.entityId(), e.getMessage(), e);
         }
     }
 }

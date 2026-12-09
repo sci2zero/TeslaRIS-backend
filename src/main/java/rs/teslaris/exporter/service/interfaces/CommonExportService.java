@@ -26,4 +26,6 @@ public interface CommonExportService {
     void deleteHiddenRecordFromCommonModel(String entityType, Integer entityId);
 
     void refreshPersonContributions(Integer personId, boolean publiclyVisible);
+
+    void refreshOrganisationUnitReferences(Integer organisationUnitId, boolean publiclyVisible);
 }

@@ -48,6 +48,10 @@ public class ExportOrganisationUnitConverter extends ExportConverterBase {
 
         setBaseFields(commonExportOU, organisationUnit);
         if (commonExportOU.getDeleted()) {
+            if (!computeRelations && !organisationUnit.getDeleted()) {
+                commonExportOU.setName(ExportMultilingualContentConverter.toCommonExportModel(
+                    organisationUnit.getName()));
+            }
             return commonExportOU;
         }
 

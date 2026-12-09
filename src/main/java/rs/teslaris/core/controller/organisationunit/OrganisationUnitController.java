@@ -182,10 +182,8 @@ public class OrganisationUnitController {
     public OrganisationUnitDTO updateOrganisationUnitApproveStatus(
         @RequestBody @Valid ApproveStatus approveStatus,
         @PathVariable Integer organisationUnitId) {
-        var organisationUnit =
-            organisationUnitService.editOrganisationalUnitApproveStatus(approveStatus,
-                organisationUnitId);
-        return OrganisationUnitConverter.toDTO(organisationUnit);
+        return organisationUnitService.editOrganisationalUnitApproveStatus(approveStatus,
+            organisationUnitId);
     }
 
     @DeleteMapping("/{organisationUnitId}")

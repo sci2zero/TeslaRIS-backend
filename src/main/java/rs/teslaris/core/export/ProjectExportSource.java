@@ -36,6 +36,8 @@ public interface ProjectExportSource {
      */
     int markProjectsOfPersonChanged(Integer personId);
 
+    int markProjectsAndFundingsOfOrganisationUnitChanged(Integer organisationUnitId);
+
     List<Integer> findFundingIdsOfDocument(Integer documentId);
 
     @Builder

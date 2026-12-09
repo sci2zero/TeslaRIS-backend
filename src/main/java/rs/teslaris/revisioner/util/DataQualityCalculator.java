@@ -1582,9 +1582,10 @@ public class DataQualityCalculator {
                 activityType, activityName);
         }
 
-        if (dto instanceof EmploymentDTO employment) {
-            reportIfMissing(assessment, "employmentPositionMissing",
-                employment.getEmploymentPosition(), activityType, activityName);
+        if (dto instanceof EmploymentDTO employment &&
+            Objects.isNull(employment.getEmploymentPosition()) &&
+            Objects.isNull(employment.getEmploymentPositionId())) {
+            reportIssue(assessment, "employmentPositionMissing", activityType, activityName);
         }
 
         if (dto instanceof EducationDTO education) {

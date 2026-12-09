@@ -52,12 +52,25 @@ public class ExportTombstoneTest {
     public void shouldExportRecordThatIsNoPublicationCandidateAsTombstone() {
         // When
         var snapshot = ExportOrganisationUnitConverter.toCommonExportModel(
-            organisationUnit(false, false), false);
+            organisationUnit(false, false), true);
 
         // Then
         assertTrue(snapshot.getDeleted());
         assertTrue(snapshot.getName().isEmpty());
         assertEquals(4, snapshot.getDatabaseId());
+    }
+
+    @Test
+    public void shouldKeepNameOfEmbeddedRecordThatIsNoPublicationCandidate() {
+        // When
+        var snapshot = ExportOrganisationUnitConverter.toCommonExportModel(
+            organisationUnit(false, false), false);
+
+        // Then
+        assertTrue(snapshot.getDeleted());
+        assertEquals(4, snapshot.getDatabaseId());
+        assertEquals("Faculty of Sciences", snapshot.getName().getFirst().getContent());
+        assertTrue(snapshot.getNameAbbreviation().isEmpty());
     }
 
     @Test

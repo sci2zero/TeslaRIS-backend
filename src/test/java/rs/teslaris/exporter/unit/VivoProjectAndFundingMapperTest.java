@@ -38,6 +38,7 @@ import rs.teslaris.exporter.util.PushTargetsConfigurationLoader.AuthType;
 import rs.teslaris.exporter.util.PushTargetsConfigurationLoader.PushTarget;
 import rs.teslaris.exporter.util.push.EntityReference;
 import rs.teslaris.exporter.util.push.NTriplesSerializer;
+import rs.teslaris.exporter.util.push.RdfMapping;
 
 public class VivoProjectAndFundingMapperTest {
 
@@ -175,6 +176,13 @@ public class VivoProjectAndFundingMapperTest {
         funding.setFunder(funder);
         funding.setProject(project());
         return funding;
+    }
+
+    private static String externalOrganisation(RdfMapping mapping, String label) {
+        return mapping.sharedNodes().stream()
+            .filter(node -> node.model().contains(node.model().createResource(node.uri()),
+                RDFS.label, node.model().createLiteral(label, "en")))
+            .findFirst().orElseThrow().uri();
     }
 
     private static boolean has(Model model, String subject, String property, String object) {
@@ -357,6 +365,70 @@ public class VivoProjectAndFundingMapperTest {
             .findFirst().orElseThrow().uri();
         assertTrue(funder.startsWith(NS + "teslaris-external-org-"));
         assertTrue(has(model, FUNDING, VIVO + "assignedBy", funder));
+    }
+
+    @Test
+    public void shouldLinkHiddenFunderByItsName() {
+        // Given
+        var funding = funding();
+        funding.getFunder().setDeleted(true);
+        funding.getFunder().setName(english("Foundation for Science and Technology"));
+
+        // When
+        var mapping = fundingMapper.map(funding, target());
+
+        // Then
+        var model = mapping.model();
+        var funder = externalOrganisation(mapping, "Foundation for Science and Technology");
+        assertTrue(funder.startsWith(NS + "teslaris-external-org-"));
+        assertTrue(has(model, FUNDING, VIVO + "assignedBy", funder));
+        assertTrue(has(model, funder, VIVO + "assigns", FUNDING));
+        assertFalse(has(model, FUNDING, VIVO + "assignedBy", NS + "teslaris-ou-30"));
+        assertFalse(mapping.references().contains(
+            new EntityReference(PushEntityType.ORGANISATION_UNITS, 30)));
+    }
+
+    @Test
+    public void shouldFallBackToDisplayFunderWhenHiddenFunderHasNoName() {
+        // Given
+        var funding = funding();
+        funding.getFunder().setDeleted(true);
+        funding.setDisplayFunder(english("Some Foundation"));
+
+        // When
+        var mapping = fundingMapper.map(funding, target());
+
+        // Then
+        var funder = externalOrganisation(mapping, "Some Foundation");
+        assertTrue(has(mapping.model(), FUNDING, VIVO + "assignedBy", funder));
+        assertFalse(has(mapping.model(), FUNDING, VIVO + "assignedBy", NS + "teslaris-ou-30"));
+    }
+
+    @Test
+    public void shouldLinkHiddenProjectOrganisationByItsName() {
+        // Given
+        var funding = funding();
+        var coordinator = funding.getProject().getOrganisations().getFirst().getOrganisationUnit();
+        coordinator.setDeleted(true);
+        coordinator.setName(english("Hidden Institute"));
+
+        // When
+        var fundingMapping = fundingMapper.map(funding, target());
+        var projectMapping = projectMapper.map(funding.getProject(), target());
+
+        // Then
+        var grantNode = externalOrganisation(fundingMapping, "Hidden Institute");
+        assertTrue(has(fundingMapping.model(), FUNDING + "-admin-1", OBO + "RO_0000052",
+            grantNode));
+        assertFalse(fundingMapping.references().contains(
+            new EntityReference(PushEntityType.ORGANISATION_UNITS, 2)));
+
+        var projectNode = externalOrganisation(projectMapping, "Hidden Institute");
+        assertEquals(grantNode, projectNode);
+        assertTrue(has(projectMapping.model(), PROJECT + "-org-role-1", OBO + "RO_0000052",
+            projectNode));
+        assertFalse(has(projectMapping.model(), PROJECT + "-org-role-1", OBO + "RO_0000052",
+            NS + "teslaris-ou-2"));
     }
 
     @Test

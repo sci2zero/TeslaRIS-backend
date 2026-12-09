@@ -31,6 +31,7 @@ import rs.teslaris.core.util.persistence.IdentifierUtil;
 import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.exporter.model.common.ExportEntityIdentifier;
 import rs.teslaris.exporter.model.common.ExportMultilingualContent;
+import rs.teslaris.exporter.model.common.ExportOrganisationUnit;
 import rs.teslaris.exporter.model.common.ExportPerson;
 import rs.teslaris.exporter.model.push.PushEntityType;
 import rs.teslaris.exporter.util.PushTargetsConfigurationLoader;
@@ -396,6 +397,29 @@ public final class VivoRdfSupport {
                 keys.add(key);
                 links.add(new Link(key, identifier.getCode(), url));
             });
+    }
+
+    public static Optional<String> organisationLink(PushTarget target,
+                                                    ExportOrganisationUnit organisationUnit,
+                                                    List<ExportMultilingualContent> displayName,
+                                                    Map<String, SharedNode> sharedNodes,
+                                                    List<EntityReference> references) {
+        if (Objects.nonNull(organisationUnit) &&
+            Objects.nonNull(organisationUnit.getDatabaseId())) {
+            if (!Boolean.TRUE.equals(organisationUnit.getDeleted())) {
+                references.add(new EntityReference(PushEntityType.ORGANISATION_UNITS,
+                    organisationUnit.getDatabaseId()));
+                return Optional.of(
+                    organisationUnitUri(target, organisationUnit.getDatabaseId()));
+            }
+
+            var hiddenUnit = externalOrganisation(target, organisationUnit.getName(), sharedNodes);
+            if (hiddenUnit.isPresent()) {
+                return hiddenUnit;
+            }
+        }
+
+        return externalOrganisation(target, displayName, sharedNodes);
     }
 
     /**

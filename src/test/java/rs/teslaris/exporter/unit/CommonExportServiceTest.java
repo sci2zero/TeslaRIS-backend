@@ -449,6 +449,53 @@ public class CommonExportServiceTest {
         verify(projectExportSource, never()).markProjectsOfPersonChanged(any());
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void shouldRefreshReferencesWhenOrganisationUnitVisibilityNoLongerMatchesExport(
+        boolean publiclyVisible) {
+        // Given
+        when(commonExportWorker.isExportEntityDeleted(9, ExportOrganisationUnit.class))
+            .thenReturn(Optional.of(publiclyVisible));
+        when(projectExportSource.markProjectsAndFundingsOfOrganisationUnitChanged(9))
+            .thenReturn(4);
+
+        // When
+        commonExportService.refreshOrganisationUnitReferences(9, publiclyVisible);
+
+        // Then
+        verify(projectExportSource).markProjectsAndFundingsOfOrganisationUnitChanged(9);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void shouldNotRefreshReferencesWhenExportAlreadyMatchesOrganisationUnitVisibility(
+        boolean publiclyVisible) {
+        // Given
+        when(commonExportWorker.isExportEntityDeleted(9, ExportOrganisationUnit.class))
+            .thenReturn(Optional.of(!publiclyVisible));
+
+        // When
+        commonExportService.refreshOrganisationUnitReferences(9, publiclyVisible);
+
+        // Then
+        verify(projectExportSource, never()).markProjectsAndFundingsOfOrganisationUnitChanged(
+            any());
+    }
+
+    @Test
+    void shouldNotRefreshReferencesWhenOrganisationUnitWasNeverExported() {
+        // Given
+        when(commonExportWorker.isExportEntityDeleted(9, ExportOrganisationUnit.class))
+            .thenReturn(Optional.empty());
+
+        // When
+        commonExportService.refreshOrganisationUnitReferences(9, false);
+
+        // Then
+        verify(projectExportSource, never()).markProjectsAndFundingsOfOrganisationUnitChanged(
+            any());
+    }
+
     @Test
     void shouldMarkUnarchivedThesisAsDeletedInCommonModel() {
         // When
