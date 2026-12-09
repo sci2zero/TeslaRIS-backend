@@ -14,7 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.document.ThesisType;
-import rs.teslaris.core.service.interfaces.institution.OrganisationUnitOutputConfigurationService;
+import rs.teslaris.core.service.interfaces.institution.OrganisationUnitAssociationConfigurationService;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
 import rs.teslaris.core.service.interfaces.user.UserService;
 import rs.teslaris.core.util.functional.Pair;
@@ -24,8 +24,8 @@ public class QueryUtil {
 
     public static final int NUMBER_OF_WORLD_COUNTRIES = 195;
     private static final int EARLIEST_PLAUSIBLE_PUBLICATION_YEAR = 1500;
-    private static OrganisationUnitOutputConfigurationService
-        organisationUnitOutputConfigurationService;
+    private static OrganisationUnitAssociationConfigurationService
+        associationConfigurationService;
     private static OrganisationUnitService organisationUnitService;
     private static UserService userService;
     // 195 countries exist at the moment, we can change this if need be
@@ -33,10 +33,9 @@ public class QueryUtil {
 
     @Autowired
     public QueryUtil(
-        OrganisationUnitOutputConfigurationService organisationUnitOutputConfigurationService,
+        OrganisationUnitAssociationConfigurationService associationConfigurationService,
         OrganisationUnitService organisationUnitService, UserService userService) {
-        QueryUtil.organisationUnitOutputConfigurationService =
-            organisationUnitOutputConfigurationService;
+        QueryUtil.associationConfigurationService = associationConfigurationService;
         QueryUtil.organisationUnitService = organisationUnitService;
         QueryUtil.userService = userService;
     }
@@ -57,26 +56,27 @@ public class QueryUtil {
         }));
     }
 
-    public static List<String> getOrganisationUnitOutputSearchFields(Integer organisationUnitId) {
+    public static List<String> getOrganisationUnitAssociationSearchFields(
+        Integer organisationUnitId) {
         var fields = new ArrayList<String>();
 
-        var outputConfiguration =
-            organisationUnitOutputConfigurationService.readOutputConfigurationForOrganisationUnit(
+        var associationConfiguration =
+            associationConfigurationService.readConfigurationForOrganisationUnit(
                 organisationUnitId);
 
-        if (!outputConfiguration.showOutputs()) {
+        if (!associationConfiguration.showOutputs()) {
             return Collections.emptyList();
         }
 
-        if (outputConfiguration.showBySpecifiedAffiliation()) {
+        if (associationConfiguration.showBySpecifiedAffiliation()) {
             fields.add("organisation_unit_ids_specified");
         }
 
-        if (outputConfiguration.showByPublicationYearEmployments()) {
+        if (associationConfiguration.showByPublicationYearEmployments()) {
             fields.add("organisation_unit_ids_year_of_publication");
         }
 
-        if (outputConfiguration.showByCurrentEmployments()) {
+        if (associationConfiguration.showByCurrentEmployments()) {
             fields.add("organisation_unit_ids_active");
         }
 

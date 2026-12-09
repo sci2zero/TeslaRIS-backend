@@ -12,21 +12,21 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import rs.teslaris.core.annotation.OrgUnitEditCheck;
-import rs.teslaris.core.dto.institution.OrganisationUnitOutputConfigurationDTO;
-import rs.teslaris.core.service.interfaces.institution.OrganisationUnitOutputConfigurationService;
+import rs.teslaris.core.dto.institution.OrganisationUnitAssociationConfigurationDTO;
+import rs.teslaris.core.service.interfaces.institution.OrganisationUnitAssociationConfigurationService;
 
 @RestController
-@RequestMapping("/api/organisation-unit/output-configuration")
+@RequestMapping("/api/organisation-unit/association-configuration")
 @RequiredArgsConstructor
-public class OrganisationUnitOutputConfigurationController {
+public class OrganisationUnitAssociationConfigurationController {
 
-    private final OrganisationUnitOutputConfigurationService
-        organisationUnitOutputConfigurationService;
+    private final OrganisationUnitAssociationConfigurationService
+        organisationUnitAssociationConfigurationService;
 
     @GetMapping("/{organisationUnitId}")
-    public OrganisationUnitOutputConfigurationDTO readConfigurationForInstitution(
+    public OrganisationUnitAssociationConfigurationDTO readConfigurationForInstitution(
         @PathVariable Integer organisationUnitId) {
-        return organisationUnitOutputConfigurationService.readOutputConfigurationForOrganisationUnit(
+        return organisationUnitAssociationConfigurationService.readConfigurationForOrganisationUnit(
             organisationUnitId);
     }
 
@@ -34,10 +34,10 @@ public class OrganisationUnitOutputConfigurationController {
     @PreAuthorize("hasAuthority('SAVE_OU_OUTPUT_CONFIGURATION')")
     @OrgUnitEditCheck
     @ResponseStatus(HttpStatus.ACCEPTED)
-    public OrganisationUnitOutputConfigurationDTO saveConfigurationForInstitution(
+    public OrganisationUnitAssociationConfigurationDTO saveConfigurationForInstitution(
         @PathVariable Integer organisationUnitId,
-        @RequestBody @Valid OrganisationUnitOutputConfigurationDTO configuration) {
-        return organisationUnitOutputConfigurationService.saveConfiguration(configuration,
+        @RequestBody @Valid OrganisationUnitAssociationConfigurationDTO configuration) {
+        return organisationUnitAssociationConfigurationService.saveConfiguration(configuration,
             organisationUnitId);
     }
 }

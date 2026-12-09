@@ -49,7 +49,7 @@ public class DocumentLeaderboardServiceImpl implements DocumentLeaderboardServic
             return Collections.emptyList();
         }
 
-        var searchFields = QueryUtil.getOrganisationUnitOutputSearchFields(institutionId);
+        var searchFields = QueryUtil.getOrganisationUnitAssociationSearchFields(institutionId);
 
         var eligibleOUIds =
             organisationUnitService.getOrganisationUnitIdsFromSubHierarchy(institutionId);
@@ -209,7 +209,7 @@ public class DocumentLeaderboardServiceImpl implements DocumentLeaderboardServic
     public List<Integer> getEligibleDocumentIds(Integer institutionId, Boolean onlyTheses,
                                                 List<ThesisType> allowedThesisTypes,
                                                 Integer from, Integer to) {
-        var searchFields = QueryUtil.getOrganisationUnitOutputSearchFields(institutionId);
+        var searchFields = QueryUtil.getOrganisationUnitAssociationSearchFields(institutionId);
 
         var allMergedOrganisationUnitIds = new HashSet<Integer>();
         if (onlyTheses) {

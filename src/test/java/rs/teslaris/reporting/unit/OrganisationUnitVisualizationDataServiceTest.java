@@ -40,7 +40,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.springframework.boot.test.context.SpringBootTest;
-import rs.teslaris.core.dto.institution.OrganisationUnitOutputConfigurationDTO;
+import rs.teslaris.core.dto.institution.OrganisationUnitAssociationConfigurationDTO;
 import rs.teslaris.core.dto.project.ProjectParticipationPeriodDTO;
 import rs.teslaris.core.model.commontypes.LanguageTag;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
@@ -312,7 +312,7 @@ class OrganisationUnitVisualizationDataServiceTest {
             var to = LocalDate.of(2023, 12, 31);
 
             queryUtilMock.when(
-                    () -> QueryUtil.getOrganisationUnitOutputSearchFields(organisationUnitId))
+                    () -> QueryUtil.getOrganisationUnitAssociationSearchFields(organisationUnitId))
                 .thenReturn(List.of("organisation_unit_ids", "organisation_unit_ids_active"));
 
             queryUtilMock.when(() -> QueryUtil.getAllMergedOrganisationUnitIds(organisationUnitId))
@@ -369,7 +369,7 @@ class OrganisationUnitVisualizationDataServiceTest {
             var to = LocalDate.of(2023, 12, 31);
 
             queryUtilMock.when(
-                    () -> QueryUtil.getOrganisationUnitOutputSearchFields(organisationUnitId))
+                    () -> QueryUtil.getOrganisationUnitAssociationSearchFields(organisationUnitId))
                 .thenReturn(List.of("organisation_unit_ids", "organisation_unit_ids_active"));
 
             queryUtilMock.when(() -> QueryUtil.getAllMergedOrganisationUnitIds(organisationUnitId))
@@ -399,7 +399,7 @@ class OrganisationUnitVisualizationDataServiceTest {
             var to = LocalDate.of(2023, 3, 31);
 
             queryUtilMock.when(
-                    () -> QueryUtil.getOrganisationUnitOutputSearchFields(organisationUnitId))
+                    () -> QueryUtil.getOrganisationUnitAssociationSearchFields(organisationUnitId))
                 .thenReturn(List.of("organisation_unit_ids", "organisation_unit_ids_active"));
 
             queryUtilMock.when(() -> QueryUtil.getAllMergedOrganisationUnitIds(organisationUnitId))
@@ -453,7 +453,7 @@ class OrganisationUnitVisualizationDataServiceTest {
             var to = LocalDate.of(2023, 3, 31);
 
             queryUtilMock.when(
-                    () -> QueryUtil.getOrganisationUnitOutputSearchFields(organisationUnitId))
+                    () -> QueryUtil.getOrganisationUnitAssociationSearchFields(organisationUnitId))
                 .thenReturn(List.of("organisation_unit_ids", "organisation_unit_ids_active"));
 
             queryUtilMock.when(() -> QueryUtil.getAllMergedOrganisationUnitIds(organisationUnitId))
@@ -482,7 +482,7 @@ class OrganisationUnitVisualizationDataServiceTest {
             var endYear = 2023;
 
             queryUtilMock.when(
-                    () -> QueryUtil.getOrganisationUnitOutputSearchFields(organisationUnitId))
+                    () -> QueryUtil.getOrganisationUnitAssociationSearchFields(organisationUnitId))
                 .thenReturn(List.of("organisation_unit_ids", "organisation_unit_ids_active"));
 
             queryUtilMock.when(() -> QueryUtil.getAllMergedOrganisationUnitIds(organisationUnitId))
@@ -531,7 +531,7 @@ class OrganisationUnitVisualizationDataServiceTest {
             var endYear = 2023;
 
             queryUtilMock.when(
-                    () -> QueryUtil.getOrganisationUnitOutputSearchFields(organisationUnitId))
+                    () -> QueryUtil.getOrganisationUnitAssociationSearchFields(organisationUnitId))
                 .thenReturn(List.of("organisation_unit_ids", "organisation_unit_ids_active"));
 
             queryUtilMock.when(() -> QueryUtil.getAllMergedOrganisationUnitIds(organisationUnitId))
@@ -764,8 +764,8 @@ class OrganisationUnitVisualizationDataServiceTest {
         assertEquals(0L, result.get(Year.of(2022)));
     }
 
-    private OrganisationUnitOutputConfigurationDTO mockOutputConfiguration() {
-        return new OrganisationUnitOutputConfigurationDTO(true, true, true, true);
+    private OrganisationUnitAssociationConfigurationDTO mockAssociationConfiguration() {
+        return new OrganisationUnitAssociationConfigurationDTO(true, true, true, true);
     }
 
     @Test

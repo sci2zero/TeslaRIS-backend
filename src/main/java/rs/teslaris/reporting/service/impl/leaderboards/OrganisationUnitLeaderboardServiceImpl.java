@@ -49,7 +49,7 @@ public class OrganisationUnitLeaderboardServiceImpl implements OrganisationUnitL
             return Collections.emptyList();
         }
 
-        var searchFields = QueryUtil.getOrganisationUnitOutputSearchFields(institutionId);
+        var searchFields = QueryUtil.getOrganisationUnitAssociationSearchFields(institutionId);
 
         var eligibleOUIds = getEligibleOrganisationUnitIds(institutionId);
         if (eligibleOUIds.isEmpty()) {
@@ -225,7 +225,7 @@ public class OrganisationUnitLeaderboardServiceImpl implements OrganisationUnitL
             return Collections.emptyList();
         }
 
-        var searchFields = QueryUtil.getOrganisationUnitOutputSearchFields(institutionId);
+        var searchFields = QueryUtil.getOrganisationUnitAssociationSearchFields(institutionId);
 
         var eligibleOUIds = getEligibleOrganisationUnitIds(institutionId);
         if (eligibleOUIds.isEmpty()) {

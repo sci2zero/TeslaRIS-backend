@@ -11,10 +11,10 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
-import rs.teslaris.core.dto.institution.OrganisationUnitOutputConfigurationDTO;
+import rs.teslaris.core.dto.institution.OrganisationUnitAssociationConfigurationDTO;
 
 @SpringBootTest
-public class OrganisationUnitOutputConfigurationControllerTest extends BaseTest {
+public class OrganisationUnitAssociationConfigurationControllerTest extends BaseTest {
 
     @Autowired
     private ObjectMapper objectMapper;
@@ -22,12 +22,12 @@ public class OrganisationUnitOutputConfigurationControllerTest extends BaseTest 
 
     @Test
     @WithMockUser(username = "test.editor@test.com", password = "testEditor")
-    public void testReadOUOutputConfiguration() throws Exception {
+    public void testReadOUAssociationConfiguration() throws Exception {
         String jwtToken = authenticateInstitutionalEditorAndGetToken();
 
         mockMvc.perform(
                 MockMvcRequestBuilders.get(
-                        "http://localhost:8081/api/organisation-unit/output-configuration/{organisationUnitId}",
+                        "http://localhost:8081/api/organisation-unit/association-configuration/{organisationUnitId}",
                         1)
                     .contentType(MediaType.APPLICATION_JSON)
                     .header(HttpHeaders.AUTHORIZATION, "Bearer " + jwtToken))
@@ -39,12 +39,13 @@ public class OrganisationUnitOutputConfigurationControllerTest extends BaseTest 
     public void testSaveConfiguration() throws Exception {
         String jwtToken = authenticateInstitutionalEditorAndGetToken();
 
-        var configurationDTO = new OrganisationUnitOutputConfigurationDTO(true, false, true, true);
+        var configurationDTO =
+            new OrganisationUnitAssociationConfigurationDTO(true, false, true, true);
 
         String requestBody = objectMapper.writeValueAsString(configurationDTO);
         mockMvc.perform(
                 MockMvcRequestBuilders.patch(
-                        "http://localhost:8081/api/organisation-unit/output-configuration/{organisationUnitId}",
+                        "http://localhost:8081/api/organisation-unit/association-configuration/{organisationUnitId}",
                         1)
                     .content(requestBody)
                     .contentType(MediaType.APPLICATION_JSON)

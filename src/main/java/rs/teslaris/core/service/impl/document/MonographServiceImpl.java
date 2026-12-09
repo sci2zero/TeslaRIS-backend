@@ -51,7 +51,7 @@ import rs.teslaris.core.service.interfaces.document.EventService;
 import rs.teslaris.core.service.interfaces.document.JournalService;
 import rs.teslaris.core.service.interfaces.document.MonographService;
 import rs.teslaris.core.service.interfaces.document.PublisherService;
-import rs.teslaris.core.service.interfaces.institution.OrganisationUnitOutputConfigurationService;
+import rs.teslaris.core.service.interfaces.institution.OrganisationUnitAssociationConfigurationService;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitTrustConfigurationService;
 import rs.teslaris.core.service.interfaces.person.PersonContributionService;
@@ -111,7 +111,7 @@ public class MonographServiceImpl extends DocumentPublicationServiceImpl impleme
                                 SearchFieldsLoader searchFieldsLoader,
                                 OrganisationUnitTrustConfigurationService organisationUnitTrustConfigurationService,
                                 InvolvementRepository involvementRepository,
-                                OrganisationUnitOutputConfigurationService organisationUnitOutputConfigurationService,
+                                OrganisationUnitAssociationConfigurationService organisationUnitAssociationConfigurationService,
                                 DocumentLookupService documentLookupService,
                                 CountryService countryService,
                                 AssessmentGroupResolver assessmentGroupResolver,
@@ -128,7 +128,7 @@ public class MonographServiceImpl extends DocumentPublicationServiceImpl impleme
             applicationEventPublisher, crisContextInformationService, personContributionService,
             expressionTransformer, eventService, commissionRepository, searchFieldsLoader,
             organisationUnitTrustConfigurationService, involvementRepository,
-            organisationUnitOutputConfigurationService, documentLookupService, countryService,
+            organisationUnitAssociationConfigurationService, documentLookupService, countryService,
             assessmentGroupResolver, researchAreaService);
         this.monographJPAService = monographJPAService;
         this.languageService = languageService;

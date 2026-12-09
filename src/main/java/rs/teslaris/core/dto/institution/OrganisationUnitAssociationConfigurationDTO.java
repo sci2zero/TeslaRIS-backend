@@ -2,7 +2,7 @@ package rs.teslaris.core.dto.institution;
 
 import jakarta.validation.constraints.NotNull;
 
-public record OrganisationUnitOutputConfigurationDTO(
+public record OrganisationUnitAssociationConfigurationDTO(
     @NotNull(message = "You have to specify whether you want to show outputs.")
     Boolean showOutputs,
 

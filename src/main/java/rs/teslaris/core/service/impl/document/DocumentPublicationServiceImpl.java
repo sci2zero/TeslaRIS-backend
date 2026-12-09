@@ -89,7 +89,7 @@ import rs.teslaris.core.service.interfaces.document.DocumentFileService;
 import rs.teslaris.core.service.interfaces.document.DocumentLookupService;
 import rs.teslaris.core.service.interfaces.document.DocumentPublicationService;
 import rs.teslaris.core.service.interfaces.document.EventService;
-import rs.teslaris.core.service.interfaces.institution.OrganisationUnitOutputConfigurationService;
+import rs.teslaris.core.service.interfaces.institution.OrganisationUnitAssociationConfigurationService;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitTrustConfigurationService;
 import rs.teslaris.core.service.interfaces.person.PersonContributionService;
@@ -155,8 +155,8 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
 
     private final InvolvementRepository involvementRepository;
 
-    private final OrganisationUnitOutputConfigurationService
-        organisationUnitOutputConfigurationService;
+    private final OrganisationUnitAssociationConfigurationService
+        organisationUnitAssociationConfigurationService;
 
     private final DocumentLookupService documentLookupService;
 
@@ -339,20 +339,20 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
                 null, null,
                 null, null);
 
-        var outputConfiguration =
-            organisationUnitOutputConfigurationService.readOutputConfigurationForOrganisationUnit(
+        var associationConfiguration =
+            organisationUnitAssociationConfigurationService.readConfigurationForOrganisationUnit(
                 organisationUnitId);
 
-        if (!outputConfiguration.showOutputs() ||
-            (!outputConfiguration.showBySpecifiedAffiliation() &&
-                !outputConfiguration.showByPublicationYearEmployments() &&
-                !outputConfiguration.showByCurrentEmployments())) {
+        if (!associationConfiguration.showOutputs() ||
+            (!associationConfiguration.showBySpecifiedAffiliation() &&
+                !associationConfiguration.showByPublicationYearEmployments() &&
+                !associationConfiguration.showByCurrentEmployments())) {
             return Page.empty();
         }
 
         List<Query> orgUnitFilters = new ArrayList<>();
 
-        if (outputConfiguration.showBySpecifiedAffiliation()) {
+        if (associationConfiguration.showBySpecifiedAffiliation()) {
             orgUnitFilters.add(TermsQuery.of(t -> t
                 .field("organisation_unit_ids_specified")
                 .terms(v -> v.value(
@@ -363,7 +363,7 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
             )._toQuery());
         }
 
-        if (outputConfiguration.showByPublicationYearEmployments()) {
+        if (associationConfiguration.showByPublicationYearEmployments()) {
             orgUnitFilters.add(TermsQuery.of(t -> t
                 .field("organisation_unit_ids_year_of_publication")
                 .terms(v -> v.value(
@@ -374,7 +374,7 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
             )._toQuery());
         }
 
-        if (outputConfiguration.showByCurrentEmployments()) {
+        if (associationConfiguration.showByCurrentEmployments()) {
             orgUnitFilters.add(TermsQuery.of(t -> t
                 .field("organisation_unit_ids_active")
                 .terms(v -> v.value(

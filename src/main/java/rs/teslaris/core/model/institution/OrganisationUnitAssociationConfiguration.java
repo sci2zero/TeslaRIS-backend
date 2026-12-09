@@ -18,7 +18,7 @@ import rs.teslaris.core.model.commontypes.BaseEntity;
 @AllArgsConstructor
 @Entity
 @Table(name = "organisation_unit_outputs")
-public class OrganisationUnitOutputConfiguration extends BaseEntity {
+public class OrganisationUnitAssociationConfiguration extends BaseEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "organisation_unit_id")

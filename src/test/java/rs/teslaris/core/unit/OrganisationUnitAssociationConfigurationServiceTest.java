@@ -9,43 +9,43 @@ import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.springframework.boot.test.context.SpringBootTest;
-import rs.teslaris.core.dto.institution.OrganisationUnitOutputConfigurationDTO;
+import rs.teslaris.core.dto.institution.OrganisationUnitAssociationConfigurationDTO;
 import rs.teslaris.core.model.institution.OrganisationUnit;
-import rs.teslaris.core.model.institution.OrganisationUnitOutputConfiguration;
-import rs.teslaris.core.repository.institution.OrganisationUnitOutputConfigurationRepository;
-import rs.teslaris.core.service.impl.institution.OrganisationUnitOutputConfigurationServiceImpl;
+import rs.teslaris.core.model.institution.OrganisationUnitAssociationConfiguration;
+import rs.teslaris.core.repository.institution.OrganisationUnitAssociationConfigurationRepository;
+import rs.teslaris.core.service.impl.institution.OrganisationUnitAssociationConfigurationServiceImpl;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
 
 @SpringBootTest
-class OrganisationUnitOutputConfigurationServiceTest {
+class OrganisationUnitAssociationConfigurationServiceTest {
 
     @Mock
-    private OrganisationUnitOutputConfigurationRepository
-        organisationUnitOutputConfigurationRepository;
+    private OrganisationUnitAssociationConfigurationRepository
+        associationConfigurationRepository;
 
     @Mock
     private OrganisationUnitService organisationUnitService;
 
     @InjectMocks
-    private OrganisationUnitOutputConfigurationServiceImpl service;
+    private OrganisationUnitAssociationConfigurationServiceImpl service;
 
 
     @Test
     void shouldReturnConfigurationWhenConfigurationExists() {
         //given
         var organisationUnitId = 1;
-        var existingConfiguration = new OrganisationUnitOutputConfiguration();
+        var existingConfiguration = new OrganisationUnitAssociationConfiguration();
         existingConfiguration.setShowOutputs(false);
         existingConfiguration.setShowBySpecifiedAffiliation(true);
         existingConfiguration.setShowByPublicationYearEmployments(false);
         existingConfiguration.setShowByCurrentEmployments(true);
 
-        when(organisationUnitOutputConfigurationRepository.findConfigurationForOrganisationUnit(
+        when(associationConfigurationRepository.findConfigurationForOrganisationUnit(
             organisationUnitId))
             .thenReturn(Optional.of(existingConfiguration));
 
         //when
-        var result = service.readOutputConfigurationForOrganisationUnit(organisationUnitId);
+        var result = service.readConfigurationForOrganisationUnit(organisationUnitId);
 
         //then
         assertThat(result.showOutputs()).isFalse();
@@ -58,12 +58,12 @@ class OrganisationUnitOutputConfigurationServiceTest {
     void shouldReturnDefaultConfigurationWhenConfigurationDoesNotExist() {
         //given
         var organisationUnitId = 2;
-        when(organisationUnitOutputConfigurationRepository.findConfigurationForOrganisationUnit(
+        when(associationConfigurationRepository.findConfigurationForOrganisationUnit(
             organisationUnitId))
             .thenReturn(Optional.empty());
 
         //when
-        var result = service.readOutputConfigurationForOrganisationUnit(organisationUnitId);
+        var result = service.readConfigurationForOrganisationUnit(organisationUnitId);
 
         //then
         assertThat(result.showOutputs()).isTrue();
@@ -76,15 +76,15 @@ class OrganisationUnitOutputConfigurationServiceTest {
     void shouldUpdateConfigurationWhenConfigurationExists() {
         //given
         var organisationUnitId = 3;
-        var dto = new OrganisationUnitOutputConfigurationDTO(false, false, true, false);
+        var dto = new OrganisationUnitAssociationConfigurationDTO(false, false, true, false);
 
-        var existingConfiguration = new OrganisationUnitOutputConfiguration();
+        var existingConfiguration = new OrganisationUnitAssociationConfiguration();
         existingConfiguration.setShowOutputs(true);
         existingConfiguration.setShowBySpecifiedAffiliation(true);
         existingConfiguration.setShowByPublicationYearEmployments(true);
         existingConfiguration.setShowByCurrentEmployments(true);
 
-        when(organisationUnitOutputConfigurationRepository.findConfigurationForOrganisationUnit(
+        when(associationConfigurationRepository.findConfigurationForOrganisationUnit(
             organisationUnitId))
             .thenReturn(Optional.of(existingConfiguration));
 
@@ -97,7 +97,7 @@ class OrganisationUnitOutputConfigurationServiceTest {
         assertThat(existingConfiguration.getShowBySpecifiedAffiliation()).isFalse();
         assertThat(existingConfiguration.getShowByPublicationYearEmployments()).isTrue();
         assertThat(existingConfiguration.getShowByCurrentEmployments()).isFalse();
-        verify(organisationUnitOutputConfigurationRepository).findConfigurationForOrganisationUnit(
+        verify(associationConfigurationRepository).findConfigurationForOrganisationUnit(
             organisationUnitId);
     }
 
@@ -105,12 +105,12 @@ class OrganisationUnitOutputConfigurationServiceTest {
     void shouldCreateNewConfigurationWhenConfigurationDoesNotExist() {
         //given
         var organisationUnitId = 4;
-        var dto = new OrganisationUnitOutputConfigurationDTO(true, false, false, true);
+        var dto = new OrganisationUnitAssociationConfigurationDTO(true, false, false, true);
 
         var organisationUnit = new OrganisationUnit();
         organisationUnit.setId(organisationUnitId);
 
-        when(organisationUnitOutputConfigurationRepository.findConfigurationForOrganisationUnit(
+        when(associationConfigurationRepository.findConfigurationForOrganisationUnit(
             organisationUnitId))
             .thenReturn(Optional.empty());
         when(organisationUnitService.findOrganisationUnitById(organisationUnitId))
@@ -121,7 +121,7 @@ class OrganisationUnitOutputConfigurationServiceTest {
 
         //then
         assertThat(result).isEqualTo(dto);
-        verify(organisationUnitOutputConfigurationRepository).findConfigurationForOrganisationUnit(
+        verify(associationConfigurationRepository).findConfigurationForOrganisationUnit(
             organisationUnitId);
         verify(organisationUnitService).findOrganisationUnitById(organisationUnitId);
     }

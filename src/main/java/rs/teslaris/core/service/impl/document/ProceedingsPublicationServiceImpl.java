@@ -49,7 +49,7 @@ import rs.teslaris.core.service.interfaces.document.DocumentLookupService;
 import rs.teslaris.core.service.interfaces.document.EventService;
 import rs.teslaris.core.service.interfaces.document.ProceedingsPublicationService;
 import rs.teslaris.core.service.interfaces.document.ProceedingsService;
-import rs.teslaris.core.service.interfaces.institution.OrganisationUnitOutputConfigurationService;
+import rs.teslaris.core.service.interfaces.institution.OrganisationUnitAssociationConfigurationService;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitTrustConfigurationService;
 import rs.teslaris.core.service.interfaces.person.PersonContributionService;
@@ -98,7 +98,7 @@ public class ProceedingsPublicationServiceImpl extends DocumentPublicationServic
                                              SearchFieldsLoader searchFieldsLoader,
                                              OrganisationUnitTrustConfigurationService organisationUnitTrustConfigurationService,
                                              InvolvementRepository involvementRepository,
-                                             OrganisationUnitOutputConfigurationService organisationUnitOutputConfigurationService,
+                                             OrganisationUnitAssociationConfigurationService organisationUnitAssociationConfigurationService,
                                              DocumentLookupService documentLookupService,
                                              CountryService countryService,
                                              AssessmentGroupResolver assessmentGroupResolver,
@@ -114,7 +114,7 @@ public class ProceedingsPublicationServiceImpl extends DocumentPublicationServic
             applicationEventPublisher, crisContextInformationService, personContributionService,
             expressionTransformer, eventService, commissionRepository, searchFieldsLoader,
             organisationUnitTrustConfigurationService, involvementRepository,
-            organisationUnitOutputConfigurationService, documentLookupService, countryService,
+            organisationUnitAssociationConfigurationService, documentLookupService, countryService,
             assessmentGroupResolver, researchAreaService);
         this.proceedingPublicationJPAService = proceedingPublicationJPAService;
         this.proceedingsService = proceedingsService;
