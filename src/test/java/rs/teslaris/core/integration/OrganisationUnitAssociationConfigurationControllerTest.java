@@ -52,8 +52,8 @@ public class OrganisationUnitAssociationConfigurationControllerTest extends Base
                     .header(HttpHeaders.AUTHORIZATION, "Bearer " + jwtToken))
             .andExpect(status().isAccepted())
             .andExpect(jsonPath("$.showOutputs").value("true"))
-            .andExpect(jsonPath("$.showBySpecifiedAffiliation").value("false"))
-            .andExpect(jsonPath("$.showByPublicationYearEmployments").value("true"))
-            .andExpect(jsonPath("$.showByCurrentEmployments").value("true"));
+            .andExpect(jsonPath("$.includeBySpecifiedAffiliation").value("false"))
+            .andExpect(jsonPath("$.includeByEmploymentDuringContribution").value("true"))
+            .andExpect(jsonPath("$.includeByCurrentEmployment").value("true"));
     }
 }

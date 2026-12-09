@@ -344,15 +344,15 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
                 organisationUnitId);
 
         if (!associationConfiguration.showOutputs() ||
-            (!associationConfiguration.showBySpecifiedAffiliation() &&
-                !associationConfiguration.showByPublicationYearEmployments() &&
-                !associationConfiguration.showByCurrentEmployments())) {
+            (!associationConfiguration.includeBySpecifiedAffiliation() &&
+                !associationConfiguration.includeByEmploymentDuringContribution() &&
+                !associationConfiguration.includeByCurrentEmployment())) {
             return Page.empty();
         }
 
         List<Query> orgUnitFilters = new ArrayList<>();
 
-        if (associationConfiguration.showBySpecifiedAffiliation()) {
+        if (associationConfiguration.includeBySpecifiedAffiliation()) {
             orgUnitFilters.add(TermsQuery.of(t -> t
                 .field("organisation_unit_ids_specified")
                 .terms(v -> v.value(
@@ -363,7 +363,7 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
             )._toQuery());
         }
 
-        if (associationConfiguration.showByPublicationYearEmployments()) {
+        if (associationConfiguration.includeByEmploymentDuringContribution()) {
             orgUnitFilters.add(TermsQuery.of(t -> t
                 .field("organisation_unit_ids_year_of_publication")
                 .terms(v -> v.value(
@@ -374,7 +374,7 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
             )._toQuery());
         }
 
-        if (associationConfiguration.showByCurrentEmployments()) {
+        if (associationConfiguration.includeByCurrentEmployment()) {
             orgUnitFilters.add(TermsQuery.of(t -> t
                 .field("organisation_unit_ids_active")
                 .terms(v -> v.value(

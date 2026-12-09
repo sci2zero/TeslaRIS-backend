@@ -28,11 +28,11 @@ public class OrganisationUnitAssociationConfiguration extends BaseEntity {
     private Boolean showOutputs = true;
 
     @Column(name = "show_by_specified_affiliation")
-    private Boolean showBySpecifiedAffiliation = true;
+    private Boolean includeBySpecifiedAffiliation = true;
 
     @Column(name = "show_by_publication_year_employments")
-    private Boolean showByPublicationYearEmployments = true;
+    private Boolean includeByEmploymentDuringContribution = true;
 
     @Column(name = "show_by_current_employments")
-    private Boolean showByCurrentEmployments = true;
+    private Boolean includeByCurrentEmployment = true;
 }

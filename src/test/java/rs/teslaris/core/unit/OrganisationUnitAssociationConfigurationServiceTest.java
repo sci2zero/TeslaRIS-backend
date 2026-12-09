@@ -36,9 +36,9 @@ class OrganisationUnitAssociationConfigurationServiceTest {
         var organisationUnitId = 1;
         var existingConfiguration = new OrganisationUnitAssociationConfiguration();
         existingConfiguration.setShowOutputs(false);
-        existingConfiguration.setShowBySpecifiedAffiliation(true);
-        existingConfiguration.setShowByPublicationYearEmployments(false);
-        existingConfiguration.setShowByCurrentEmployments(true);
+        existingConfiguration.setIncludeBySpecifiedAffiliation(true);
+        existingConfiguration.setIncludeByEmploymentDuringContribution(false);
+        existingConfiguration.setIncludeByCurrentEmployment(true);
 
         when(associationConfigurationRepository.findConfigurationForOrganisationUnit(
             organisationUnitId))
@@ -49,9 +49,9 @@ class OrganisationUnitAssociationConfigurationServiceTest {
 
         //then
         assertThat(result.showOutputs()).isFalse();
-        assertThat(result.showBySpecifiedAffiliation()).isTrue();
-        assertThat(result.showByPublicationYearEmployments()).isFalse();
-        assertThat(result.showByCurrentEmployments()).isTrue();
+        assertThat(result.includeBySpecifiedAffiliation()).isTrue();
+        assertThat(result.includeByEmploymentDuringContribution()).isFalse();
+        assertThat(result.includeByCurrentEmployment()).isTrue();
     }
 
     @Test
@@ -67,9 +67,9 @@ class OrganisationUnitAssociationConfigurationServiceTest {
 
         //then
         assertThat(result.showOutputs()).isTrue();
-        assertThat(result.showBySpecifiedAffiliation()).isTrue();
-        assertThat(result.showByPublicationYearEmployments()).isTrue();
-        assertThat(result.showByCurrentEmployments()).isTrue();
+        assertThat(result.includeBySpecifiedAffiliation()).isTrue();
+        assertThat(result.includeByEmploymentDuringContribution()).isTrue();
+        assertThat(result.includeByCurrentEmployment()).isTrue();
     }
 
     @Test
@@ -80,9 +80,9 @@ class OrganisationUnitAssociationConfigurationServiceTest {
 
         var existingConfiguration = new OrganisationUnitAssociationConfiguration();
         existingConfiguration.setShowOutputs(true);
-        existingConfiguration.setShowBySpecifiedAffiliation(true);
-        existingConfiguration.setShowByPublicationYearEmployments(true);
-        existingConfiguration.setShowByCurrentEmployments(true);
+        existingConfiguration.setIncludeBySpecifiedAffiliation(true);
+        existingConfiguration.setIncludeByEmploymentDuringContribution(true);
+        existingConfiguration.setIncludeByCurrentEmployment(true);
 
         when(associationConfigurationRepository.findConfigurationForOrganisationUnit(
             organisationUnitId))
@@ -94,9 +94,9 @@ class OrganisationUnitAssociationConfigurationServiceTest {
         //then
         assertThat(result).isEqualTo(dto);
         assertThat(existingConfiguration.getShowOutputs()).isFalse();
-        assertThat(existingConfiguration.getShowBySpecifiedAffiliation()).isFalse();
-        assertThat(existingConfiguration.getShowByPublicationYearEmployments()).isTrue();
-        assertThat(existingConfiguration.getShowByCurrentEmployments()).isFalse();
+        assertThat(existingConfiguration.getIncludeBySpecifiedAffiliation()).isFalse();
+        assertThat(existingConfiguration.getIncludeByEmploymentDuringContribution()).isTrue();
+        assertThat(existingConfiguration.getIncludeByCurrentEmployment()).isFalse();
         verify(associationConfigurationRepository).findConfigurationForOrganisationUnit(
             organisationUnitId);
     }

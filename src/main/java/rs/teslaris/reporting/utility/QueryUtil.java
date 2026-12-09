@@ -68,15 +68,15 @@ public class QueryUtil {
             return Collections.emptyList();
         }
 
-        if (associationConfiguration.showBySpecifiedAffiliation()) {
+        if (associationConfiguration.includeBySpecifiedAffiliation()) {
             fields.add("organisation_unit_ids_specified");
         }
 
-        if (associationConfiguration.showByPublicationYearEmployments()) {
+        if (associationConfiguration.includeByEmploymentDuringContribution()) {
             fields.add("organisation_unit_ids_year_of_publication");
         }
 
-        if (associationConfiguration.showByCurrentEmployments()) {
+        if (associationConfiguration.includeByCurrentEmployment()) {
             fields.add("organisation_unit_ids_active");
         }
 
