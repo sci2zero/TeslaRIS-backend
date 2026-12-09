@@ -19,6 +19,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.SQLRestriction;
@@ -123,6 +124,16 @@ public class ResearchInfrastructure extends BaseEntity implements PublicationCan
         @AttributeOverride(name = "text", column = @Column(name = "date_decommissioned_text"))
     })
     private FlexibleDate dateDecommissioned;
+
+    @OneToMany(mappedBy = "sourceResearchInfrastructure", fetch = FetchType.LAZY,
+        cascade = CascadeType.ALL, orphanRemoval = true)
+    @BatchSize(size = 50)
+    private Set<ResearchInfrastructureRelation> relations = new HashSet<>();
+
+    @OneToMany(mappedBy = "researchInfrastructure", fetch = FetchType.LAZY,
+        cascade = CascadeType.ALL, orphanRemoval = true)
+    @BatchSize(size = 50)
+    private Set<ResearchInfrastructureOperationalPeriod> operationalPeriods = new HashSet<>();
 
     /**
      * Do not add this field to a DTO, because a change to it must not make a new revision.
