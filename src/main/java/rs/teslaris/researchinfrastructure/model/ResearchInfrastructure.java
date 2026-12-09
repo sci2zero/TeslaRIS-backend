@@ -146,6 +146,9 @@ public class ResearchInfrastructure extends BaseEntity implements PublicationCan
     @BatchSize(size = 50)
     private Set<ResearchInfrastructureOperationalPeriod> operationalPeriods = new HashSet<>();
 
+    @OneToMany(mappedBy = "researchInfrastructure", fetch = FetchType.LAZY)
+    private Set<ResearchInfrastructureDocument> documents = new HashSet<>();
+
     /**
      * Do not add this field to a DTO, because a change to it must not make a new revision.
      */
