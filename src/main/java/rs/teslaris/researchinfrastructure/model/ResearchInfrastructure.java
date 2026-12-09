@@ -125,6 +125,17 @@ public class ResearchInfrastructure extends BaseEntity implements PublicationCan
     })
     private FlexibleDate dateDecommissioned;
 
+    @OneToMany(mappedBy = "researchInfrastructure", fetch = FetchType.LAZY,
+        cascade = CascadeType.ALL, orphanRemoval = true)
+    @BatchSize(size = 50)
+    private Set<PersonResearchInfrastructureContribution> persons = new HashSet<>();
+
+    @OneToMany(mappedBy = "researchInfrastructure", fetch = FetchType.LAZY,
+        cascade = CascadeType.ALL, orphanRemoval = true)
+    @BatchSize(size = 50)
+    private Set<OrganisationUnitResearchInfrastructureContribution> organisations =
+        new HashSet<>();
+
     @OneToMany(mappedBy = "sourceResearchInfrastructure", fetch = FetchType.LAZY,
         cascade = CascadeType.ALL, orphanRemoval = true)
     @BatchSize(size = 50)
