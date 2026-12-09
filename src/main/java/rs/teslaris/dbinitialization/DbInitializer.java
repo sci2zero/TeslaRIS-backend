@@ -49,6 +49,8 @@ public class DbInitializer implements ApplicationRunner {
 
     private final ResearchAreaDataInitializer researchAreaDataInitializer;
 
+    private final ResearchInfrastructureDataInitializer researchInfrastructureDataInitializer;
+
     private final CountryDataInitializer countryDataInitializer;
 
     private final CurrencyDataInitializer currencyDataInitializer;
@@ -115,6 +117,8 @@ public class DbInitializer implements ApplicationRunner {
                 authorities.institutionalLibrarian(), authorities.headOfLibrary(),
                 authorities.promotionRegistryAdministrator(), commissions.a, commissions.b,
                 true);
+            researchInfrastructureDataInitializer.initializeResearchInfrastructureTestingData(
+                languages.englishTag(), languages.serbianTag(), languages.serbianCyrillicTag());
         }
 
         ///////////////////// POST-COMMIT WORK /////////////////////

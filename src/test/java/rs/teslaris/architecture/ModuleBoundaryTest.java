@@ -31,8 +31,8 @@ public class ModuleBoundaryTest {
     private static final String SHARED_MODULE = "core";
 
     private static final List<String> MODULES = List.of(
-        "assessment", "exporter", "importer", "migrator", "project", "reporting", "revisioner",
-        "thesislibrary"
+        "assessment", "exporter", "importer", "migrator", "project", "reporting",
+        "researchinfrastructure", "revisioner", "thesislibrary"
     );
 
     private static final Map<String, Set<String>> KNOWN_EXCEPTIONS = Map.of();

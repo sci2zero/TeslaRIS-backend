@@ -229,6 +229,7 @@ public class AuthorityDataInitializer {
         var manageDataQualityPolicy = new Privilege("MANAGE_DATA_QUALITY_POLICY");
         var editCurrencies = new Privilege("EDIT_CURRENCIES");
         var pushExportData = new Privilege("PUSH_EXPORT_DATA");
+        var editResearchInfrastructureTypes = new Privilege("EDIT_RESEARCH_INFRASTRUCTURE_TYPES");
 
         privilegeRepository.saveAll(
             Arrays.asList(allowAccountTakeover, takeRoleOfUser, deactivateUser, updateProfile,
@@ -282,7 +283,7 @@ public class AuthorityDataInitializer {
                 unbindYourselfFromProject, unbindEmployeesFromProject,
                 restoreEntityRevision, backfillEntityRevision, assessDataQuality,
                 saveModuleAccessConfiguration, manageDataQualityFixators, editCurrencies,
-                pushExportData, manageDataQualityPolicy
+                pushExportData, manageDataQualityPolicy, editResearchInfrastructureTypes
             ));
 
         return new Privileges(
@@ -344,7 +345,7 @@ public class AuthorityDataInitializer {
             unbindYourselfFromProject, unbindEmployeesFromProject,
             restoreEntityRevision, backfillEntityRevision, assessDataQuality,
             saveModuleAccessConfiguration, manageDataQualityFixators, editCurrencies,
-            pushExportData, manageDataQualityPolicy);
+            pushExportData, manageDataQualityPolicy, editResearchInfrastructureTypes);
     }
 
     private Authority adminAuthority(Privileges p) {
@@ -431,7 +432,7 @@ public class AuthorityDataInitializer {
                 p.restoreEntityRevision(), p.backfillEntityRevision(), p.assessDataQuality(),
                 p.saveModuleAccessConfiguration(), p.manageDataQualityFixators(),
                 p.manageDataQualityPolicy(),
-                p.editCurrencies(), p.pushExportData()
+                p.editCurrencies(), p.pushExportData(), p.editResearchInfrastructureTypes()
             )));
     }
 
@@ -715,7 +716,8 @@ public class AuthorityDataInitializer {
         Privilege manageDataQualityFixators,
         Privilege editCurrencies,
         Privilege pushExportData,
-        Privilege manageDataQualityPolicy
+        Privilege manageDataQualityPolicy,
+        Privilege editResearchInfrastructureTypes
     ) {
     }
 }
