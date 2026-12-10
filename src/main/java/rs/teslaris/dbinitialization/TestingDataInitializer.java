@@ -1554,7 +1554,7 @@ public class TestingDataInitializer {
         thesisRepository.save(dummyDocument);
 
         projectDataInitializer.initializeProjectTestingData(englishTag, dummyOU, dummyOU2,
-            person1, dummyDocument);
+            person1, person2, dummyDocument);
     }
 
     private PersonEventContribution eventContribution(Person person, OrganisationUnit institution,

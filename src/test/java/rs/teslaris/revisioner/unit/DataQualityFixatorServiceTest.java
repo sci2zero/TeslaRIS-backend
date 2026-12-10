@@ -16,8 +16,11 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.util.ReflectionTestUtils;
 import rs.teslaris.core.util.exceptionhandling.exception.FixatorPipelineAlreadyExistsException;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
+import rs.teslaris.core.util.exceptionhandling.exception.TypeNotAllowedException;
+import rs.teslaris.core.util.migration.MigrationEntityTypeCatalog;
 import rs.teslaris.revisioner.dto.DataQualityFixatorPipelineDTO;
 import rs.teslaris.revisioner.model.fixator.DataQualityFixatorPipeline;
 import rs.teslaris.revisioner.repository.DataQualityFixatorPipelineRepository;
@@ -38,6 +41,9 @@ public class DataQualityFixatorServiceTest {
     @Mock
     private DataQualityFixatorRegistry dataQualityFixatorRegistry;
 
+    @Mock
+    private MigrationEntityTypeCatalog migrationEntityTypeCatalog;
+
     @InjectMocks
     private DataQualityFixatorServiceImpl dataQualityFixatorService;
 
@@ -56,14 +62,14 @@ public class DataQualityFixatorServiceTest {
 
     private FixatorPipeline configured(String name, int version) {
         return new FixatorPipeline(name, PROFILE, version, List.of("titleTooLong"),
-            List.of("noIdentifierPresent"), List.of(), true, false, null);
+            List.of("noIdentifierPresent"), List.of(), true, false, null, List.of());
     }
 
     private DataQualityFixatorPipelineDTO dto(String name, Integer version, String profileName,
                                               List<String> remarkKeys,
                                               List<String> appliedFixators) {
         return new DataQualityFixatorPipelineDTO(name, profileName, version, remarkKeys,
-            List.of("noIdentifierPresent"), appliedFixators, false, false, null);
+            List.of("noIdentifierPresent"), appliedFixators, false, false, null, List.of());
     }
 
     @Test
@@ -117,7 +123,7 @@ public class DataQualityFixatorServiceTest {
     public void shouldSeedPipelineWithoutSkippedRemarkKeysAsEmptyList() {
         var configuredPipeline =
             new FixatorPipeline("titles", PROFILE, 1, List.of("titleTooLong"), null, List.of(),
-                false, false, null);
+                false, false, null, List.of());
 
         when(dataQualityFixatorPipelineRepository.findByPipelineName("titles")).thenReturn(
             Optional.empty());
@@ -251,7 +257,7 @@ public class DataQualityFixatorServiceTest {
 
             result = dataQualityFixatorService.createPipeline(
                 new DataQualityFixatorPipelineDTO("titles", PROFILE, null,
-                    List.of("titleTooLong"), null, List.of(), false, false, null));
+                    List.of("titleTooLong"), null, List.of(), false, false, null, List.of()));
         }
 
         assertEquals(List.of(), result.explicitlySkippedRemarkKeys());
@@ -296,7 +302,7 @@ public class DataQualityFixatorServiceTest {
             assertThrows(FixatorPipelineAlreadyExistsException.class,
                 () -> dataQualityFixatorService.createPipeline(
                     new DataQualityFixatorPipelineDTO("titles", PROFILE, null,
-                        List.of("titleTooLong"), null, List.of(), false, true, 2)));
+                        List.of("titleTooLong"), null, List.of(), false, true, 2, List.of())));
         }
 
         verify(dataQualityFixatorPipelineRepository, never()).save(any());
@@ -323,7 +329,7 @@ public class DataQualityFixatorServiceTest {
 
             result = dataQualityFixatorService.updatePipeline("titles",
                 new DataQualityFixatorPipelineDTO("titles", PROFILE, null,
-                    List.of("titleTooLong"), null, List.of(), false, true, 2));
+                    List.of("titleTooLong"), null, List.of(), false, true, 2, List.of()));
         }
 
         assertEquals(2, result.migrationOrder());
@@ -351,7 +357,7 @@ public class DataQualityFixatorServiceTest {
 
             result = dataQualityFixatorService.createPipeline(
                 new DataQualityFixatorPipelineDTO("titles", PROFILE, null,
-                    List.of("titleTooLong"), null, List.of(), false, true, null));
+                    List.of("titleTooLong"), null, List.of(), false, true, null, List.of()));
         }
 
         assertEquals(true, result.isMandatoryAfterMigration());
@@ -378,7 +384,7 @@ public class DataQualityFixatorServiceTest {
 
             result = dataQualityFixatorService.updatePipeline("titles",
                 new DataQualityFixatorPipelineDTO("titles", PROFILE, null,
-                    List.of("titleTooLong"), null, List.of(), false, false, 3));
+                    List.of("titleTooLong"), null, List.of(), false, false, 3, List.of()));
         }
 
         assertEquals(false, result.isMandatoryAfterMigration());
@@ -437,5 +443,62 @@ public class DataQualityFixatorServiceTest {
 
         assertThrows(NotFoundException.class,
             () -> dataQualityFixatorService.deletePipeline("titles"));
+    }
+
+    @Test
+    public void shouldThrowWhenCreatingPipelineWithUnknownMigratedType() {
+        when(migrationEntityTypeCatalog.typeNames()).thenReturn(Set.of("DOCUMENT", "PERSON"));
+        when(dataQualityFixatorPipelineRepository.findByPipelineName("titles")).thenReturn(
+            Optional.empty());
+
+        try (var profiles = mockStatic(DataQualityAssessmentConfigurationLoader.class)) {
+            profiles.when(DataQualityAssessmentConfigurationLoader::listAvailableProfiles)
+                .thenReturn(Set.of(PROFILE));
+
+            assertThrows(TypeNotAllowedException.class,
+                () -> dataQualityFixatorService.createPipeline(
+                    new DataQualityFixatorPipelineDTO("titles", PROFILE, null,
+                        List.of("titleTooLong"), null, List.of(), false, true, 2,
+                        List.of("DOCUMENT", "NOT_A_TYPE"))));
+        }
+
+        verify(dataQualityFixatorPipelineRepository, never()).save(any());
+    }
+
+    @Test
+    public void shouldStoreTheMigratedTypeFilter() {
+        when(migrationEntityTypeCatalog.typeNames()).thenReturn(Set.of("DOCUMENT", "PERSON"));
+        when(dataQualityFixatorPipelineRepository.findByPipelineName("titles")).thenReturn(
+            Optional.empty());
+        when(dataQualityFixatorPipelineRepository.save(any())).thenAnswer(
+            invocation -> invocation.getArgument(0));
+
+        DataQualityFixatorPipelineDTO result;
+
+        try (var loader = mockStatic(DataQualityFixatorConfigurationLoader.class);
+             var profiles = mockStatic(DataQualityAssessmentConfigurationLoader.class)) {
+            profiles.when(DataQualityAssessmentConfigurationLoader::listAvailableProfiles)
+                .thenReturn(Set.of(PROFILE));
+
+            result = dataQualityFixatorService.createPipeline(
+                new DataQualityFixatorPipelineDTO("titles", PROFILE, null,
+                    List.of("titleTooLong"), null, List.of(), false, true, 2,
+                    List.of("DOCUMENT", "PERSON")));
+        }
+
+        assertEquals(List.of("DOCUMENT", "PERSON"), result.migratedTypeFilter());
+    }
+
+    @Test
+    public void shouldCopyTheMigratedTypeFilterFromTheConfiguration() {
+        var configured =
+            new FixatorPipeline("titles", PROFILE, 1, List.of("titleTooLong"), null, List.of(),
+                false, true, 1, List.of("THESIS"));
+        var pipeline = new DataQualityFixatorPipeline();
+
+        ReflectionTestUtils.invokeMethod(dataQualityFixatorService,
+            "copyInto", pipeline, configured);
+
+        assertEquals(List.of("THESIS"), pipeline.getMigratedTypeFilter());
     }
 }

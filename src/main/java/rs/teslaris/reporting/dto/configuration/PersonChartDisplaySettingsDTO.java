@@ -14,6 +14,10 @@ public class PersonChartDisplaySettingsDTO extends BaseChartDisplaySettingsDTO {
 
     private ChartDisplaySettings projectCountByYear;
 
+    private ChartDisplaySettings fundingTotal;
+
+    private ChartDisplaySettings fundingByYear;
+
 
     public PersonChartDisplaySettingsDTO(ChartDisplaySettings publicationCountTotal,
                                          ChartDisplaySettings publicationCountByYear,

@@ -52,7 +52,7 @@ public class DataQualityAssessmentListener {
         }
     }
 
-    @Async
+    @Async("dataQualityAssessmentExecutor")
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void handle(DataQualityAssessmentEvent event) {
         try {

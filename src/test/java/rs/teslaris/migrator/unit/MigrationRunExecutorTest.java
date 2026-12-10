@@ -22,6 +22,7 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.springframework.context.ApplicationEventPublisher;
 import rs.teslaris.core.applicationevent.MigrationRunFinishedEvent;
+import rs.teslaris.core.util.migration.MigrationFollowUpGate;
 import rs.teslaris.migrator.model.MigrationRun;
 import rs.teslaris.migrator.model.MigrationRunStatus;
 import rs.teslaris.migrator.pipeline.MigrationPipeline;
@@ -56,6 +57,9 @@ public class MigrationRunExecutorTest {
     @Mock
     private RunScopedCache secondCache;
 
+    @Mock
+    private MigrationFollowUpGate followUpGate;
+
     private MigrationRunExecutor executor;
 
 
@@ -63,7 +67,58 @@ public class MigrationRunExecutorTest {
     public void setUp() {
         executor = new MigrationRunExecutor(pipelineRunner, runRepository,
             List.of(firstCache, secondCache),
-            new MigrationRunAnnouncer(recordLogRepository, eventPublisher));
+            new MigrationRunAnnouncer(recordLogRepository, eventPublisher, followUpGate),
+            followUpGate);
+        when(followUpGate.acquire(any(), any())).thenReturn(true);
+    }
+
+    @Test
+    public void shouldFailTheRunWithoutRunningItWhenTheGateIsNotAcquired() {
+        // given
+        var run = MigrationRun.builder()
+            .id("run-4")
+            .source("test-source")
+            .entityType(MigrationEntityType.PERSON)
+            .status(MigrationRunStatus.RUNNING)
+            .startedAt(Instant.now())
+            .batchSize(2)
+            .currentPage(0)
+            .build();
+        var resolved = new ResolvedPipeline<>(mock(MigrationPipeline.class),
+            MigrationEntityType.PERSON);
+        when(followUpGate.acquire("run-4", "test-source/PERSON")).thenReturn(false);
+
+        // when
+        executor.execute(resolved, run);
+
+        // then
+        assertEquals(MigrationRunStatus.FAILED, run.getStatus());
+        verify(pipelineRunner, never()).run(any(), any());
+        verify(eventPublisher, never()).publishEvent(any(Object.class));
+    }
+
+    @Test
+    public void shouldReleaseTheGateWhenAnnouncingFails() {
+        // given
+        var run = MigrationRun.builder()
+            .id("run-5")
+            .source("test-source")
+            .entityType(MigrationEntityType.PERSON)
+            .status(MigrationRunStatus.RUNNING)
+            .startedAt(Instant.now())
+            .batchSize(2)
+            .currentPage(0)
+            .build();
+        var resolved = new ResolvedPipeline<>(mock(MigrationPipeline.class),
+            MigrationEntityType.PERSON);
+        when(recordLogRepository.findCreatedEntityTypes("run-5"))
+            .thenThrow(new IllegalStateException("down"));
+
+        // when
+        executor.execute(resolved, run);
+
+        // then
+        verify(followUpGate).release("run-5", "announce failed");
     }
 
     @Test
@@ -121,8 +176,38 @@ public class MigrationRunExecutorTest {
 
         assertEquals(startedAt, event.getValue().updateWindowStart());
         assertEquals(finishedAt, event.getValue().updateWindowEnd());
+        assertEquals(List.of("PERSON"), event.getValue().migratedEntityTypes());
         assertNull(event.getValue().createdEntityIdsByType());
         verify(recordLogRepository, never()).findTargetIdsByType(any(), any());
+    }
+
+    @Test
+    public void shouldAnnounceTheMigratedSubtypeTogetherWithItsParent() {
+        // given
+        var run = MigrationRun.builder()
+            .id("run-6")
+            .source("test-source")
+            .entityType(MigrationEntityType.THESIS)
+            .status(MigrationRunStatus.RUNNING)
+            .startedAt(Instant.parse("2026-12-01T10:00:00Z"))
+            .finishedAt(Instant.parse("2026-12-01T11:00:00Z"))
+            .batchSize(2)
+            .currentPage(0)
+            .isUpdate(true)
+            .build();
+        var resolved = new ResolvedPipeline<>(mock(MigrationPipeline.class),
+            MigrationEntityType.THESIS);
+
+        when(recordLogRepository.findCreatedEntityTypes("run-6")).thenReturn(Set.of());
+
+        // when
+        executor.execute(resolved, run);
+
+        // then
+        var event = ArgumentCaptor.forClass(MigrationRunFinishedEvent.class);
+        verify(eventPublisher).publishEvent(event.capture());
+
+        assertEquals(List.of("THESIS", "DOCUMENT"), event.getValue().migratedEntityTypes());
     }
 
     @Test

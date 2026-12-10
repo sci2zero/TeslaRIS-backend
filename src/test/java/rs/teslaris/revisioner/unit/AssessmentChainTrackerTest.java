@@ -2,6 +2,7 @@ package rs.teslaris.revisioner.unit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executors;
@@ -14,7 +15,7 @@ import rs.teslaris.revisioner.util.AssessmentChainTracker;
 
 public class AssessmentChainTrackerTest {
 
-    private final AssessmentChainTracker tracker = new AssessmentChainTracker();
+    private final AssessmentChainTracker tracker = new AssessmentChainTracker(Duration.ofDays(1));
 
     private final List<Integer> completions = new ArrayList<>();
 

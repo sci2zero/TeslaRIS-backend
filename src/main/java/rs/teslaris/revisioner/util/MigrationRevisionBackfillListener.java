@@ -12,6 +12,7 @@ import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import rs.teslaris.core.applicationevent.MigrationRunFinishedEvent;
+import rs.teslaris.core.util.migration.MigrationFollowUpGate;
 import rs.teslaris.revisioner.model.MigrationFixatorStepEvent;
 import rs.teslaris.revisioner.service.interfaces.RevisionService;
 
@@ -36,26 +37,42 @@ public class MigrationRevisionBackfillListener {
 
     private final ApplicationEventPublisher applicationEventPublisher;
 
+    private final MigrationFollowUpGate followUpGate;
+
 
     @Async
     @EventListener
     public void handle(MigrationRunFinishedEvent event) {
-        if (event.hasUpdateWindow()) {
-            recordUpdated(event);
+        String chainId = null;
+
+        try {
+            if (!event.hasUpdateWindow()) {
+                log.info("Migration run {} has no update window, backfill skipped.",
+                    event.runId());
+                return;
+            }
+
+            var backfillStart = Instant.now();
+            var updated = modifiedEntityFinder.findUpdatedBetween(event.updateWindowStart(),
+                event.updateWindowEnd());
+
+            if (updated.isEmpty()) {
+                log.info("Migration run {} updated no entity, backfill finished.",
+                    event.runId());
+                return;
+            }
+
+            chainId = openFixatorChain(event, backfillStart);
+            recordUpdated(event, updated, chainId);
+        } finally {
+            if (Objects.isNull(chainId)) {
+                followUpGate.release(event.runId(), "backfill finished");
+            }
         }
     }
 
-    private void recordUpdated(MigrationRunFinishedEvent event) {
-        var backfillStart = Instant.now();
-        var updated = modifiedEntityFinder.findUpdatedBetween(event.updateWindowStart(),
-            event.updateWindowEnd());
-
-        if (updated.isEmpty()) {
-            return;
-        }
-
-        var chainId = openFixatorChain(event, backfillStart);
-
+    private void recordUpdated(MigrationRunFinishedEvent event,
+                               Map<String, List<Integer>> updated, @Nullable String chainId) {
         Tally tally;
         try {
             tally = applyToEnumerated(event, updated, chainId);
@@ -63,9 +80,9 @@ public class MigrationRevisionBackfillListener {
             assessmentChainTracker.complete(chainId);
         }
 
-        log.info("Recorded {} revision(s) of the entities updated by migration run {} of " +
-                "source '{}', {} unchanged, {} failed.", tally.recorded(), event.runId(),
-            event.source(), tally.skipped(), tally.failed());
+        log.info("Backfill of migration run {} of source '{}' finished: {} revision(s) " +
+                "recorded, {} unchanged, {} failed.", event.runId(), event.source(),
+            tally.recorded(), tally.skipped(), tally.failed());
     }
 
     @Nullable
@@ -84,11 +101,15 @@ public class MigrationRevisionBackfillListener {
             if (assessed == 0) {
                 log.info("Migration run {} reassessed nothing, skipping fixators.",
                     event.runId());
+                followUpGate.release(event.runId(), "fixators skipped, nothing reassessed");
                 return;
             }
 
+            log.info("All {} reassessment(s) of migration run {} finished, starting fixators.",
+                assessed, event.runId());
             applicationEventPublisher.publishEvent(new MigrationFixatorStepEvent(
-                event.runId(), backfillStart, event.triggeredByUserId(), null));
+                event.runId(), backfillStart, event.triggeredByUserId(),
+                event.migratedEntityTypes(), null));
         });
     }
 

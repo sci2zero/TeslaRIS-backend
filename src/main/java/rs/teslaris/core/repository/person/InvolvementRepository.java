@@ -1,11 +1,13 @@
 package rs.teslaris.core.repository.person;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
+import rs.teslaris.core.dto.person.InvolvementPeriodDTO;
 import rs.teslaris.core.model.person.Education;
 import rs.teslaris.core.model.person.Employment;
 import rs.teslaris.core.model.person.Involvement;
@@ -99,4 +101,11 @@ public interface InvolvementRepository extends JpaRepository<Involvement, Intege
 
         LocalDate getDateFrom();
     }
+
+    @Query("SELECT new rs.teslaris.core.dto.person.InvolvementPeriodDTO(" +
+        "i.organisationUnit.id, i.dateFrom, i.dateTo) FROM Involvement i " +
+        "WHERE i.personInvolved.id = :personId AND i.organisationUnit IS NOT NULL " +
+        "AND i.involvementType IN :involvementTypes")
+    List<InvolvementPeriodDTO> findInvolvementPeriods(
+        Integer personId, Collection<InvolvementType> involvementTypes);
 }

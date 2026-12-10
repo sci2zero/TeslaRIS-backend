@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import rs.teslaris.core.model.commontypes.ApproveStatus;
+import rs.teslaris.core.model.commontypes.Currency;
 import rs.teslaris.core.model.commontypes.LanguageTag;
 import rs.teslaris.core.model.commontypes.MonetaryAmount;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
@@ -68,8 +69,9 @@ public class ProjectDataInitializer {
 
     public void initializeProjectTestingData(LanguageTag englishTag, OrganisationUnit funder1,
                                              OrganisationUnit partner1, Person person1,
-                                             Thesis document1) {
+                                             Person person2, Thesis document1) {
         var currencyEuro = currencyRepository.findByCode("EUR").orElseThrow();
+        var currencyDollar = currencyRepository.findByCode("USD").orElseThrow();
 
         var fundingProgram1 = new FundingProgram();
         fundingProgram1.setName(
@@ -178,6 +180,24 @@ public class ProjectDataInitializer {
 
         project1.setOrganisations(new HashSet<>(Set.of(coordinator, consortiumMember)));
 
+        var project3Investigator = investigatorContribution(person1,
+            PersonProjectContributionType.PRINCIPLE_INVESTIGATOR, funder1, project3);
+        project3.setPersons(new HashSet<>(Set.of(project3Investigator)));
+
+        var project3Coordinator = organisationUnitContribution(funder1,
+            OrganisationUnitProjectContributionType.COORDINATOR, 1, project3);
+        var project3Partner = organisationUnitContribution(partner1,
+            OrganisationUnitProjectContributionType.CONSORTIUM_MEMBER, 2, project3);
+        project3.setOrganisations(new HashSet<>(Set.of(project3Coordinator, project3Partner)));
+
+        var project2Investigator = investigatorContribution(person2,
+            PersonProjectContributionType.CO_PRINCIPLE_INVESTIGATOR, funder1, project2);
+        project2.setPersons(new HashSet<>(Set.of(project2Investigator)));
+
+        var project2Coordinator = organisationUnitContribution(funder1,
+            OrganisationUnitProjectContributionType.COORDINATOR, 1, project2);
+        project2.setOrganisations(new HashSet<>(Set.of(project2Coordinator)));
+
         projectRepository.saveAll(List.of(project1, project2, project3));
 
         var funding1 = new Funding();
@@ -207,7 +227,27 @@ public class ProjectDataInitializer {
         funding3.setFundingCall(fundingCall1);
         project1.addFunding(funding3);
 
-        fundingRepository.saveAll(List.of(funding1, funding2, funding3));
+        var funding4 = new Funding();
+        funding4.setName(
+            Set.of(new MultiLingualContent(englishTag, "Shared Research Funding", 1)));
+        funding4.setDateFrom(LocalDate.of(2024, 3, 1));
+        funding4.setDateTo(LocalDate.of(2026, 2, 28));
+        funding4.setAmount(new MonetaryAmount(500000, currencyEuro));
+        funding4.setFunder(funder1);
+        funding4.setFundingCall(fundingCall1);
+        project3.addFunding(funding4);
+
+        var funding5 = new Funding();
+        funding5.setName(
+            Set.of(new MultiLingualContent(englishTag, "Infrastructure Funding", 1)));
+        funding5.setDateFrom(LocalDate.of(2022, 9, 1));
+        funding5.setDateTo(LocalDate.of(2023, 5, 31));
+        funding5.setAmount(new MonetaryAmount(200000, currencyDollar));
+        funding5.setFunder(funder1);
+        funding5.setFundingCall(fundingCall1);
+        project2.addFunding(funding5);
+
+        fundingRepository.saveAll(List.of(funding1, funding2, funding3, funding4, funding5));
 
         var fundingPart1 = new FundingPart();
         fundingPart1.setDescription(Set.of(new MultiLingualContent(englishTag, "Small Part", 1)));
@@ -219,7 +259,15 @@ public class ProjectDataInitializer {
         fundingPart2.setAmount(new MonetaryAmount(10000, currencyEuro));
         fundingPart2.setFunding(funding3);
 
-        fundingPartRepository.saveAll(List.of(fundingPart1, fundingPart2));
+        var fundingPart3 = fundingPart(englishTag, "Coordinator Share", 100000, funding4,
+            project3Coordinator, currencyEuro);
+        var fundingPart4 = fundingPart(englishTag, "Partner Share", 400000, funding4,
+            project3Partner, currencyEuro);
+        var fundingPart5 = fundingPart(englishTag, "Equipment Share", 75000, funding5,
+            project2Coordinator, currencyDollar);
+
+        fundingPartRepository.saveAll(
+            List.of(fundingPart1, fundingPart2, fundingPart3, fundingPart4, fundingPart5));
 
         var fundingApplication1 = new FundingApplication();
         fundingApplication1.setFundingCall(fundingCall1);
@@ -238,5 +286,51 @@ public class ProjectDataInitializer {
 
         projectDocumentRepository.save(projectDocument1);
 
+    }
+
+    private PersonProjectContribution investigatorContribution(
+        Person person, PersonProjectContributionType contributionType,
+        OrganisationUnit institution, Project project) {
+        var contribution = new PersonProjectContribution();
+        contribution.setPerson(person);
+        contribution.setContributionType(contributionType);
+        contribution.setInstitutions(new HashSet<>(Set.of(institution)));
+        contribution.setOrderNumber(1);
+        contribution.setApproveStatus(ApproveStatus.APPROVED);
+        contribution.setProject(project);
+
+        var statement = new AffiliationStatement();
+        statement.setDisplayPersonName(new PersonName(
+            person.getName().getFirstname(), person.getName().getOtherName(),
+            person.getName().getLastname(), null, null, PersonNameType.CITATION_NAME));
+        contribution.setAffiliationStatement(statement);
+
+        return contribution;
+    }
+
+    private OrganisationUnitProjectContribution organisationUnitContribution(
+        OrganisationUnit organisationUnit, OrganisationUnitProjectContributionType contributionType,
+        int orderNumber, Project project) {
+        var contribution = new OrganisationUnitProjectContribution();
+        contribution.setOrganisationUnit(organisationUnit);
+        contribution.setContributionType(contributionType);
+        contribution.setOrderNumber(orderNumber);
+        contribution.setApproveStatus(ApproveStatus.APPROVED);
+        contribution.setProject(project);
+
+        return contribution;
+    }
+
+    private FundingPart fundingPart(LanguageTag languageTag, String description, double amount,
+                                    Funding funding,
+                                    OrganisationUnitProjectContribution contribution,
+                                    Currency currency) {
+        var part = new FundingPart();
+        part.setDescription(Set.of(new MultiLingualContent(languageTag, description, 1)));
+        part.setAmount(new MonetaryAmount(amount, currency));
+        part.setFunding(funding);
+        part.setOrganisationUnitContribution(contribution);
+
+        return part;
     }
 }

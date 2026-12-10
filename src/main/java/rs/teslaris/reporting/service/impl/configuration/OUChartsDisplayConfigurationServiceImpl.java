@@ -90,6 +90,12 @@ public class OUChartsDisplayConfigurationServiceImpl
         trueConfiguration.setProjectCountByYear(
             createChartSetting(configurations, PROJECT_COUNT_BY_YEAR,
                 ChartsDisplayConfiguration::getOuChartDisplaySettings));
+        trueConfiguration.setFundingTotal(
+            createChartSetting(configurations, FUNDING_TOTAL,
+                ChartsDisplayConfiguration::getOuChartDisplaySettings));
+        trueConfiguration.setFundingByYear(
+            createChartSetting(configurations, FUNDING_BY_YEAR,
+                ChartsDisplayConfiguration::getOuChartDisplaySettings));
 
         return trueConfiguration;
     }
@@ -110,6 +116,8 @@ public class OUChartsDisplayConfigurationServiceImpl
         setBaseConfigurationFields(configuration.getOuChartDisplaySettings(), settings);
         setProjectConfigurationFields(configuration.getOuChartDisplaySettings(),
             settings.getProjectCountTotal(), settings.getProjectCountByYear());
+        setFundingConfigurationFields(configuration.getOuChartDisplaySettings(),
+            settings.getFundingTotal(), settings.getFundingByYear());
 
         configuration.getOuChartDisplaySettings()
             .put("publicationCountPersonLeaderboard",

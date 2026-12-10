@@ -26,6 +26,7 @@ import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.core.util.language.TransliterationMessageSource;
+import rs.teslaris.core.util.scheduling.WaitForQueueSpacePolicy;
 
 @Configuration
 @Slf4j
@@ -139,6 +140,22 @@ public class BeanConfiguration {
         return new DelegatingSecurityContextAsyncTaskExecutor(threadPoolTaskExecutor);
     }
 
+    @Bean(name = "dataQualityAssessmentExecutor")
+    public Executor dataQualityAssessmentExecutor(
+        @Value("${data-quality-assessment.executor.core-pool-size:16}") int corePoolSize,
+        @Value("${data-quality-assessment.executor.max-pool-size:24}") int maxPoolSize,
+        @Value("${data-quality-assessment.executor.queue-capacity:5000}") int queueCapacity) {
+        var threadPoolTaskExecutor = new ThreadPoolTaskExecutor();
+        threadPoolTaskExecutor.setThreadNamePrefix("DataQualityAssessment-");
+        threadPoolTaskExecutor.setCorePoolSize(corePoolSize);
+        threadPoolTaskExecutor.setMaxPoolSize(maxPoolSize);
+        threadPoolTaskExecutor.setQueueCapacity(queueCapacity);
+        threadPoolTaskExecutor.setRejectedExecutionHandler(new WaitForQueueSpacePolicy());
+        threadPoolTaskExecutor.afterPropertiesSet();
+
+        return new DelegatingSecurityContextAsyncTaskExecutor(threadPoolTaskExecutor);
+    }
+
     @Bean(name = "reindexExecutor")
     public Executor reindexExecutor() {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
@@ -151,9 +168,10 @@ public class BeanConfiguration {
     }
 
     @Bean
-    public ThreadPoolTaskScheduler taskScheduler() {
+    public ThreadPoolTaskScheduler taskScheduler(
+        @Value("${task-scheduler.pool-size:20}") int poolSize) {
         ThreadPoolTaskScheduler scheduler = new ThreadPoolTaskScheduler();
-        scheduler.setPoolSize(10);
+        scheduler.setPoolSize(poolSize);
         scheduler.setThreadNamePrefix("TaskScheduler-");
         return scheduler;
     }

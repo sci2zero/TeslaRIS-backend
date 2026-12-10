@@ -42,6 +42,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.springframework.boot.test.context.SpringBootTest;
+import rs.teslaris.core.dto.funding.FundingDrillDownRowDTO;
+import rs.teslaris.core.dto.funding.FundingPartAttributionDTO;
 import rs.teslaris.core.dto.project.ProjectParticipationPeriodDTO;
 import rs.teslaris.core.indexmodel.PersonIndex;
 import rs.teslaris.core.indexrepository.DocumentPublicationIndexRepository;
@@ -51,6 +53,7 @@ import rs.teslaris.core.model.institution.Commission;
 import rs.teslaris.core.model.person.Person;
 import rs.teslaris.core.repository.person.InvolvementRepository;
 import rs.teslaris.core.repository.user.UserRepository;
+import rs.teslaris.core.service.interfaces.funding.FundingAttributionLookup;
 import rs.teslaris.core.service.interfaces.person.PersonService;
 import rs.teslaris.core.service.interfaces.project.ProjectActivityLookup;
 import rs.teslaris.reporting.dto.YearlyCounts;
@@ -79,6 +82,9 @@ public class PersonVisualizationDataServiceTest {
 
     @Mock
     private ProjectActivityLookup projectActivityLookup;
+
+    @Mock
+    private FundingAttributionLookup fundingAttributionLookup;
 
     @InjectMocks
     private PersonVisualizationDataServiceImpl service;
@@ -731,5 +737,47 @@ public class PersonVisualizationDataServiceTest {
         assertEquals(1L, result.total());
         assertEquals(List.of(1L, 1L, 0L), result.yearlyCounts().stream()
             .map(yearlyCount -> yearlyCount.count()).toList());
+    }
+
+    @Test
+    void shouldSumAttributedFundingByStartYearAndCurrency() {
+        // Given
+        var personId = 1;
+        when(fundingAttributionLookup.findForPerson(personId)).thenReturn(List.of(
+            new FundingPartAttributionDTO(1, 10, 100, LocalDate.of(2023, 3, 1), 100000.0, "EUR"),
+            new FundingPartAttributionDTO(2, 11, 101, LocalDate.of(2023, 6, 1), 5000.0, "RSD"),
+            new FundingPartAttributionDTO(3, 12, 102, LocalDate.of(2021, 1, 1), 300.0, "EUR")));
+
+        // When
+        var result = service.getFundingAttribution(personId, 2022, 2023);
+
+        // Then
+        assertEquals(Map.of("EUR", 100000.0, "RSD", 5000.0), result.totalByCurrency());
+        assertEquals(2, result.yearly().size());
+        assertEquals(Map.of(), result.yearly().getFirst().amountByCurrency());
+        assertEquals(2021, result.minYear());
+        assertEquals(2023, result.maxYear());
+    }
+
+    @Test
+    void shouldReturnFundingPartsOfSelectedYear() {
+        // Given
+        var personId = 1;
+        var partIn2023 =
+            new FundingPartAttributionDTO(1, 10, 100, LocalDate.of(2023, 3, 1), 100.0, "EUR");
+        var partIn2022 =
+            new FundingPartAttributionDTO(2, 11, 101, LocalDate.of(2022, 3, 1), 200.0, "EUR");
+        when(fundingAttributionLookup.findForPerson(personId)).thenReturn(
+            List.of(partIn2023, partIn2022));
+        var row = new FundingDrillDownRowDTO(1, 10, List.of(), 100, List.of(), List.of(), 100.0,
+            "EUR");
+        when(fundingAttributionLookup.findDrillDownRows(List.of(partIn2023)))
+            .thenReturn(List.of(row));
+
+        // When
+        var result = service.getFundingParts(personId, 2023);
+
+        // Then
+        assertEquals(List.of(row), result);
     }
 }

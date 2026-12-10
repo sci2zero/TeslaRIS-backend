@@ -71,6 +71,10 @@ public class PersonChartsDisplayConfigurationServiceImpl
             ChartsDisplayConfiguration::getPersonChartDisplaySettings));
         settings.setProjectCountByYear(createChartSetting(configurations, PROJECT_COUNT_BY_YEAR,
             ChartsDisplayConfiguration::getPersonChartDisplaySettings));
+        settings.setFundingTotal(createChartSetting(configurations, FUNDING_TOTAL,
+            ChartsDisplayConfiguration::getPersonChartDisplaySettings));
+        settings.setFundingByYear(createChartSetting(configurations, FUNDING_BY_YEAR,
+            ChartsDisplayConfiguration::getPersonChartDisplaySettings));
 
         return settings;
     }
@@ -91,6 +95,8 @@ public class PersonChartsDisplayConfigurationServiceImpl
         setBaseConfigurationFields(configuration.getPersonChartDisplaySettings(), settings);
         setProjectConfigurationFields(configuration.getPersonChartDisplaySettings(),
             settings.getProjectCountTotal(), settings.getProjectCountByYear());
+        setFundingConfigurationFields(configuration.getPersonChartDisplaySettings(),
+            settings.getFundingTotal(), settings.getFundingByYear());
 
         save(configuration);
     }
