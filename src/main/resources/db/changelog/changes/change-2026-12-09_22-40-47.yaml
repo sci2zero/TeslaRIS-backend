@@ -1,0 +1,25 @@
+databaseChangeLog:
+- changeSet:
+    id: 1796856056750-1
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            constraints:
+              nullable: false
+            name: is_mandatory_after_migration
+            type: BOOLEAN
+            defaultValueBoolean: false
+        tableName: data_quality_fixator_pipeline
+- changeSet:
+    id: 1796856056750-2
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: migration_order
+            type: INTEGER
+        tableName: data_quality_fixator_pipeline
+
