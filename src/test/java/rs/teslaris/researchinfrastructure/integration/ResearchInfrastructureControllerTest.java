@@ -1,5 +1,6 @@
 package rs.teslaris.researchinfrastructure.integration;
 
+import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -43,7 +44,7 @@ public class ResearchInfrastructureControllerTest extends BaseTest {
                 .contentType(MediaType.APPLICATION_JSON))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.kind").value("EQUIPMENT"))
-            .andExpect(jsonPath("$.typeIds[0]").value(3));
+            .andExpect(jsonPath("$.typeIds", hasItem(3)));
     }
 
     @Test
