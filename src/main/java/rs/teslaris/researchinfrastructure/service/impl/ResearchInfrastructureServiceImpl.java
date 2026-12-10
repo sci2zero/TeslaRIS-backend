@@ -11,12 +11,17 @@ import org.springframework.transaction.annotation.Transactional;
 import rs.teslaris.core.annotation.Traceable;
 import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.commontypes.GeoLocationConverter;
+import rs.teslaris.core.converter.document.DocumentFileConverter;
+import rs.teslaris.core.dto.document.DocumentFileDTO;
+import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
 import rs.teslaris.core.model.commontypes.ApproveStatus;
 import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
+import rs.teslaris.core.model.document.DocumentFile;
 import rs.teslaris.core.service.impl.JPAServiceImpl;
 import rs.teslaris.core.service.interfaces.commontypes.MultilingualContentService;
 import rs.teslaris.core.service.interfaces.commontypes.ResearchAreaService;
+import rs.teslaris.core.service.interfaces.document.DocumentFileService;
 import rs.teslaris.core.util.exceptionhandling.exception.DateRangeException;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.core.util.persistence.IdentifierUtil;
@@ -49,6 +54,8 @@ public class ResearchInfrastructureServiceImpl extends JPAServiceImpl<ResearchIn
     private final MultilingualContentService multilingualContentService;
 
     private final ResearchAreaService researchAreaService;
+
+    private final DocumentFileService documentFileService;
 
 
     @Override
@@ -97,6 +104,43 @@ public class ResearchInfrastructureServiceImpl extends JPAServiceImpl<ResearchIn
         researchInfrastructureIndexRepository
             .findResearchInfrastructureIndexByDatabaseId(researchInfrastructureId)
             .ifPresent(researchInfrastructureIndexRepository::delete);
+    }
+
+    @Override
+    public DocumentFileResponseDTO addFile(Integer researchInfrastructureId,
+                                           DocumentFileDTO file) {
+        var researchInfrastructure = findOne(researchInfrastructureId);
+        var documentFile = documentFileService.saveNewDocument(file, false);
+        researchInfrastructure.getFiles().add(documentFile);
+        save(researchInfrastructure);
+
+        return DocumentFileConverter.toDTO(documentFile);
+    }
+
+    @Override
+    public DocumentFileResponseDTO updateFile(Integer researchInfrastructureId,
+                                              DocumentFileDTO file) {
+        findFile(findOne(researchInfrastructureId), file.getId());
+        return documentFileService.editDocumentFile(file, false);
+    }
+
+    @Override
+    public void deleteFile(Integer researchInfrastructureId, Integer documentFileId) {
+        var researchInfrastructure = findOne(researchInfrastructureId);
+        var documentFile = findFile(researchInfrastructure, documentFileId);
+        researchInfrastructure.getFiles().remove(documentFile);
+        save(researchInfrastructure);
+
+        documentFileService.deleteDocumentFile(documentFile.getServerFilename());
+    }
+
+    private DocumentFile findFile(ResearchInfrastructure researchInfrastructure,
+                                  Integer documentFileId) {
+        return researchInfrastructure.getFiles().stream()
+            .filter(file -> file.getId().equals(documentFileId))
+            .findFirst()
+            .orElseThrow(() -> new NotFoundException(
+                "Research infrastructure file does not exist."));
     }
 
     private void clearCommonFields(ResearchInfrastructure researchInfrastructure) {

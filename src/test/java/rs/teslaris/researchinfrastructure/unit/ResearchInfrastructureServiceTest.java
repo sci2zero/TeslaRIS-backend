@@ -19,9 +19,13 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
+import rs.teslaris.core.dto.document.DocumentFileDTO;
+import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
 import rs.teslaris.core.model.commontypes.ApproveStatus;
+import rs.teslaris.core.model.document.DocumentFile;
 import rs.teslaris.core.service.interfaces.commontypes.MultilingualContentService;
 import rs.teslaris.core.service.interfaces.commontypes.ResearchAreaService;
+import rs.teslaris.core.service.interfaces.document.DocumentFileService;
 import rs.teslaris.core.util.exceptionhandling.exception.DateRangeException;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.researchinfrastructure.dto.ResearchInfrastructureDTO;
@@ -52,6 +56,9 @@ public class ResearchInfrastructureServiceTest {
     @Mock
     private ResearchAreaService researchAreaService;
 
+    @Mock
+    private DocumentFileService documentFileService;
+
     @InjectMocks
     private ResearchInfrastructureServiceImpl researchInfrastructureService;
 
@@ -61,6 +68,15 @@ public class ResearchInfrastructureServiceTest {
         dto.setKind(ResearchInfrastructureKind.EQUIPMENT);
         dto.setTypeIds(typeIds);
         return dto;
+    }
+
+    private static ResearchInfrastructure withFile(Integer fileId) {
+        var file = new DocumentFile();
+        file.setId(fileId);
+        file.setServerFilename("file-" + fileId);
+        var researchInfrastructure = new ResearchInfrastructure();
+        researchInfrastructure.getFiles().add(file);
+        return researchInfrastructure;
     }
 
     private static ResearchInfrastructureType type(Integer id, ResearchInfrastructureKind kind) {
@@ -149,5 +165,64 @@ public class ResearchInfrastructureServiceTest {
 
         assertEquals(true, researchInfrastructure.getDeleted());
         verify(researchInfrastructureIndexRepository).delete(index);
+    }
+
+    @Test
+    void shouldAddFile() {
+        var file = new DocumentFileDTO();
+        var documentFile = new DocumentFile();
+        documentFile.setId(5);
+        var researchInfrastructure = new ResearchInfrastructure();
+        when(researchInfrastructureRepository.findById(1))
+            .thenReturn(Optional.of(researchInfrastructure));
+        when(documentFileService.saveNewDocument(file, false)).thenReturn(documentFile);
+
+        var response = researchInfrastructureService.addFile(1, file);
+
+        assertEquals(5, response.getId());
+        assertEquals(Set.of(documentFile), researchInfrastructure.getFiles());
+    }
+
+    @Test
+    void shouldUpdateOwnFile() {
+        var file = new DocumentFileDTO();
+        file.setId(5);
+        var response = new DocumentFileResponseDTO();
+        when(researchInfrastructureRepository.findById(1)).thenReturn(Optional.of(withFile(5)));
+        when(documentFileService.editDocumentFile(file, false)).thenReturn(response);
+
+        assertEquals(response, researchInfrastructureService.updateFile(1, file));
+    }
+
+    @Test
+    void shouldRejectUpdatingFileOfAnotherResearchInfrastructure() {
+        var file = new DocumentFileDTO();
+        file.setId(6);
+        when(researchInfrastructureRepository.findById(1)).thenReturn(Optional.of(withFile(5)));
+
+        assertThrows(NotFoundException.class,
+            () -> researchInfrastructureService.updateFile(1, file));
+        verify(documentFileService, never()).editDocumentFile(any(), any());
+    }
+
+    @Test
+    void shouldDeleteOwnFile() {
+        var researchInfrastructure = withFile(5);
+        when(researchInfrastructureRepository.findById(1))
+            .thenReturn(Optional.of(researchInfrastructure));
+
+        researchInfrastructureService.deleteFile(1, 5);
+
+        assertEquals(Set.of(), researchInfrastructure.getFiles());
+        verify(documentFileService).deleteDocumentFile("file-5");
+    }
+
+    @Test
+    void shouldRejectDeletingFileOfAnotherResearchInfrastructure() {
+        when(researchInfrastructureRepository.findById(1)).thenReturn(Optional.of(withFile(5)));
+
+        assertThrows(NotFoundException.class,
+            () -> researchInfrastructureService.deleteFile(1, 6));
+        verify(documentFileService, never()).deleteDocumentFile(any());
     }
 }
