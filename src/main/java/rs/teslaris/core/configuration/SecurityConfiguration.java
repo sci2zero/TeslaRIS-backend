@@ -426,6 +426,8 @@ public class SecurityConfiguration {
                     "/api/research-infrastructure-type/children/{parentId}").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/research-infrastructure-type/{typeId:\\d+}")
                 .permitAll()
+                .requestMatchers(HttpMethod.GET,
+                    "/api/research-infrastructure/{researchInfrastructureId:\\d+}").permitAll()
                 
                 // EVERYTHING ELSE
                 .anyRequest().authenticated()

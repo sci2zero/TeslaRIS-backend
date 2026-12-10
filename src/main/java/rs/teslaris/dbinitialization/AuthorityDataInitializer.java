@@ -230,6 +230,8 @@ public class AuthorityDataInitializer {
         var editCurrencies = new Privilege("EDIT_CURRENCIES");
         var pushExportData = new Privilege("PUSH_EXPORT_DATA");
         var editResearchInfrastructureTypes = new Privilege("EDIT_RESEARCH_INFRASTRUCTURE_TYPES");
+        var editResearchInfrastructures = new Privilege("EDIT_RESEARCH_INFRASTRUCTURES");
+        var deleteResearchInfrastructures = new Privilege("DELETE_RESEARCH_INFRASTRUCTURES");
 
         privilegeRepository.saveAll(
             Arrays.asList(allowAccountTakeover, takeRoleOfUser, deactivateUser, updateProfile,
@@ -283,7 +285,8 @@ public class AuthorityDataInitializer {
                 unbindYourselfFromProject, unbindEmployeesFromProject,
                 restoreEntityRevision, backfillEntityRevision, assessDataQuality,
                 saveModuleAccessConfiguration, manageDataQualityFixators, editCurrencies,
-                pushExportData, manageDataQualityPolicy, editResearchInfrastructureTypes
+                pushExportData, manageDataQualityPolicy, editResearchInfrastructureTypes,
+                editResearchInfrastructures, deleteResearchInfrastructures
             ));
 
         return new Privileges(
@@ -345,7 +348,8 @@ public class AuthorityDataInitializer {
             unbindYourselfFromProject, unbindEmployeesFromProject,
             restoreEntityRevision, backfillEntityRevision, assessDataQuality,
             saveModuleAccessConfiguration, manageDataQualityFixators, editCurrencies,
-            pushExportData, manageDataQualityPolicy, editResearchInfrastructureTypes);
+            pushExportData, manageDataQualityPolicy, editResearchInfrastructureTypes,
+            editResearchInfrastructures, deleteResearchInfrastructures);
     }
 
     private Authority adminAuthority(Privileges p) {
@@ -432,7 +436,8 @@ public class AuthorityDataInitializer {
                 p.restoreEntityRevision(), p.backfillEntityRevision(), p.assessDataQuality(),
                 p.saveModuleAccessConfiguration(), p.manageDataQualityFixators(),
                 p.manageDataQualityPolicy(),
-                p.editCurrencies(), p.pushExportData(), p.editResearchInfrastructureTypes()
+                p.editCurrencies(), p.pushExportData(), p.editResearchInfrastructureTypes(),
+                p.editResearchInfrastructures(), p.deleteResearchInfrastructures()
             )));
     }
 
@@ -717,7 +722,9 @@ public class AuthorityDataInitializer {
         Privilege editCurrencies,
         Privilege pushExportData,
         Privilege manageDataQualityPolicy,
-        Privilege editResearchInfrastructureTypes
+        Privilege editResearchInfrastructureTypes,
+        Privilege editResearchInfrastructures,
+        Privilege deleteResearchInfrastructures
     ) {
     }
 }

@@ -1,0 +1,105 @@
+package rs.teslaris.researchinfrastructure.controller;
+
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+import rs.teslaris.core.annotation.Idempotent;
+import rs.teslaris.core.annotation.Traceable;
+import rs.teslaris.core.dto.document.DocumentFileDTO;
+import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
+import rs.teslaris.researchinfrastructure.annotation.ResearchInfrastructureEditCheck;
+import rs.teslaris.researchinfrastructure.converter.ResearchInfrastructureConverter;
+import rs.teslaris.researchinfrastructure.dto.ResearchInfrastructureDTO;
+import rs.teslaris.researchinfrastructure.dto.ResearchInfrastructureResponseDTO;
+import rs.teslaris.researchinfrastructure.service.interfaces.ResearchInfrastructureService;
+
+@RestController
+@RequestMapping("/api/research-infrastructure")
+@RequiredArgsConstructor
+@Traceable
+public class ResearchInfrastructureController {
+
+    private final ResearchInfrastructureService researchInfrastructureService;
+
+
+    @GetMapping("/{researchInfrastructureId}/can-edit")
+    @PreAuthorize("hasAuthority('EDIT_RESEARCH_INFRASTRUCTURES')")
+    @ResearchInfrastructureEditCheck
+    public boolean canEditResearchInfrastructure(@PathVariable Integer researchInfrastructureId) {
+        return true;
+    }
+
+    @GetMapping("/{researchInfrastructureId}")
+    public ResearchInfrastructureResponseDTO readResearchInfrastructure(
+        @PathVariable Integer researchInfrastructureId) {
+        return researchInfrastructureService.readResearchInfrastructure(researchInfrastructureId);
+    }
+
+    @PostMapping
+    @PreAuthorize("hasAuthority('EDIT_RESEARCH_INFRASTRUCTURES')")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Idempotent
+    public ResearchInfrastructureResponseDTO createResearchInfrastructure(
+        @RequestBody @Valid ResearchInfrastructureDTO researchInfrastructureDTO) {
+        return ResearchInfrastructureConverter.toResponseDTO(
+            researchInfrastructureService.createResearchInfrastructure(
+                researchInfrastructureDTO));
+    }
+
+    @PutMapping("/{researchInfrastructureId}")
+    @PreAuthorize("hasAuthority('EDIT_RESEARCH_INFRASTRUCTURES')")
+    @ResearchInfrastructureEditCheck
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void updateResearchInfrastructure(
+        @PathVariable Integer researchInfrastructureId,
+        @RequestBody @Valid ResearchInfrastructureDTO researchInfrastructureDTO) {
+        researchInfrastructureService.updateResearchInfrastructure(researchInfrastructureId,
+            researchInfrastructureDTO);
+    }
+
+    @DeleteMapping("/{researchInfrastructureId}")
+    @PreAuthorize("hasAuthority('DELETE_RESEARCH_INFRASTRUCTURES')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteResearchInfrastructure(@PathVariable Integer researchInfrastructureId) {
+        researchInfrastructureService.deleteResearchInfrastructure(researchInfrastructureId);
+    }
+
+    @PatchMapping("/{researchInfrastructureId}")
+    @PreAuthorize("hasAuthority('EDIT_RESEARCH_INFRASTRUCTURES')")
+    @ResearchInfrastructureEditCheck
+    @Idempotent
+    public DocumentFileResponseDTO addFile(@PathVariable Integer researchInfrastructureId,
+                                           @ModelAttribute @Valid DocumentFileDTO file) {
+        return researchInfrastructureService.addFile(researchInfrastructureId, file);
+    }
+
+    @PatchMapping("/{researchInfrastructureId}/update-file")
+    @PreAuthorize("hasAuthority('EDIT_RESEARCH_INFRASTRUCTURES')")
+    @ResearchInfrastructureEditCheck
+    @Idempotent
+    public DocumentFileResponseDTO updateFile(@PathVariable Integer researchInfrastructureId,
+                                              @ModelAttribute @Valid DocumentFileDTO file) {
+        return researchInfrastructureService.updateFile(researchInfrastructureId, file);
+    }
+
+    @DeleteMapping("/{researchInfrastructureId}/{documentFileId}")
+    @PreAuthorize("hasAuthority('EDIT_RESEARCH_INFRASTRUCTURES')")
+    @ResearchInfrastructureEditCheck
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteFile(@PathVariable Integer researchInfrastructureId,
+                           @PathVariable Integer documentFileId) {
+        researchInfrastructureService.deleteFile(researchInfrastructureId, documentFileId);
+    }
+}
