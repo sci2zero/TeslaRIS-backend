@@ -64,6 +64,7 @@ import rs.teslaris.core.service.interfaces.commontypes.SearchService;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
 import rs.teslaris.core.service.interfaces.project.ProjectActivityLookup;
 import rs.teslaris.core.util.exceptionhandling.exception.DateRangeException;
+import rs.teslaris.core.util.institution.OrganisationUnitAssociationCalculator.OrganisationUnitAssociation;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.core.util.migration.MigrationContext;
 import rs.teslaris.core.util.restoration.RestorationContext;
@@ -162,6 +163,8 @@ public class ProjectServiceTest {
             new CrisContextInformationDTO(true, true, true, false,
                 ".*", ".*", ".*", ".*", License.CC0, null,
                 List.of(), List.of(), List.of(), List.of(), "", "", "", "", List.of(), false));
+        when(projectScopeCalculator.association(any())).thenReturn(
+            new OrganisationUnitAssociation(Set.of(), Set.of(), Set.of(), Set.of()));
     }
 
     @Test
@@ -284,6 +287,8 @@ public class ProjectServiceTest {
 
         when(projectScopeCalculator.personIds(project)).thenReturn(List.of(11));
         when(projectScopeCalculator.organisationUnitIds(project)).thenReturn(List.of(22));
+        when(projectScopeCalculator.association(project)).thenReturn(
+            new OrganisationUnitAssociation(Set.of(1), Set.of(2), Set.of(3), Set.of(4)));
 
         var index = new ProjectIndex();
 
@@ -293,6 +298,10 @@ public class ProjectServiceTest {
         // then
         assertEquals(List.of(11), index.getPersonIds());
         assertEquals(List.of(22), index.getOrganisationUnitIds());
+        assertEquals(List.of(1), index.getOrganisationUnitIdsDirect());
+        assertEquals(List.of(2), index.getOrganisationUnitIdsSpecified());
+        assertEquals(List.of(3), index.getOrganisationUnitIdsEmploymentDuringContribution());
+        assertEquals(List.of(4), index.getOrganisationUnitIdsActive());
         verify(projectIndexRepository).save(index);
     }
 

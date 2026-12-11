@@ -7,6 +7,7 @@ import co.elastic.clients.elasticsearch._types.query_dsl.TermQuery;
 import co.elastic.clients.elasticsearch._types.query_dsl.TermsQuery;
 import co.elastic.clients.json.JsonData;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
@@ -713,6 +714,13 @@ public class ProjectServiceImpl extends JPAServiceImpl<Project> implements Proje
     private void indexContributorIds(Project project, ProjectIndex index) {
         index.setPersonIds(projectScopeCalculator.personIds(project));
         index.setOrganisationUnitIds(projectScopeCalculator.organisationUnitIds(project));
+
+        var association = projectScopeCalculator.association(project);
+        index.setOrganisationUnitIdsDirect(new ArrayList<>(association.direct()));
+        index.setOrganisationUnitIdsSpecified(new ArrayList<>(association.specified()));
+        index.setOrganisationUnitIdsEmploymentDuringContribution(
+            new ArrayList<>(association.employmentDuringContribution()));
+        index.setOrganisationUnitIdsActive(new ArrayList<>(association.currentEmployment()));
     }
 
     private void indexCoordinatorFields(Project project, ProjectIndex index) {

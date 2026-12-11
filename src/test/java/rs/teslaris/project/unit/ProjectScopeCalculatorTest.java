@@ -3,11 +3,17 @@ package rs.teslaris.project.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.LocalDate;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -17,6 +23,8 @@ import rs.teslaris.core.model.person.InvolvementType;
 import rs.teslaris.core.model.person.Person;
 import rs.teslaris.core.repository.person.InvolvementRepository;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
+import rs.teslaris.core.util.institution.OrganisationUnitAssociationCalculator;
+import rs.teslaris.core.util.institution.OrganisationUnitAssociationCalculator.Contribution;
 import rs.teslaris.project.model.funding.Funding;
 import rs.teslaris.project.model.project.OrganisationUnitProjectContribution;
 import rs.teslaris.project.model.project.PersonProjectContribution;
@@ -31,6 +39,9 @@ public class ProjectScopeCalculatorTest {
 
     @Mock
     private OrganisationUnitService organisationUnitService;
+
+    @Mock
+    private OrganisationUnitAssociationCalculator organisationUnitAssociationCalculator;
 
     @InjectMocks
     private ProjectScopeCalculator projectScopeCalculator;
@@ -170,5 +181,34 @@ public class ProjectScopeCalculatorTest {
 
         // then
         assertEquals(List.of(22), organisationUnitIds);
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    public void shouldPassContributionsAndProjectPeriodToAssociationCalculator() {
+        // given
+        var project = new Project();
+        project.setDateFrom(LocalDate.of(2020, 1, 1));
+        project.setDateTo(LocalDate.of(2022, 12, 31));
+        project.getOrganisations().add(organisationContribution(22));
+        project.getOrganisations().add(organisationContribution(null));
+
+        var contribution = personContribution(11);
+        contribution.getInstitutions().add(organisationUnit(33));
+        contribution.setDateFrom(LocalDate.of(2021, 1, 1));
+        project.getPersons().add(contribution);
+
+        // when
+        projectScopeCalculator.association(project);
+
+        // then
+        var directIds = ArgumentCaptor.forClass(Collection.class);
+        var contributions = ArgumentCaptor.forClass(Collection.class);
+        verify(organisationUnitAssociationCalculator).calculate(directIds.capture(),
+            contributions.capture(), eq(LocalDate.of(2020, 1, 1)),
+            eq(LocalDate.of(2022, 12, 31)));
+        assertEquals(List.of(22), List.copyOf(directIds.getValue()));
+        assertEquals(List.of(new Contribution(11, Set.of(33), LocalDate.of(2021, 1, 1), null)),
+            List.copyOf(contributions.getValue()));
     }
 }

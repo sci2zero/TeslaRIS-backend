@@ -5,6 +5,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import rs.teslaris.core.model.document.OrganisationUnitContribution;
@@ -14,6 +15,9 @@ import rs.teslaris.core.model.person.InvolvementType;
 import rs.teslaris.core.model.person.Person;
 import rs.teslaris.core.repository.person.InvolvementRepository;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
+import rs.teslaris.core.util.institution.OrganisationUnitAssociationCalculator;
+import rs.teslaris.core.util.institution.OrganisationUnitAssociationCalculator.Contribution;
+import rs.teslaris.core.util.institution.OrganisationUnitAssociationCalculator.OrganisationUnitAssociation;
 import rs.teslaris.project.model.funding.Funding;
 import rs.teslaris.project.model.funding.FundingApplication;
 import rs.teslaris.project.model.project.Project;
@@ -29,6 +33,8 @@ public class ProjectScopeCalculator {
     private final InvolvementRepository involvementRepository;
 
     private final OrganisationUnitService organisationUnitService;
+
+    private final OrganisationUnitAssociationCalculator organisationUnitAssociationCalculator;
 
 
     public List<Integer> personIds(Project project) {
@@ -78,6 +84,32 @@ public class ProjectScopeCalculator {
             .forEach(funderId -> addWithSuperHierarchy(institutionIds, funderId));
 
         return new ArrayList<>(institutionIds);
+    }
+
+    /**
+     * The institutions the project is associated with, split by the association criteria. The
+     * project period stands in for missing contribution dates.
+     */
+    public OrganisationUnitAssociation association(Project project) {
+        var directOrganisationUnitIds = project.getOrganisations().stream()
+            .map(OrganisationUnitContribution::getOrganisationUnit)
+            .filter(Objects::nonNull)
+            .map(OrganisationUnit::getId)
+            .toList();
+
+        var contributions = project.getPersons().stream()
+            .map(contribution -> new Contribution(
+                Objects.nonNull(contribution.getPerson()) ? contribution.getPerson().getId() :
+                    null,
+                contribution.getInstitutions().stream()
+                    .map(OrganisationUnit::getId)
+                    .collect(Collectors.toSet()),
+                contribution.getDateFrom(),
+                contribution.getDateTo()))
+            .toList();
+
+        return organisationUnitAssociationCalculator.calculate(directOrganisationUnitIds,
+            contributions, project.getDateFrom(), project.getDateTo());
     }
 
     public void addWithSuperHierarchy(Set<Integer> institutionIds, Integer organisationUnitId) {
