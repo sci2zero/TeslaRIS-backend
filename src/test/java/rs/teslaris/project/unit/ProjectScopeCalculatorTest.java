@@ -17,6 +17,9 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.springframework.boot.test.context.SpringBootTest;
+import rs.teslaris.core.dto.project.OrganisationUnitProjectContributionDTO;
+import rs.teslaris.core.dto.project.PersonProjectContributionDTO;
+import rs.teslaris.core.dto.project.ProjectDTO;
 import rs.teslaris.core.model.institution.OrganisationUnit;
 import rs.teslaris.core.model.person.Employment;
 import rs.teslaris.core.model.person.InvolvementType;
@@ -209,6 +212,41 @@ public class ProjectScopeCalculatorTest {
             eq(LocalDate.of(2022, 12, 31)));
         assertEquals(List.of(22), List.copyOf(directIds.getValue()));
         assertEquals(List.of(new Contribution(11, Set.of(33), LocalDate.of(2021, 1, 1), null)),
+            List.copyOf(contributions.getValue()));
+    }
+
+    @Test
+    public void shouldPassDTOContributionsAndProjectPeriodToAssociationCalculator() {
+        // given
+        var projectDTO = new ProjectDTO();
+        projectDTO.setDateFrom(LocalDate.of(2020, 1, 1));
+
+        var organisation = new OrganisationUnitProjectContributionDTO();
+        organisation.setOrganisationUnitId(22);
+        projectDTO.getOrganisations().add(organisation);
+        projectDTO.getOrganisations().add(new OrganisationUnitProjectContributionDTO());
+
+        var contribution = new PersonProjectContributionDTO();
+        contribution.setPersonId(11);
+        contribution.setInstitutionIds(List.of(33));
+        contribution.setDateTo(LocalDate.of(2021, 6, 30));
+        projectDTO.getPersons().add(contribution);
+
+        var external = new PersonProjectContributionDTO();
+        projectDTO.getPersons().add(external);
+
+        // when
+        projectScopeCalculator.association(projectDTO);
+
+        // then
+        var directIds = ArgumentCaptor.forClass(Collection.class);
+        var contributions = ArgumentCaptor.forClass(Collection.class);
+        verify(organisationUnitAssociationCalculator).calculate(directIds.capture(),
+            contributions.capture(), eq(LocalDate.of(2020, 1, 1)), eq(null));
+        assertEquals(List.of(22), List.copyOf(directIds.getValue()));
+        assertEquals(List.of(
+                new Contribution(11, Set.of(33), null, LocalDate.of(2021, 6, 30)),
+                new Contribution(null, Set.of(), null, null)),
             List.copyOf(contributions.getValue()));
     }
 }

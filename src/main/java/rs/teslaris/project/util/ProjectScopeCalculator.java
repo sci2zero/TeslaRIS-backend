@@ -8,6 +8,8 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import rs.teslaris.core.dto.project.OrganisationUnitProjectContributionDTO;
+import rs.teslaris.core.dto.project.ProjectDTO;
 import rs.teslaris.core.model.document.OrganisationUnitContribution;
 import rs.teslaris.core.model.document.PersonContribution;
 import rs.teslaris.core.model.institution.OrganisationUnit;
@@ -110,6 +112,25 @@ public class ProjectScopeCalculator {
 
         return organisationUnitAssociationCalculator.calculate(directOrganisationUnitIds,
             contributions, project.getDateFrom(), project.getDateTo());
+    }
+
+    public OrganisationUnitAssociation association(ProjectDTO projectDTO) {
+        var directOrganisationUnitIds = projectDTO.getOrganisations().stream()
+            .map(OrganisationUnitProjectContributionDTO::getOrganisationUnitId)
+            .filter(Objects::nonNull)
+            .toList();
+
+        var contributions = projectDTO.getPersons().stream()
+            .map(contribution -> new Contribution(
+                contribution.getPersonId(),
+                new HashSet<>(Objects.requireNonNullElse(contribution.getInstitutionIds(),
+                    List.<Integer>of())),
+                contribution.getDateFrom(),
+                contribution.getDateTo()))
+            .toList();
+
+        return organisationUnitAssociationCalculator.calculate(directOrganisationUnitIds,
+            contributions, projectDTO.getDateFrom(), projectDTO.getDateTo());
     }
 
     public void addWithSuperHierarchy(Set<Integer> institutionIds, Integer organisationUnitId) {
