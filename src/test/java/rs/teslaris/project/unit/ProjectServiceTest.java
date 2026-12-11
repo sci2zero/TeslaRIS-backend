@@ -61,6 +61,8 @@ import rs.teslaris.core.service.interfaces.commontypes.CurrencyService;
 import rs.teslaris.core.service.interfaces.commontypes.MultilingualContentService;
 import rs.teslaris.core.service.interfaces.commontypes.ResearchAreaService;
 import rs.teslaris.core.service.interfaces.commontypes.SearchService;
+import rs.teslaris.core.dto.institution.OrganisationUnitAssociationConfigurationDTO;
+import rs.teslaris.core.service.interfaces.institution.OrganisationUnitAssociationConfigurationService;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
 import rs.teslaris.core.service.interfaces.project.ProjectActivityLookup;
 import rs.teslaris.core.util.exceptionhandling.exception.DateRangeException;
@@ -116,6 +118,9 @@ public class ProjectServiceTest {
 
     @Mock
     private OrganisationUnitService organisationUnitService;
+
+    @Mock
+    private OrganisationUnitAssociationConfigurationService associationConfigurationService;
 
     @Mock
     private InvolvementRepository involvementRepository;
@@ -261,6 +266,9 @@ public class ProjectServiceTest {
         var organisationUnitId = 3;
         var pageable = PageRequest.of(0, 10);
 
+        when(associationConfigurationService.readConfigurationForOrganisationUnit(
+            organisationUnitId)).thenReturn(
+            new OrganisationUnitAssociationConfigurationDTO(true, true, true, true, true, true));
         when(organisationUnitService.getOrganisationUnitIdsFromSubHierarchy(organisationUnitId))
             .thenReturn(List.of(organisationUnitId, 4));
         when(searchService.runQuery(any(Query.class), eq(pageable),
@@ -276,6 +284,86 @@ public class ProjectServiceTest {
         verify(organisationUnitService).getOrganisationUnitIdsFromSubHierarchy(organisationUnitId);
         verify(searchService).runQuery(any(Query.class), eq(pageable),
             eq(ProjectIndex.class), eq("project"));
+    }
+
+    @Test
+    public void shouldReturnNoProjectsForOrganisationUnitWhenProjectsAreHidden() {
+        // given
+        var organisationUnitId = 3;
+        var pageable = PageRequest.of(0, 10);
+
+        when(associationConfigurationService.readConfigurationForOrganisationUnit(
+            organisationUnitId)).thenReturn(
+            new OrganisationUnitAssociationConfigurationDTO(true, false, true, true, true, true));
+
+        // when
+        var result = projectService.findProjectsForOrganisationUnit(
+            organisationUnitId, List.of("test"), false, List.of(), pageable);
+
+        // then
+        assertTrue(result.isEmpty());
+        verify(searchService, never()).runQuery(any(Query.class), any(), any(), any());
+    }
+
+    @Test
+    public void shouldSearchOnlyDirectAssociationsWhenAllCriteriaAreDisabled() {
+        // given
+        var organisationUnitId = 3;
+        var pageable = PageRequest.of(0, 10);
+
+        when(associationConfigurationService.readConfigurationForOrganisationUnit(
+            organisationUnitId)).thenReturn(
+            new OrganisationUnitAssociationConfigurationDTO(true, true, true, false, false,
+                false));
+        when(organisationUnitService.getOrganisationUnitIdsFromSubHierarchy(organisationUnitId))
+            .thenReturn(List.of(organisationUnitId));
+        when(searchService.runQuery(any(Query.class), eq(pageable),
+            eq(ProjectIndex.class), eq("project")))
+            .thenReturn(Page.empty());
+
+        // when
+        projectService.findProjectsForOrganisationUnit(
+            organisationUnitId, List.of("test"), false, List.of(), pageable);
+
+        // then
+        var queryCaptor = ArgumentCaptor.forClass(Query.class);
+        verify(searchService).runQuery(queryCaptor.capture(), eq(pageable),
+            eq(ProjectIndex.class), eq("project"));
+        var query = queryCaptor.getValue().toString();
+        assertTrue(query.contains("organisation_unit_ids_direct"));
+        assertFalse(query.contains("organisation_unit_ids_specified"));
+        assertFalse(query.contains("organisation_unit_ids_employment_during_contribution"));
+        assertFalse(query.contains("organisation_unit_ids_active"));
+    }
+
+    @Test
+    public void shouldSearchEnabledAssociationCriteriaForOrganisationUnit() {
+        // given
+        var organisationUnitId = 3;
+        var pageable = PageRequest.of(0, 10);
+
+        when(associationConfigurationService.readConfigurationForOrganisationUnit(
+            organisationUnitId)).thenReturn(
+            new OrganisationUnitAssociationConfigurationDTO(true, true, true, true, false, true));
+        when(organisationUnitService.getOrganisationUnitIdsFromSubHierarchy(organisationUnitId))
+            .thenReturn(List.of(organisationUnitId));
+        when(searchService.runQuery(any(Query.class), eq(pageable),
+            eq(ProjectIndex.class), eq("project")))
+            .thenReturn(Page.empty());
+
+        // when
+        projectService.findProjectsForOrganisationUnit(
+            organisationUnitId, List.of("test"), false, List.of(), pageable);
+
+        // then
+        var queryCaptor = ArgumentCaptor.forClass(Query.class);
+        verify(searchService).runQuery(queryCaptor.capture(), eq(pageable),
+            eq(ProjectIndex.class), eq("project"));
+        var query = queryCaptor.getValue().toString();
+        assertTrue(query.contains("organisation_unit_ids_direct"));
+        assertTrue(query.contains("organisation_unit_ids_specified"));
+        assertFalse(query.contains("organisation_unit_ids_employment_during_contribution"));
+        assertTrue(query.contains("organisation_unit_ids_active"));
     }
 
     @Test

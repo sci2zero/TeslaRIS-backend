@@ -41,6 +41,7 @@ import rs.teslaris.core.service.interfaces.commontypes.IndexBulkUpdateService;
 import rs.teslaris.core.service.interfaces.commontypes.MultilingualContentService;
 import rs.teslaris.core.service.interfaces.commontypes.ResearchAreaService;
 import rs.teslaris.core.service.interfaces.commontypes.SearchService;
+import rs.teslaris.core.service.interfaces.institution.OrganisationUnitAssociationConfigurationService;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
 import rs.teslaris.core.service.interfaces.project.ProjectActivityLookup;
 import rs.teslaris.core.util.exceptionhandling.exception.DateRangeException;
@@ -119,6 +120,8 @@ public class ProjectServiceImpl extends JPAServiceImpl<Project> implements Proje
 
     private final ProjectActivityLookup projectActivityLookup;
 
+    private final OrganisationUnitAssociationConfigurationService associationConfigurationService;
+
     @Override
     protected JpaRepository<Project, Integer> getEntityRepository() {
         return projectRepository;
@@ -159,17 +162,42 @@ public class ProjectServiceImpl extends JPAServiceImpl<Project> implements Proje
                                                               boolean onlyActive,
                                                               List<ProjectStatus> allowedStatuses,
                                                               Pageable pageable) {
+        var configuration =
+            associationConfigurationService.readConfigurationForOrganisationUnit(
+                organisationUnitId);
+
+        if (!configuration.showProjects()) {
+            return Page.empty(pageable);
+        }
+
+        var associationFields = new ArrayList<>(List.of("organisation_unit_ids_direct"));
+
+        if (configuration.includeBySpecifiedAffiliation()) {
+            associationFields.add("organisation_unit_ids_specified");
+        }
+
+        if (configuration.includeByEmploymentDuringContribution()) {
+            associationFields.add("organisation_unit_ids_employment_during_contribution");
+        }
+
+        if (configuration.includeByCurrentEmployment()) {
+            associationFields.add("organisation_unit_ids_active");
+        }
 
         var organisationUnitIds =
-            organisationUnitService.getOrganisationUnitIdsFromSubHierarchy(organisationUnitId);
-
-        var contributionFilter = TermsQuery.of(t -> t
-            .field("organisation_unit_ids")
-            .terms(v -> v.value(organisationUnitIds.stream()
+            organisationUnitService.getOrganisationUnitIdsFromSubHierarchy(organisationUnitId)
+                .stream()
                 .map(String::valueOf)
                 .map(FieldValue::of)
-                .toList()))
-        )._toQuery();
+                .toList();
+
+        var contributionFilter = BoolQuery.of(bq -> {
+            associationFields.forEach(field -> bq.should(TermsQuery.of(t -> t
+                .field(field)
+                .terms(v -> v.value(organisationUnitIds))
+            )._toQuery()));
+            return bq.minimumShouldMatch("1");
+        })._toQuery();
 
         return runContributorFilteredQuery(tokens, onlyActive, allowedStatuses, contributionFilter,
             pageable);
