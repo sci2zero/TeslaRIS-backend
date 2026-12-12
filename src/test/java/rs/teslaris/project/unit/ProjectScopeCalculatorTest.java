@@ -1,12 +1,16 @@
 package rs.teslaris.project.unit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.when;
 
+import java.time.LocalDate;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -15,6 +19,7 @@ import rs.teslaris.core.model.institution.OrganisationUnit;
 import rs.teslaris.core.model.person.Employment;
 import rs.teslaris.core.model.person.InvolvementType;
 import rs.teslaris.core.model.person.Person;
+import rs.teslaris.core.model.project.PersonProjectContributionType;
 import rs.teslaris.core.repository.person.InvolvementRepository;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
 import rs.teslaris.project.model.funding.Funding;
@@ -170,5 +175,172 @@ public class ProjectScopeCalculatorTest {
 
         // then
         assertEquals(List.of(22), organisationUnitIds);
+    }
+
+    @Test
+    public void shouldIndexEffectiveParticipationPeriods() {
+        // given
+        var project = new Project();
+        project.setDateFrom(LocalDate.of(2022, 1, 1));
+        project.setDateTo(LocalDate.of(2024, 12, 31));
+
+        var person = personContribution(1);
+        person.setDateFrom(LocalDate.of(2021, 6, 1));
+        person.setDateTo(LocalDate.of(2023, 12, 31));
+        project.getPersons().add(person);
+
+        var organisation = organisationContribution(5);
+        organisation.setDateFrom(LocalDate.of(2023, 1, 1));
+        project.getOrganisations().add(organisation);
+
+        // when
+        var participations = projectScopeCalculator.participations(project);
+
+        // then
+        assertEquals(2, participations.size());
+        var personParticipation = participations.stream()
+            .filter(participation -> participation.getPersonId() != null).findFirst().get();
+        assertEquals(1, personParticipation.getPersonId());
+        assertEquals(LocalDate.of(2022, 1, 1), personParticipation.getDateFrom());
+        assertEquals(LocalDate.of(2023, 12, 31), personParticipation.getDateTo());
+
+        var organisationParticipation = participations.stream()
+            .filter(participation -> participation.getOrganisationUnitId() != null).findFirst()
+            .get();
+        assertEquals(5, organisationParticipation.getOrganisationUnitId());
+        assertEquals(LocalDate.of(2023, 1, 1), organisationParticipation.getDateFrom());
+        assertEquals(LocalDate.of(2024, 12, 31), organisationParticipation.getDateTo());
+    }
+
+    @Test
+    public void shouldKeepParticipationOngoingWhenNoEndDateIsKnown() {
+        // given
+        var project = new Project();
+        project.setDateFrom(LocalDate.of(2022, 1, 1));
+        project.getPersons().add(personContribution(1));
+
+        // when
+        var participations = projectScopeCalculator.participations(project);
+
+        // then
+        assertEquals(1, participations.size());
+        assertEquals(LocalDate.of(2022, 1, 1), participations.getFirst().getDateFrom());
+        assertNull(participations.getFirst().getDateTo());
+    }
+
+    @Test
+    public void shouldIndexNoParticipationsForProjectWithoutStartDate() {
+        // given
+        var project = new Project();
+        project.getPersons().add(personContribution(1));
+        project.getOrganisations().add(organisationContribution(5));
+
+        // when
+        var participations = projectScopeCalculator.participations(project);
+
+        // then
+        assertTrue(participations.isEmpty());
+    }
+
+    @Test
+    public void shouldSkipExternalAndDeletedContributorsInParticipations() {
+        // given
+        var project = new Project();
+        project.setDateFrom(LocalDate.of(2022, 1, 1));
+        project.getPersons().add(personContribution(null));
+        var deleted = personContribution(2);
+        deleted.setDeleted(true);
+        project.getPersons().add(deleted);
+        project.getOrganisations().add(organisationContribution(null));
+
+        // when
+        var participations = projectScopeCalculator.participations(project);
+
+        // then
+        assertTrue(participations.isEmpty());
+    }
+
+    @Test
+    public void shouldIndexOnlyPrincipalAndCoPrincipalInvestigators() {
+        // given
+        var project = new Project();
+
+        var principal = personContribution(1);
+        principal.setContributionType(PersonProjectContributionType.PRINCIPLE_INVESTIGATOR);
+        principal.setInstitutions(new HashSet<>(Set.of(organisationUnit(10))));
+        project.getPersons().add(principal);
+
+        var coPrincipal = personContribution(2);
+        coPrincipal.setContributionType(PersonProjectContributionType.CO_PRINCIPLE_INVESTIGATOR);
+        project.getPersons().add(coPrincipal);
+
+        var member = personContribution(3);
+        member.setContributionType(PersonProjectContributionType.TEAM_MEMBER);
+        project.getPersons().add(member);
+
+        // when
+        var investigators = projectScopeCalculator.investigators(project);
+
+        // then
+        assertEquals(2, investigators.size());
+        var principalIndex = investigators.stream()
+            .filter(investigator -> investigator.getPersonId() == 1).findFirst().get();
+        assertEquals("PRINCIPLE_INVESTIGATOR", principalIndex.getContributionType());
+        assertEquals(List.of(10), principalIndex.getInstitutionIds());
+        var coPrincipalIndex = investigators.stream()
+            .filter(investigator -> investigator.getPersonId() == 2).findFirst().get();
+        assertTrue(coPrincipalIndex.getInstitutionIds().isEmpty());
+    }
+
+    @Test
+    public void shouldIndexUnitHierarchyOfParticipations() {
+        // given
+        var project = new Project();
+        project.setDateFrom(LocalDate.of(2022, 1, 1));
+
+        var person = personContribution(1);
+        person.setInstitutions(new HashSet<>(Set.of(organisationUnit(11))));
+        project.getPersons().add(person);
+        project.getPersons().add(personContribution(2));
+        project.getOrganisations().add(organisationContribution(11));
+
+        when(organisationUnitService.getSuperOUsHierarchyRecursive(11)).thenReturn(List.of(10));
+
+        // when
+        var participations = projectScopeCalculator.participations(project);
+
+        // then
+        var withInstitution = participations.stream()
+            .filter(participation -> Integer.valueOf(1).equals(participation.getPersonId()))
+            .findFirst().get();
+        assertEquals(List.of(11, 10), withInstitution.getOrganisationUnitHierarchyIds());
+
+        var withoutInstitution = participations.stream()
+            .filter(participation -> Integer.valueOf(2).equals(participation.getPersonId()))
+            .findFirst().get();
+        assertTrue(withoutInstitution.getOrganisationUnitHierarchyIds().isEmpty());
+
+        var unit = participations.stream()
+            .filter(participation -> participation.getOrganisationUnitId() != null)
+            .findFirst().get();
+        assertEquals(List.of(11, 10), unit.getOrganisationUnitHierarchyIds());
+    }
+
+    @Test
+    public void shouldSkipParticipationThatEndsBeforeItStarts() {
+        // given
+        var project = new Project();
+        project.setDateFrom(LocalDate.of(2022, 1, 1));
+        project.setDateTo(LocalDate.of(2024, 12, 31));
+
+        var person = personContribution(1);
+        person.setDateTo(LocalDate.of(2021, 12, 31));
+        project.getPersons().add(person);
+
+        // when
+        var participations = projectScopeCalculator.participations(project);
+
+        // then
+        assertTrue(participations.isEmpty());
     }
 }

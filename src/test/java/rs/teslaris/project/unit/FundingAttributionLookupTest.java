@@ -3,17 +3,23 @@ package rs.teslaris.project.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.anyCollection;
-import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import co.elastic.clients.elasticsearch.ElasticsearchClient;
+import co.elastic.clients.elasticsearch.core.SearchResponse;
+import co.elastic.clients.elasticsearch.core.search.Hit;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.io.IOException;
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.List;
-import java.util.Set;
+import java.util.function.Function;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,24 +31,18 @@ import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import rs.teslaris.core.dto.funding.FundingDrillDownRowDTO;
 import rs.teslaris.core.dto.funding.FundingPartAttributionDTO;
-import rs.teslaris.core.dto.person.InvolvementPeriodDTO;
-import rs.teslaris.core.model.person.InvolvementType;
-import rs.teslaris.core.model.project.PersonProjectContributionType;
-import rs.teslaris.core.model.project.PersonProjectInvestigationRole;
-import rs.teslaris.core.repository.person.InvolvementRepository;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
-import rs.teslaris.project.dto.funding.OrganisationUnitFundingPartDTO;
-import rs.teslaris.project.dto.funding.PrincipalInvestigatorInstitutionDTO;
 import rs.teslaris.project.model.funding.Funding;
 import rs.teslaris.project.model.funding.FundingPart;
 import rs.teslaris.project.model.project.Project;
 import rs.teslaris.project.repository.funding.FundingPartRepository;
-import rs.teslaris.project.repository.project.PersonProjectContributionRepository;
 import rs.teslaris.project.repository.project.ProjectRepository;
 import rs.teslaris.project.service.impl.funding.FundingAttributionLookupImpl;
 
 @SpringBootTest
 public class FundingAttributionLookupTest {
+
+    private static final ObjectMapper MAPPER = new ObjectMapper();
 
     private static final Integer PERSON_ID = 1;
 
@@ -55,13 +55,10 @@ public class FundingAttributionLookupTest {
     private static final Integer SUB_UNIT_OF_A = 11;
 
     @Mock
+    private ElasticsearchClient elasticsearchClient;
+
+    @Mock
     private FundingPartRepository fundingPartRepository;
-
-    @Mock
-    private PersonProjectContributionRepository personProjectContributionRepository;
-
-    @Mock
-    private InvolvementRepository involvementRepository;
 
     @Mock
     private ProjectRepository projectRepository;
@@ -73,16 +70,70 @@ public class FundingAttributionLookupTest {
     private FundingAttributionLookupImpl fundingAttributionLookup;
 
 
-    private static OrganisationUnitFundingPartDTO organisationUnitPart(Integer partId,
-                                                                       String dateFrom,
-                                                                       Double amount,
-                                                                       Integer unitId) {
-        return new OrganisationUnitFundingPartDTO(partId, 50, PROJECT_ID,
-            LocalDate.parse(dateFrom), amount, "EUR", unitId);
+    private static ObjectNode attribution(Integer personId, Integer partId, Double amount,
+                                          String currencyCode) {
+        var node = MAPPER.createObjectNode();
+        node.put("person_id", personId);
+        node.put("funding_part_id", partId);
+        node.put("amount", amount);
+        if (currencyCode != null) {
+            node.put("currency_code", currencyCode);
+        }
+        return node;
+    }
+
+    private static ObjectNode unitPart(Integer partId, Double amount, String currencyCode,
+                                       Integer unitId) {
+        var node = MAPPER.createObjectNode();
+        node.put("funding_part_id", partId);
+        node.put("amount", amount);
+        if (currencyCode != null) {
+            node.put("currency_code", currencyCode);
+        }
+        node.put("organisation_unit_id", unitId);
+        return node;
+    }
+
+    private static ObjectNode funding(Integer fundingId, String dateFrom,
+                                      List<ObjectNode> attributions, List<ObjectNode> parts) {
+        var node = MAPPER.createObjectNode();
+        node.put("databaseId", fundingId);
+        node.put("project_id", PROJECT_ID);
+        node.put("date_from", dateFrom);
+        var attributionArray = node.putArray("attributions");
+        attributions.forEach(attributionArray::add);
+        var partArray = node.putArray("parts");
+        parts.forEach(partArray::add);
+        return node;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static SearchResponse<ObjectNode> response(ObjectNode... sources) {
+        SearchResponse<ObjectNode> response = mock(SearchResponse.class, RETURNS_DEEP_STUBS);
+        List<Hit<ObjectNode>> hits = Arrays.stream(sources).map(source -> {
+            Hit<ObjectNode> hit = mock(Hit.class);
+            when(hit.source()).thenReturn(source);
+            return hit;
+        }).toList();
+        when(response.hits().hits()).thenReturn(hits);
+        return response;
+    }
+
+    private static ObjectNode visibleProject(Integer projectId) {
+        var node = MAPPER.createObjectNode();
+        node.put("databaseId", projectId);
+        return node;
     }
 
     private static List<Integer> partIds(List<FundingPartAttributionDTO> parts) {
         return parts.stream().map(FundingPartAttributionDTO::fundingPartId).toList();
+    }
+
+    @SuppressWarnings("unchecked")
+    private void givenFundings(ObjectNode... fundings) throws IOException {
+        var response = response(fundings);
+        when(elasticsearchClient.search(any(Function.class), eq(ObjectNode.class)))
+            .thenReturn(response);
     }
 
     @BeforeEach
@@ -101,54 +152,33 @@ public class FundingAttributionLookupTest {
         RequestContextHolder.resetRequestAttributes();
     }
 
-    private void givenInvestigatorContribution(Integer institutionId) {
-        when(personProjectContributionRepository.findContributionInstitutions(eq(PERSON_ID),
-            anyCollection(), eq(true))).thenReturn(
-            List.of(new PrincipalInvestigatorInstitutionDTO(1, PROJECT_ID, institutionId)));
-    }
-
-    private void givenOrganisationUnitParts(OrganisationUnitFundingPartDTO... parts) {
-        when(fundingPartRepository.findOrganisationUnitPartsForProjects(Set.of(PROJECT_ID), true))
-            .thenReturn(List.of(parts));
-    }
-
     @Test
-    public void shouldAttributeOnlyShareOfInvestigatorUnit() {
+    public void shouldReadAttributionsOfPerson() throws IOException {
         // given
-        givenInvestigatorContribution(UNIT_A);
-        givenOrganisationUnitParts(
-            organisationUnitPart(1, "2023-01-01", 100000.0, UNIT_A),
-            organisationUnitPart(2, "2023-01-01", 400000.0, UNIT_B));
+        givenFundings(funding(50, "2023-01-01",
+            List.of(attribution(PERSON_ID, 1, 150000.0, "EUR"),
+                attribution(2, 1, 150000.0, "EUR"),
+                attribution(PERSON_ID, 3, 70.0, "USD")),
+            List.of()));
 
         // when
         var result = fundingAttributionLookup.findForPerson(PERSON_ID);
 
         // then
-        assertEquals(List.of(1), partIds(result));
-        assertEquals(100000.0, result.getFirst().amount());
+        assertEquals(List.of(1, 3), partIds(result));
+        assertEquals(150000.0, result.getFirst().amount());
+        assertEquals("EUR", result.getFirst().currencyCode());
+        assertEquals(50, result.getFirst().fundingId());
+        assertEquals(PROJECT_ID, result.getFirst().projectId());
+        assertEquals(LocalDate.of(2023, 1, 1), result.getFirst().fundingDateFrom());
     }
 
     @Test
-    public void shouldAskOnlyForPrincipalAndCoPrincipalInvestigatorContributions() {
-        // when
-        var result = fundingAttributionLookup.findForPerson(PERSON_ID);
-
-        // then
-        assertTrue(result.isEmpty());
-        verify(personProjectContributionRepository).findContributionInstitutions(eq(PERSON_ID),
-            argThat(types -> types.size() == 2 &&
-                types.contains(PersonProjectContributionType.PRINCIPLE_INVESTIGATOR) &&
-                types.contains(PersonProjectContributionType.CO_PRINCIPLE_INVESTIGATOR)),
-            eq(true));
-        verify(fundingPartRepository, never()).findOrganisationUnitPartsForProjects(any(),
-            anyBoolean());
-    }
-
-    @Test
-    public void shouldMatchPartsOfSubUnitsOfInstitution() {
+    public void shouldCountEachPartOnceAcrossFundingHits() throws IOException {
         // given
-        givenInvestigatorContribution(UNIT_A);
-        givenOrganisationUnitParts(organisationUnitPart(1, "2023-01-01", 100.0, SUB_UNIT_OF_A));
+        var funding = funding(50, "2023-01-01",
+            List.of(attribution(PERSON_ID, 1, 100.0, "EUR")), List.of());
+        givenFundings(funding, funding);
 
         // when
         var result = fundingAttributionLookup.findForPerson(PERSON_ID);
@@ -158,10 +188,10 @@ public class FundingAttributionLookupTest {
     }
 
     @Test
-    public void shouldNotMatchPartsOfSuperUnitOfInstitution() {
+    public void shouldSkipAttributionsWithoutCurrency() throws IOException {
         // given
-        givenInvestigatorContribution(SUB_UNIT_OF_A);
-        givenOrganisationUnitParts(organisationUnitPart(1, "2023-01-01", 100.0, UNIT_A));
+        givenFundings(funding(50, "2023-01-01",
+            List.of(attribution(PERSON_ID, 1, 100.0, null)), List.of()));
 
         // when
         var result = fundingAttributionLookup.findForPerson(PERSON_ID);
@@ -171,101 +201,85 @@ public class FundingAttributionLookupTest {
     }
 
     @Test
-    public void shouldUseEmploymentValidOnFundingStartWhenInstitutionIsMissing() {
+    public void shouldAttributeUnitAndSubUnitPartsToOrganisationUnit() throws IOException {
         // given
-        givenInvestigatorContribution(null);
-        givenOrganisationUnitParts(
-            organisationUnitPart(1, "2023-01-01", 100.0, UNIT_A),
-            organisationUnitPart(2, "2027-01-01", 200.0, UNIT_A));
-        when(involvementRepository.findInvolvementPeriods(PERSON_ID,
-            Set.of(InvolvementType.EMPLOYED_AT, InvolvementType.HIRED_BY))).thenReturn(
-            List.of(new InvolvementPeriodDTO(UNIT_A, LocalDate.of(2020, 1, 1),
-                LocalDate.of(2025, 12, 31))));
-
-        // when
-        var result = fundingAttributionLookup.findForPerson(PERSON_ID);
-
-        // then
-        assertEquals(List.of(1), partIds(result));
-    }
-
-    @Test
-    public void shouldAttributeNothingWithoutInstitutionOrValidEmployment() {
-        // given
-        givenInvestigatorContribution(null);
-        givenOrganisationUnitParts(organisationUnitPart(1, "2023-01-01", 100.0, UNIT_A));
-        when(involvementRepository.findInvolvementPeriods(eq(PERSON_ID), anyCollection()))
-            .thenReturn(List.of(new InvolvementPeriodDTO(UNIT_A, LocalDate.of(2010, 1, 1),
-                LocalDate.of(2015, 12, 31))));
-
-        // when
-        var result = fundingAttributionLookup.findForPerson(PERSON_ID);
-
-        // then
-        assertTrue(result.isEmpty());
-    }
-
-    @Test
-    public void shouldNotLoadEmploymentsWhenInstitutionIsPresent() {
-        // given
-        givenInvestigatorContribution(UNIT_A);
-        givenOrganisationUnitParts(organisationUnitPart(1, "2023-01-01", 100.0, UNIT_A));
-
-        // when
-        fundingAttributionLookup.findForPerson(PERSON_ID);
-
-        // then
-        verify(involvementRepository, never()).findInvolvementPeriods(any(), any());
-    }
-
-    @Test
-    public void shouldAddDirectPartsOnceAndExcludeOtherRole() {
-        // given
-        givenInvestigatorContribution(UNIT_A);
-        givenOrganisationUnitParts(organisationUnitPart(1, "2023-01-01", 100.0, UNIT_A));
-        when(fundingPartRepository.findDirectAttributionsForPerson(PERSON_ID,
-            PersonProjectInvestigationRole.OTHER, true)).thenReturn(List.of(
-            new FundingPartAttributionDTO(1, 50, PROJECT_ID, LocalDate.of(2023, 1, 1), 100.0,
-                "EUR"),
-            new FundingPartAttributionDTO(9, 51, PROJECT_ID, LocalDate.of(2024, 1, 1), 70.0,
-                "EUR")));
-
-        // when
-        var result = fundingAttributionLookup.findForPerson(PERSON_ID);
-
-        // then
-        assertEquals(List.of(1, 9), partIds(result));
-    }
-
-    @Test
-    public void shouldExcludeHiddenDataForAnonymousRequest() {
-        // given
-        RequestContextHolder.setRequestAttributes(
-            new ServletRequestAttributes(new MockHttpServletRequest()));
-
-        // when
-        fundingAttributionLookup.findForPerson(PERSON_ID);
-
-        // then
-        verify(personProjectContributionRepository).findContributionInstitutions(eq(PERSON_ID),
-            anyCollection(), eq(false));
-        verify(fundingPartRepository).findDirectAttributionsForPerson(PERSON_ID,
-            PersonProjectInvestigationRole.OTHER, false);
-    }
-
-    @Test
-    public void shouldIncludeSubUnitsOfOrganisationUnit() {
-        // given
-        var parts = List.of(new FundingPartAttributionDTO(1, 50, PROJECT_ID,
-            LocalDate.of(2023, 1, 1), 100.0, "EUR"));
-        when(fundingPartRepository.findAttributionsForOrganisationUnits(
-            List.of(UNIT_A, SUB_UNIT_OF_A), true)).thenReturn(parts);
+        givenFundings(funding(50, "2023-01-01", List.of(),
+            List.of(unitPart(1, 100.0, "EUR", UNIT_A),
+                unitPart(2, 50.0, "EUR", SUB_UNIT_OF_A),
+                unitPart(3, 400.0, "EUR", UNIT_B))));
 
         // when
         var result = fundingAttributionLookup.findForOrganisationUnit(UNIT_A);
 
         // then
-        assertEquals(parts, result);
+        assertEquals(List.of(1, 2), partIds(result));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    public void shouldNotSearchForOrganisationUnitWithoutHierarchy() throws IOException {
+        // given
+        when(organisationUnitService.getOrganisationUnitIdsFromSubHierarchy(99))
+            .thenReturn(List.of());
+
+        // when
+        var result = fundingAttributionLookup.findForOrganisationUnit(99);
+
+        // then
+        assertTrue(result.isEmpty());
+        verify(elasticsearchClient, never()).search(any(Function.class), eq(ObjectNode.class));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    public void shouldHidePartsOfHiddenProjectsForAnonymousRequest() throws IOException {
+        // given
+        RequestContextHolder.setRequestAttributes(
+            new ServletRequestAttributes(new MockHttpServletRequest()));
+        var fundings = response(funding(50, "2023-01-01", List.of(),
+            List.of(unitPart(1, 100.0, "EUR", UNIT_A))));
+        var visibleProjects = response();
+        when(elasticsearchClient.search(any(Function.class), eq(ObjectNode.class)))
+            .thenReturn(fundings, visibleProjects);
+
+        // when
+        var result = fundingAttributionLookup.findForOrganisationUnit(UNIT_A);
+
+        // then
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    public void shouldKeepPartsOfVisibleProjectsForAnonymousRequest() throws IOException {
+        // given
+        RequestContextHolder.setRequestAttributes(
+            new ServletRequestAttributes(new MockHttpServletRequest()));
+        var fundings = response(funding(50, "2023-01-01", List.of(),
+            List.of(unitPart(1, 100.0, "EUR", UNIT_A))));
+        var visibleProjects = response(visibleProject(PROJECT_ID));
+        when(elasticsearchClient.search(any(Function.class), eq(ObjectNode.class)))
+            .thenReturn(fundings, visibleProjects);
+
+        // when
+        var result = fundingAttributionLookup.findForOrganisationUnit(UNIT_A);
+
+        // then
+        assertEquals(List.of(1), partIds(result));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    public void shouldReturnNothingWhenSearchFails() throws IOException {
+        // given
+        when(elasticsearchClient.search(any(Function.class), eq(ObjectNode.class)))
+            .thenThrow(new IOException("down"));
+
+        // when
+        var result = fundingAttributionLookup.findForPerson(PERSON_ID);
+
+        // then
+        assertTrue(result.isEmpty());
     }
 
     @Test

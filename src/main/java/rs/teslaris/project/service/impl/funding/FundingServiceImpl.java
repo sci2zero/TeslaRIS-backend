@@ -17,7 +17,11 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
+import rs.teslaris.core.applicationevent.FundingReindexRequestEvent;
 import rs.teslaris.core.applicationevent.RevisionCreateEvent;
 import rs.teslaris.core.applicationevent.RevisionType;
 import rs.teslaris.core.converter.document.DocumentFileConverter;
@@ -57,6 +61,7 @@ import rs.teslaris.project.repository.funding.FundingRepository;
 import rs.teslaris.project.service.interfaces.funding.FundingCallService;
 import rs.teslaris.project.service.interfaces.funding.FundingService;
 import rs.teslaris.project.service.interfaces.project.ProjectService;
+import rs.teslaris.project.util.FundingAttributionBuilder;
 import rs.teslaris.project.util.FundingPartFactory;
 import rs.teslaris.project.util.ProjectScopeCalculator;
 
@@ -89,6 +94,7 @@ public class FundingServiceImpl extends JPAServiceImpl<Funding> implements Fundi
     private final FundingIndexRepository fundingIndexRepository;
 
     private final ProjectScopeCalculator projectScopeCalculator;
+    private final FundingAttributionBuilder fundingAttributionBuilder;
 
     private final DocumentFileService documentFileService;
 
@@ -393,6 +399,18 @@ public class FundingServiceImpl extends JPAServiceImpl<Funding> implements Fundi
         fundingIndexRepository.save(index);
     }
 
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+    public void handleFundingReindexRequest(FundingReindexRequestEvent event) {
+        var fundings = Objects.nonNull(event.fundingId()) ?
+            fundingRepository.findById(event.fundingId()).stream().toList() :
+            fundingRepository.findByProjectId(event.projectId());
+
+        fundings.forEach(funding -> indexFunding(funding,
+            fundingIndexRepository.findFundingIndexByDatabaseId(funding.getId())
+                .orElseGet(FundingIndex::new)));
+    }
+
     private void clearCommonFields(Funding funding) {
         funding.getName().clear();
         funding.getDescription().clear();
@@ -482,9 +500,15 @@ public class FundingServiceImpl extends JPAServiceImpl<Funding> implements Fundi
             index.setPersonIds(projectScopeCalculator.personIds(funding.getProject()));
             institutionIds.addAll(
                 projectScopeCalculator.organisationUnitIds(funding.getProject()));
+            index.setInvestigators(projectScopeCalculator.investigators(funding.getProject()));
         } else {
             index.setPersonIds(new ArrayList<>());
+            index.setInvestigators(new ArrayList<>());
         }
+
+        var parts = fundingAttributionBuilder.parts(funding);
+        index.setParts(parts);
+        index.setAttributions(fundingAttributionBuilder.attributions(funding, parts));
 
         if (Objects.nonNull(funding.getFunder())) {
             projectScopeCalculator.addWithSuperHierarchy(institutionIds,

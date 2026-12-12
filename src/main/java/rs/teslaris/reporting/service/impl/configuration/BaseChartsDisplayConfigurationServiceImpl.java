@@ -38,6 +38,16 @@ public class BaseChartsDisplayConfigurationServiceImpl
 
     protected static final String FUNDING_BY_YEAR = "fundingByYear";
 
+    protected static final String PROJECT_COUNT_PERSON_LEADERBOARD =
+        "projectCountPersonLeaderboard";
+
+    protected static final String PROJECT_COUNT_SUB_UNIT_LEADERBOARD =
+        "projectCountSubUnitLeaderboard";
+
+    protected static final String FUNDING_PERSON_LEADERBOARD = "fundingPersonLeaderboard";
+
+    protected static final String FUNDING_SUB_UNIT_LEADERBOARD = "fundingSubUnitLeaderboard";
+
     protected final ChartsDisplayConfigurationRepository
         chartsDisplayConfigurationRepository;
 
@@ -124,6 +134,14 @@ public class BaseChartsDisplayConfigurationServiceImpl
             .put("citationCountDocumentLeaderboard", new ChartDisplaySettings(true, false));
 
         setProjectConfigurationDefaultFields(configuration);
+        configuration
+            .put(PROJECT_COUNT_PERSON_LEADERBOARD, new ChartDisplaySettings(true, false));
+        configuration
+            .put(PROJECT_COUNT_SUB_UNIT_LEADERBOARD, new ChartDisplaySettings(true, false));
+        configuration
+            .put(FUNDING_PERSON_LEADERBOARD, new ChartDisplaySettings(true, false));
+        configuration
+            .put(FUNDING_SUB_UNIT_LEADERBOARD, new ChartDisplaySettings(true, false));
     }
 
     protected void setDigitalLibraryConfigurationSpecificDefaultFields(
@@ -191,6 +209,30 @@ public class BaseChartsDisplayConfigurationServiceImpl
         }
         if (Objects.nonNull(fundingByYear)) {
             configuration.put(FUNDING_BY_YEAR, fundingByYear);
+        }
+    }
+
+    protected void setProjectLeaderboardConfigurationFields(
+        Map<String, ChartDisplaySettings> configuration,
+        ChartDisplaySettings personLeaderboard,
+        ChartDisplaySettings subUnitLeaderboard) {
+        if (Objects.nonNull(personLeaderboard)) {
+            configuration.put(PROJECT_COUNT_PERSON_LEADERBOARD, personLeaderboard);
+        }
+        if (Objects.nonNull(subUnitLeaderboard)) {
+            configuration.put(PROJECT_COUNT_SUB_UNIT_LEADERBOARD, subUnitLeaderboard);
+        }
+    }
+
+    protected void setFundingLeaderboardConfigurationFields(
+        Map<String, ChartDisplaySettings> configuration,
+        ChartDisplaySettings personLeaderboard,
+        ChartDisplaySettings subUnitLeaderboard) {
+        if (Objects.nonNull(personLeaderboard)) {
+            configuration.put(FUNDING_PERSON_LEADERBOARD, personLeaderboard);
+        }
+        if (Objects.nonNull(subUnitLeaderboard)) {
+            configuration.put(FUNDING_SUB_UNIT_LEADERBOARD, subUnitLeaderboard);
         }
     }
 
@@ -337,6 +379,14 @@ public class BaseChartsDisplayConfigurationServiceImpl
             .setFundingTotal(getSavedChartSetting(ouSettings, FUNDING_TOTAL));
         response.getOuChartDisplaySettings()
             .setFundingByYear(getSavedChartSetting(ouSettings, FUNDING_BY_YEAR));
+        response.getOuChartDisplaySettings().setProjectCountPersonLeaderboard(
+            getSavedChartSetting(ouSettings, PROJECT_COUNT_PERSON_LEADERBOARD));
+        response.getOuChartDisplaySettings().setProjectCountSubUnitLeaderboard(
+            getSavedChartSetting(ouSettings, PROJECT_COUNT_SUB_UNIT_LEADERBOARD));
+        response.getOuChartDisplaySettings().setFundingPersonLeaderboard(
+            getSavedChartSetting(ouSettings, FUNDING_PERSON_LEADERBOARD));
+        response.getOuChartDisplaySettings().setFundingSubUnitLeaderboard(
+            getSavedChartSetting(ouSettings, FUNDING_SUB_UNIT_LEADERBOARD));
 
         var documentSettings = configuration.getDocumentChartDisplaySettings();
         response.setDocumentChartDisplaySettings(new DocumentChartDisplaySettingsDTO(

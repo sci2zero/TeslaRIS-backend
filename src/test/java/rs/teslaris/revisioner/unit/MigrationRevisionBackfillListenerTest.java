@@ -59,8 +59,10 @@ public class MigrationRevisionBackfillListenerTest {
     @Test
     public void shouldRecordANewMajorLineForEveryEntityUpdatedInTheRunWindow() {
         // given
-        var event = new MigrationRunFinishedEvent("run-1", "hydrator", List.of("PERSON"), Set.of("PERSON"), null,
-            START, END, false, null);
+        var event =
+            new MigrationRunFinishedEvent("run-1", "hydrator", List.of("PERSON"), Set.of("PERSON"),
+                null,
+                START, END, false, null);
         when(modifiedEntityFinder.findUpdatedBetween(START, END)).thenReturn(
             Map.of("PERSON", List.of(7, 8), "THESIS", List.of(3)));
 
@@ -77,8 +79,9 @@ public class MigrationRevisionBackfillListenerTest {
     @Test
     public void shouldLeaveTheCreatedEntitiesOfTheRun() {
         // given
-        var event = new MigrationRunFinishedEvent("run-2", "hydrator", List.of("PERSON"), Set.of("PERSON"),
-            Map.of("PERSON", List.of(1)), START, END, false, null);
+        var event =
+            new MigrationRunFinishedEvent("run-2", "hydrator", List.of("PERSON"), Set.of("PERSON"),
+                Map.of("PERSON", List.of(1)), START, END, false, null);
         when(modifiedEntityFinder.findUpdatedBetween(START, END)).thenReturn(
             Map.of("PERSON", List.of(2)));
 
@@ -94,8 +97,10 @@ public class MigrationRevisionBackfillListenerTest {
     @Test
     public void shouldDoNothingWhenNothingWasUpdatedInTheRunWindow() {
         // given
-        var event = new MigrationRunFinishedEvent("run-3", "hydrator", List.of("PERSON"), Set.of("PERSON"), null,
-            START, END, false, null);
+        var event =
+            new MigrationRunFinishedEvent("run-3", "hydrator", List.of("PERSON"), Set.of("PERSON"),
+                null,
+                START, END, false, null);
         when(modifiedEntityFinder.findUpdatedBetween(START, END)).thenReturn(Map.of());
 
         // when
@@ -108,8 +113,10 @@ public class MigrationRevisionBackfillListenerTest {
     @Test
     public void shouldNotLookWhenTheRunHasNoWindow() {
         // given
-        var event = new MigrationRunFinishedEvent("run-4", "hydrator", List.of("PERSON"), Set.of("PERSON"), null,
-            null, END, false, null);
+        var event =
+            new MigrationRunFinishedEvent("run-4", "hydrator", List.of("PERSON"), Set.of("PERSON"),
+                null,
+                null, END, false, null);
 
         // when
         listener.handle(event);
@@ -121,8 +128,9 @@ public class MigrationRevisionBackfillListenerTest {
     @Test
     public void shouldOpenNoChainWhenFixatorsWereNotAskedFor() {
         // given
-        var event = new MigrationRunFinishedEvent("run-5", "hydrator", List.of("PERSON"), Set.of(), null,
-            START, END, false, 9);
+        var event =
+            new MigrationRunFinishedEvent("run-5", "hydrator", List.of("PERSON"), Set.of(), null,
+                START, END, false, 9);
         when(modifiedEntityFinder.findUpdatedBetween(START, END)).thenReturn(
             Map.of("PERSON", List.of(4)));
 
@@ -137,8 +145,9 @@ public class MigrationRevisionBackfillListenerTest {
     @Test
     public void shouldBackfillWithinAChainAndReleaseItWhenFixatorsWereAskedFor() {
         // given
-        var event = new MigrationRunFinishedEvent("run-6", "hydrator", List.of("PERSON"), Set.of(), null,
-            START, END, true, 9);
+        var event =
+            new MigrationRunFinishedEvent("run-6", "hydrator", List.of("PERSON"), Set.of(), null,
+                START, END, true, 9);
         when(modifiedEntityFinder.findUpdatedBetween(START, END)).thenReturn(
             Map.of("PERSON", List.of(4)));
         when(assessmentChainTracker.open(any())).thenReturn("chain-1");
@@ -154,8 +163,9 @@ public class MigrationRevisionBackfillListenerTest {
     @Test
     public void shouldStartTheFixatorsOnceTheChainCompletesWithAssessments() {
         // given
-        var event = new MigrationRunFinishedEvent("run-7", "hydrator", List.of("PERSON"), Set.of(), null,
-            START, END, true, 9);
+        var event =
+            new MigrationRunFinishedEvent("run-7", "hydrator", List.of("PERSON"), Set.of(), null,
+                START, END, true, 9);
         when(modifiedEntityFinder.findUpdatedBetween(START, END)).thenReturn(
             Map.of("PERSON", List.of(4)));
         var onComplete = ArgumentCaptor.forClass(IntConsumer.class);
@@ -177,8 +187,9 @@ public class MigrationRevisionBackfillListenerTest {
     @Test
     public void shouldNotStartTheFixatorsWhenNothingWasReassessed() {
         // given
-        var event = new MigrationRunFinishedEvent("run-8", "hydrator", List.of("PERSON"), Set.of(), null,
-            START, END, true, 9);
+        var event =
+            new MigrationRunFinishedEvent("run-8", "hydrator", List.of("PERSON"), Set.of(), null,
+                START, END, true, 9);
         when(modifiedEntityFinder.findUpdatedBetween(START, END)).thenReturn(
             Map.of("PERSON", List.of(4)));
         var onComplete = ArgumentCaptor.forClass(IntConsumer.class);
@@ -195,8 +206,9 @@ public class MigrationRevisionBackfillListenerTest {
     @Test
     public void shouldOpenNoChainWithoutAUserToRunTheFixatorsAs() {
         // given
-        var event = new MigrationRunFinishedEvent("run-9", "hydrator", List.of("PERSON"), Set.of(), null,
-            START, END, true, null);
+        var event =
+            new MigrationRunFinishedEvent("run-9", "hydrator", List.of("PERSON"), Set.of(), null,
+                START, END, true, null);
         when(modifiedEntityFinder.findUpdatedBetween(START, END)).thenReturn(
             Map.of("PERSON", List.of(4)));
 
@@ -211,8 +223,9 @@ public class MigrationRevisionBackfillListenerTest {
     @Test
     public void shouldReleaseTheGateOnceTheBackfillFinishesWithoutFixators() {
         // given
-        var event = new MigrationRunFinishedEvent("run-10", "hydrator", List.of("PERSON"), Set.of(), null,
-            START, END, false, 9);
+        var event =
+            new MigrationRunFinishedEvent("run-10", "hydrator", List.of("PERSON"), Set.of(), null,
+                START, END, false, 9);
         when(modifiedEntityFinder.findUpdatedBetween(START, END)).thenReturn(
             Map.of("PERSON", List.of(4)));
 
@@ -226,8 +239,9 @@ public class MigrationRevisionBackfillListenerTest {
     @Test
     public void shouldReleaseTheGateWhenNothingWasUpdated() {
         // given
-        var event = new MigrationRunFinishedEvent("run-11", "hydrator", List.of("PERSON"), Set.of(), null,
-            START, END, true, 9);
+        var event =
+            new MigrationRunFinishedEvent("run-11", "hydrator", List.of("PERSON"), Set.of(), null,
+                START, END, true, 9);
         when(modifiedEntityFinder.findUpdatedBetween(START, END)).thenReturn(Map.of());
 
         // when
@@ -240,8 +254,9 @@ public class MigrationRevisionBackfillListenerTest {
     @Test
     public void shouldLeaveTheGateToTheFixatorChain() {
         // given
-        var event = new MigrationRunFinishedEvent("run-12", "hydrator", List.of("PERSON"), Set.of(), null,
-            START, END, true, 9);
+        var event =
+            new MigrationRunFinishedEvent("run-12", "hydrator", List.of("PERSON"), Set.of(), null,
+                START, END, true, 9);
         when(modifiedEntityFinder.findUpdatedBetween(START, END)).thenReturn(
             Map.of("PERSON", List.of(4)));
         when(assessmentChainTracker.open(any())).thenReturn("chain-4");
@@ -256,8 +271,9 @@ public class MigrationRevisionBackfillListenerTest {
     @Test
     public void shouldReleaseTheGateWhenTheChainReassessedNothing() {
         // given
-        var event = new MigrationRunFinishedEvent("run-13", "hydrator", List.of("PERSON"), Set.of(), null,
-            START, END, true, 9);
+        var event =
+            new MigrationRunFinishedEvent("run-13", "hydrator", List.of("PERSON"), Set.of(), null,
+                START, END, true, 9);
         when(modifiedEntityFinder.findUpdatedBetween(START, END)).thenReturn(
             Map.of("PERSON", List.of(4)));
         var onComplete = ArgumentCaptor.forClass(IntConsumer.class);

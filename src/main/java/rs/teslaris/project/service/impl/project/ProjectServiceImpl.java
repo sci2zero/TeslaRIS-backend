@@ -21,6 +21,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import rs.teslaris.core.applicationevent.FundingReindexRequestEvent;
 import rs.teslaris.core.applicationevent.RevisionCreateEvent;
 import rs.teslaris.core.applicationevent.RevisionType;
 import rs.teslaris.core.dto.project.OrganisationUnitProjectContributionDTO;
@@ -320,6 +321,8 @@ public class ProjectServiceImpl extends JPAServiceImpl<Project> implements Proje
                 indexCommonFields(projectToUpdate, index);
                 projectIndexRepository.save(index);
             });
+
+        applicationEventPublisher.publishEvent(FundingReindexRequestEvent.forProject(projectId));
     }
 
     @Override
@@ -417,6 +420,8 @@ public class ProjectServiceImpl extends JPAServiceImpl<Project> implements Proje
             .orElseGet(ProjectIndex::new);
 
         indexProject(project, index);
+        applicationEventPublisher.publishEvent(
+            FundingReindexRequestEvent.forProject(project.getId()));
     }
 
     private void indexProjectDocuments(Integer projectId) {
@@ -713,6 +718,7 @@ public class ProjectServiceImpl extends JPAServiceImpl<Project> implements Proje
     private void indexContributorIds(Project project, ProjectIndex index) {
         index.setPersonIds(projectScopeCalculator.personIds(project));
         index.setOrganisationUnitIds(projectScopeCalculator.organisationUnitIds(project));
+        index.setParticipations(projectScopeCalculator.participations(project));
     }
 
     private void indexCoordinatorFields(Project project, ProjectIndex index) {

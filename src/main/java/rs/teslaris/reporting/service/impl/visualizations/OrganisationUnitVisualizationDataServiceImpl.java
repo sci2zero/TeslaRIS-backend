@@ -476,7 +476,7 @@ public class OrganisationUnitVisualizationDataServiceImpl implements
             SearchResponse<Void> response = elasticsearchClient.search(s -> {
                 var search = s.index("person")
                     .size(0)
-                    .query(q -> q
+                    .query(PublicVisibilityQueries.restrictForAnonymous(Query.of(q -> q
                         .bool(b -> b
                             .must(m -> m.terms(t -> t
                                 .field("employment_institutions_id_hierarchy")
@@ -485,7 +485,7 @@ public class OrganisationUnitVisualizationDataServiceImpl implements
                                 )))
                             )
                         )
-                    );
+                    )));
 
                 for (int year = fromYear; year <= toYear; year++) {
                     int currentYear = year;

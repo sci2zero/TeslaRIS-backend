@@ -3,8 +3,10 @@ package rs.teslaris.project.unit;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -15,11 +17,14 @@ import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.ApplicationEventPublisher;
+import rs.teslaris.core.applicationevent.FundingReindexRequestEvent;
 import rs.teslaris.core.dto.commontypes.MonetaryAmountDTO;
 import rs.teslaris.core.dto.funding.FundingPartDTO;
 import rs.teslaris.core.model.document.Proceedings;
 import rs.teslaris.core.repository.document.DocumentRepository;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
+import rs.teslaris.project.model.funding.Funding;
 import rs.teslaris.project.model.funding.FundingPart;
 import rs.teslaris.project.repository.funding.FundingPartRepository;
 import rs.teslaris.project.repository.project.ProjectDocumentRepository;
@@ -41,11 +46,19 @@ public class FundingPartServiceTest {
     @Mock
     private DocumentRepository documentRepository;
 
+    @Mock
+    private ApplicationEventPublisher applicationEventPublisher;
+
     @InjectMocks
     private FundingPartServiceImpl fundingPartService;
 
     private FundingPartDTO fundingPartDTO;
 
+    private static Funding funding(Integer id) {
+        var funding = new Funding();
+        funding.setId(id);
+        return funding;
+    }
 
     @BeforeEach
     void setUp() {
@@ -168,5 +181,76 @@ public class FundingPartServiceTest {
 
         verify(fundingPartRepository).findById(fundingPartId);
         verify(fundingPartRepository, never()).save(any(FundingPart.class));
+    }
+
+    @Test
+    public void shouldRequestFundingReindexWhenPartIsCreated() {
+        // given
+        var builtFundingPart = new FundingPart();
+        builtFundingPart.setFunding(funding(5));
+
+        when(fundingPartFactory.buildFundingPart(fundingPartDTO)).thenReturn(builtFundingPart);
+        when(fundingPartRepository.save(any(FundingPart.class))).thenAnswer(
+            i -> i.getArguments()[0]);
+
+        // when
+        fundingPartService.createFundingPart(fundingPartDTO);
+
+        // then
+        verify(applicationEventPublisher).publishEvent(FundingReindexRequestEvent.forFunding(5));
+    }
+
+    @Test
+    public void shouldRequestReindexOfOldAndNewFundingWhenPartMoves() {
+        // given
+        var fundingPart = new FundingPart();
+        fundingPart.setId(1);
+        fundingPart.setFunding(funding(5));
+
+        when(fundingPartRepository.findById(1)).thenReturn(Optional.of(fundingPart));
+        doAnswer(invocation -> {
+            fundingPart.setFunding(funding(6));
+            return null;
+        }).when(fundingPartFactory).setCommonFields(fundingPart, fundingPartDTO);
+
+        // when
+        fundingPartService.updateFundingPart(1, fundingPartDTO);
+
+        // then
+        verify(applicationEventPublisher).publishEvent(FundingReindexRequestEvent.forFunding(6));
+        verify(applicationEventPublisher).publishEvent(FundingReindexRequestEvent.forFunding(5));
+    }
+
+    @Test
+    public void shouldRequestFundingReindexOnceWhenPartStaysOnFunding() {
+        // given
+        var fundingPart = new FundingPart();
+        fundingPart.setId(1);
+        fundingPart.setFunding(funding(5));
+
+        when(fundingPartRepository.findById(1)).thenReturn(Optional.of(fundingPart));
+
+        // when
+        fundingPartService.updateFundingPart(1, fundingPartDTO);
+
+        // then
+        verify(applicationEventPublisher, times(1)).publishEvent(any(Object.class));
+    }
+
+    @Test
+    public void shouldRequestFundingReindexWhenPartIsDeleted() {
+        // given
+        var fundingPart = new FundingPart();
+        fundingPart.setId(1);
+        fundingPart.setFunding(funding(5));
+
+        when(fundingPartRepository.findById(1)).thenReturn(Optional.of(fundingPart));
+
+        // when
+        fundingPartService.deleteFundingPart(1);
+
+        // then
+        assertThat(fundingPart.getDeleted()).isTrue();
+        verify(applicationEventPublisher).publishEvent(FundingReindexRequestEvent.forFunding(5));
     }
 }

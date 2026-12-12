@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.anyInt;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -35,6 +36,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
+import rs.teslaris.core.applicationevent.FundingReindexRequestEvent;
 import rs.teslaris.core.applicationevent.RevisionCreateEvent;
 import rs.teslaris.core.applicationevent.RevisionType;
 import rs.teslaris.core.dto.commontypes.CrisContextInformationDTO;
@@ -722,6 +724,28 @@ public class ProjectServiceTest {
     }
 
     @Test
+    public void shouldRequestFundingReindexWhenProjectIsUpdated() {
+        // given
+        var projectId = 1;
+        var existingProject = minimalProject(projectId);
+        var projectDTO = minimalProjectDTO();
+
+        when(projectRepository.findById(projectId)).thenReturn(Optional.of(existingProject));
+        when(multilingualContentService.getMultilingualContent(anyList()))
+            .thenReturn(Set.of(new MultiLingualContent()));
+        when(researchAreaService.getResearchAreasByIds(anyList())).thenReturn(List.of());
+        when(projectIndexRepository.findProjectIndexByDatabaseId(projectId))
+            .thenReturn(Optional.empty());
+
+        // when
+        projectService.updateProject(projectId, projectDTO);
+
+        // then
+        verify(applicationEventPublisher).publishEvent(
+            FundingReindexRequestEvent.forProject(projectId));
+    }
+
+    @Test
     public void shouldPublishRevisionEventWhenProjectIsUpdated() {
         // given
         var projectId = 1;
@@ -739,10 +763,14 @@ public class ProjectServiceTest {
         projectService.updateProject(projectId, projectDTO);
 
         // then
-        var captor = ArgumentCaptor.forClass(RevisionCreateEvent.class);
-        verify(applicationEventPublisher).publishEvent(captor.capture());
+        var captor = ArgumentCaptor.forClass(Object.class);
+        verify(applicationEventPublisher, atLeastOnce()).publishEvent(captor.capture());
 
-        var event = captor.getValue();
+        var event = captor.getAllValues().stream()
+            .filter(RevisionCreateEvent.class::isInstance)
+            .map(RevisionCreateEvent.class::cast)
+            .findFirst()
+            .orElseThrow();
         assertEquals(EntityType.PROJECT.name(), event.entityType());
         assertEquals(projectId, event.entityId());
         assertEquals(RevisionType.UPDATE, event.revisionType());
@@ -957,6 +985,30 @@ public class ProjectServiceTest {
         assertTrue(project.getPersons().isEmpty());
         verify(projectRepository).save(project);
         verify(projectIndexRepository).save(any(ProjectIndex.class));
+    }
+
+    @Test
+    public void shouldRequestFundingReindexWhenProjectContributorsChange() {
+        // given
+        var projectId = 1;
+        var contributionId = 10;
+
+        var contribution = new PersonProjectContribution();
+        contribution.setId(contributionId);
+
+        var project = new Project();
+        project.setId(projectId);
+        project.getPersons().add(contribution);
+
+        when(projectRepository.findById(projectId)).thenReturn(Optional.of(project));
+        when(personProjectContributionService.findOne(contributionId)).thenReturn(contribution);
+
+        // when
+        projectService.removePerson(projectId, contributionId);
+
+        // then
+        verify(applicationEventPublisher).publishEvent(
+            FundingReindexRequestEvent.forProject(projectId));
     }
 
     @Test

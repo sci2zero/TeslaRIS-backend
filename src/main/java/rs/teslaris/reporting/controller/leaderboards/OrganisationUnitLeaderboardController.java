@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RestController;
 import rs.teslaris.core.indexmodel.OrganisationUnitIndex;
 import rs.teslaris.core.util.functional.Pair;
 import rs.teslaris.reporting.dto.CommissionAssessmentPointsOULeaderboard;
+import rs.teslaris.reporting.dto.CurrencyLeaderboard;
 import rs.teslaris.reporting.service.interfaces.leaderboards.OrganisationUnitLeaderboardService;
 
 @RestController
@@ -40,6 +41,22 @@ public class OrganisationUnitLeaderboardController {
         @RequestParam Integer institutionId, @RequestParam Integer yearFrom,
         @RequestParam Integer yearTo) {
         return organisationUnitLeaderboardService.getSubUnitsWithMostAssessmentPoints(institutionId,
+            yearFrom, yearTo);
+    }
+
+    @GetMapping("/projects")
+    public List<Pair<OrganisationUnitIndex, Long>> getTopSubUnitsByProjectCount(
+        @RequestParam Integer institutionId, @RequestParam Integer yearFrom,
+        @RequestParam Integer yearTo) {
+        return organisationUnitLeaderboardService.getTopSubUnitsByProjectCount(institutionId,
+            yearFrom, yearTo);
+    }
+
+    @GetMapping("/funding")
+    public List<CurrencyLeaderboard<OrganisationUnitIndex>> getTopSubUnitsByFunding(
+        @RequestParam Integer institutionId, @RequestParam Integer yearFrom,
+        @RequestParam Integer yearTo) {
+        return organisationUnitLeaderboardService.getTopSubUnitsByFunding(institutionId,
             yearFrom, yearTo);
     }
 }

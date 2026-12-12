@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RestController;
 import rs.teslaris.core.indexmodel.PersonIndex;
 import rs.teslaris.core.util.functional.Pair;
 import rs.teslaris.reporting.dto.CommissionAssessmentPointsPersonLeaderboard;
+import rs.teslaris.reporting.dto.CurrencyLeaderboard;
 import rs.teslaris.reporting.service.interfaces.leaderboards.PersonLeaderboardService;
 
 @RestController
@@ -49,5 +50,21 @@ public class PersonLeaderboardController {
         @RequestParam Integer institutionId, @RequestParam LocalDate from,
         @RequestParam LocalDate to) {
         return personLeaderboardService.getTopResearchersByViewCount(institutionId, from, to);
+    }
+
+    @GetMapping("/projects")
+    public List<Pair<PersonIndex, Long>> getTopResearchersByProjectCount(
+        @RequestParam Integer institutionId, @RequestParam Integer yearFrom,
+        @RequestParam Integer yearTo) {
+        return personLeaderboardService.getTopResearchersByProjectCount(institutionId,
+            yearFrom, yearTo);
+    }
+
+    @GetMapping("/funding")
+    public List<CurrencyLeaderboard<PersonIndex>> getTopResearchersByFunding(
+        @RequestParam Integer institutionId, @RequestParam Integer yearFrom,
+        @RequestParam Integer yearTo) {
+        return personLeaderboardService.getTopResearchersByFunding(institutionId,
+            yearFrom, yearTo);
     }
 }

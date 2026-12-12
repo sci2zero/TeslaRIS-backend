@@ -94,6 +94,13 @@ public interface InvolvementRepository extends JpaRepository<Involvement, Intege
         """)
     List<InvolvementIdTypeDate> findIdsTypesAndDatesByPersonId(Integer personId);
 
+    @Query("SELECT new rs.teslaris.core.dto.person.InvolvementPeriodDTO(" +
+        "i.organisationUnit.id, i.dateFrom, i.dateTo) FROM Involvement i " +
+        "WHERE i.personInvolved.id = :personId AND i.organisationUnit IS NOT NULL " +
+        "AND i.involvementType IN :involvementTypes")
+    List<InvolvementPeriodDTO> findInvolvementPeriods(
+        Integer personId, Collection<InvolvementType> involvementTypes);
+
     interface InvolvementIdTypeDate {
         Integer getId();
 
@@ -101,11 +108,4 @@ public interface InvolvementRepository extends JpaRepository<Involvement, Intege
 
         LocalDate getDateFrom();
     }
-
-    @Query("SELECT new rs.teslaris.core.dto.person.InvolvementPeriodDTO(" +
-        "i.organisationUnit.id, i.dateFrom, i.dateTo) FROM Involvement i " +
-        "WHERE i.personInvolved.id = :personId AND i.organisationUnit IS NOT NULL " +
-        "AND i.involvementType IN :involvementTypes")
-    List<InvolvementPeriodDTO> findInvolvementPeriods(
-        Integer personId, Collection<InvolvementType> involvementTypes);
 }

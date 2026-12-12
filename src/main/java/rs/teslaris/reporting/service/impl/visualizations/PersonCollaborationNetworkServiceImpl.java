@@ -1,8 +1,11 @@
 package rs.teslaris.reporting.service.impl.visualizations;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
+import co.elastic.clients.elasticsearch._types.ElasticsearchException;
+import co.elastic.clients.elasticsearch._types.FieldValue;
 import co.elastic.clients.elasticsearch._types.query_dsl.BoolQuery;
 import co.elastic.clients.elasticsearch._types.query_dsl.Query;
+import co.elastic.clients.elasticsearch.core.search.Hit;
 import co.elastic.clients.json.JsonData;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -25,6 +28,7 @@ import rs.teslaris.core.indexrepository.PersonIndexRepository;
 import rs.teslaris.core.service.interfaces.commontypes.SearchService;
 import rs.teslaris.core.service.interfaces.document.DocumentCollaborationService;
 import rs.teslaris.core.util.functional.Pair;
+import rs.teslaris.core.util.visibility.PublicVisibility;
 import rs.teslaris.core.util.visibility.PublicVisibilityQueries;
 import rs.teslaris.reporting.dto.CollaborationLink;
 import rs.teslaris.reporting.dto.CollaborationNetworkDTO;
@@ -60,6 +64,11 @@ public class PersonCollaborationNetworkServiceImpl implements PersonCollaboratio
                 (collaborationType.equals(CollaborationType.COAUTHORSHIP) && depth > 3) ||
                 (!collaborationType.equals(CollaborationType.COAUTHORSHIP) && depth > 2)) {
                 throw new IllegalArgumentException("Depth must be between 1 and 3.");
+            }
+
+            if (PublicVisibility.isAnonymousRequest() &&
+                !findVisiblePersonIds(Set.of(authorId)).contains(authorId)) {
+                return new CollaborationNetworkDTO(List.of(), List.of());
             }
 
             var networkStructure =
@@ -137,6 +146,8 @@ public class PersonCollaborationNetworkServiceImpl implements PersonCollaboratio
                 queryAndAggregationFields.a, yearFrom, yearTo));
         }
 
+        collaborators = withoutHiddenPersons(collaborators);
+
         for (Pair<Integer, Long> collaborator : collaborators) {
             var collaboratorId = collaborator.a;
             var publicationCount = collaborator.b;
@@ -163,6 +174,7 @@ public class PersonCollaborationNetworkServiceImpl implements PersonCollaboratio
                     .size(0)
                     .query(q -> q
                         .bool(b -> b
+                            .must(PublicVisibilityQueries.documentVisibilityForCurrentUser())
                             .must(m -> m.term(t -> t
                                 .field(queryField)
                                 .value(authorId)
@@ -203,6 +215,48 @@ public class PersonCollaborationNetworkServiceImpl implements PersonCollaboratio
         } catch (IOException e) {
             log.error("Failed to fetch coauthors for author {}", authorId, e);
             return Collections.emptyList();
+        }
+    }
+
+    private List<Pair<Integer, Long>> withoutHiddenPersons(
+        List<Pair<Integer, Long>> collaborators) {
+        if (collaborators.isEmpty() || !PublicVisibility.isAnonymousRequest()) {
+            return collaborators;
+        }
+
+        var visiblePersonIds = findVisiblePersonIds(
+            collaborators.stream().map(collaborator -> collaborator.a)
+                .collect(Collectors.toSet()));
+
+        return collaborators.stream()
+            .filter(collaborator -> visiblePersonIds.contains(collaborator.a))
+            .collect(Collectors.toCollection(ArrayList::new));
+    }
+
+    private Set<Integer> findVisiblePersonIds(Set<Integer> personIds) {
+        try {
+            var response = elasticsearchClient.search(s -> s
+                    .index("person")
+                    .size(personIds.size())
+                    .query(q -> q.bool(b -> b
+                        .must(m -> m.terms(t -> t
+                            .field("databaseId")
+                            .terms(v -> v.value(personIds.stream()
+                                .map(FieldValue::of)
+                                .toList()))))
+                        .filter(PublicVisibilityQueries.publiclyVisible())))
+                    .source(sc -> sc.filter(f -> f.includes("databaseId"))),
+                PersonIndex.class);
+
+            return response.hits().hits().stream()
+                .map(Hit::source)
+                .filter(Objects::nonNull)
+                .map(PersonIndex::getDatabaseId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        } catch (IOException | ElasticsearchException e) {
+            log.error("Failed to check visibility of collaborators. Reason: {}", e.getMessage());
+            return Set.of();
         }
     }
 

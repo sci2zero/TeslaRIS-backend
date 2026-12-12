@@ -38,6 +38,14 @@ public class OUChartDisplaySettingsDTO extends BaseChartDisplaySettingsDTO {
 
     private ChartDisplaySettings fundingByYear;
 
+    private ChartDisplaySettings projectCountPersonLeaderboard;
+
+    private ChartDisplaySettings projectCountSubUnitLeaderboard;
+
+    private ChartDisplaySettings fundingPersonLeaderboard;
+
+    private ChartDisplaySettings fundingSubUnitLeaderboard;
+
 
     public OUChartDisplaySettingsDTO(
         ChartDisplaySettings publicationCountTotal,
@@ -166,5 +174,13 @@ public class OUChartDisplaySettingsDTO extends BaseChartDisplaySettingsDTO {
             new ChartDisplaySettings(other.fundingTotal) : null;
         this.fundingByYear = other.fundingByYear != null ?
             new ChartDisplaySettings(other.fundingByYear) : null;
+        this.projectCountPersonLeaderboard = other.projectCountPersonLeaderboard != null ?
+            new ChartDisplaySettings(other.projectCountPersonLeaderboard) : null;
+        this.projectCountSubUnitLeaderboard = other.projectCountSubUnitLeaderboard != null ?
+            new ChartDisplaySettings(other.projectCountSubUnitLeaderboard) : null;
+        this.fundingPersonLeaderboard = other.fundingPersonLeaderboard != null ?
+            new ChartDisplaySettings(other.fundingPersonLeaderboard) : null;
+        this.fundingSubUnitLeaderboard = other.fundingSubUnitLeaderboard != null ?
+            new ChartDisplaySettings(other.fundingSubUnitLeaderboard) : null;
     }
 }

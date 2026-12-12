@@ -1,10 +1,13 @@
 package rs.teslaris.project.service.impl.funding;
 
 import java.util.Date;
+import java.util.Objects;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import rs.teslaris.core.applicationevent.FundingReindexRequestEvent;
 import rs.teslaris.core.dto.funding.FundingPartDTO;
 import rs.teslaris.core.repository.document.DocumentRepository;
 import rs.teslaris.core.service.impl.JPAServiceImpl;
@@ -27,6 +30,8 @@ public class FundingPartServiceImpl extends JPAServiceImpl<FundingPart>
 
     private final DocumentRepository documentRepository;
 
+    private final ApplicationEventPublisher applicationEventPublisher;
+
     @Override
     protected JpaRepository<FundingPart, Integer> getEntityRepository() {
         return fundingPartRepository;
@@ -35,25 +40,46 @@ public class FundingPartServiceImpl extends JPAServiceImpl<FundingPart>
     @Override
     @Transactional
     public FundingPart createFundingPart(FundingPartDTO fundingPartDTO) {
-        return save(fundingPartFactory.buildFundingPart(fundingPartDTO));
+        var fundingPart = save(fundingPartFactory.buildFundingPart(fundingPartDTO));
+        requestFundingReindex(fundingPart);
+
+        return fundingPart;
     }
 
     @Override
     @Transactional
     public void updateFundingPart(Integer fundingPartId, FundingPartDTO fundingPartDTO) {
         var fundingPart = findOne(fundingPartId);
+        var previousFunding = fundingPart.getFunding();
 
         fundingPartFactory.setCommonFields(fundingPart, fundingPartDTO);
 
         save(fundingPart);
         markFundedDocumentsChanged(fundingPartId);
+        requestFundingReindex(fundingPart);
+        if (Objects.nonNull(previousFunding) && (Objects.isNull(fundingPart.getFunding()) ||
+            !previousFunding.getId().equals(fundingPart.getFunding().getId()))) {
+            applicationEventPublisher.publishEvent(
+                FundingReindexRequestEvent.forFunding(previousFunding.getId()));
+        }
     }
 
     @Override
     @Transactional
     public void deleteFundingPart(Integer fundingPartId) {
+        var fundingPart = findOne(fundingPartId);
         markFundedDocumentsChanged(fundingPartId);
-        delete(fundingPartId);
+
+        fundingPart.setDeleted(true);
+        save(fundingPart);
+        requestFundingReindex(fundingPart);
+    }
+
+    private void requestFundingReindex(FundingPart fundingPart) {
+        if (Objects.nonNull(fundingPart.getFunding())) {
+            applicationEventPublisher.publishEvent(
+                FundingReindexRequestEvent.forFunding(fundingPart.getFunding().getId()));
+        }
     }
 
     private void markFundedDocumentsChanged(Integer fundingPartId) {

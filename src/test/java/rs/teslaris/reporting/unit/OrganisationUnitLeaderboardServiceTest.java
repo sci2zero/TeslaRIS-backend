@@ -1,31 +1,46 @@
 package rs.teslaris.reporting.unit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import co.elastic.clients.elasticsearch._types.aggregations.Aggregate;
+import co.elastic.clients.elasticsearch._types.aggregations.Buckets;
+import co.elastic.clients.elasticsearch._types.aggregations.LongTermsAggregate;
 import co.elastic.clients.elasticsearch._types.aggregations.LongTermsBucket;
 import co.elastic.clients.elasticsearch._types.aggregations.SumAggregate;
 import co.elastic.clients.elasticsearch.core.SearchResponse;
 import co.elastic.clients.elasticsearch.core.search.Hit;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.domain.PageImpl;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 import rs.teslaris.core.indexmodel.OrganisationUnitIndex;
 import rs.teslaris.core.indexrepository.OrganisationUnitIndexRepository;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
@@ -44,6 +59,41 @@ public class OrganisationUnitLeaderboardServiceTest {
 
     @InjectMocks
     private OrganisationUnitLeaderboardServiceImpl organisationUnitLeaderboardService;
+
+    private static void loggedInUser() {
+        SecurityContextHolder.getContext().setAuthentication(
+            new UsernamePasswordAuthenticationToken("researcher", null, List.of()));
+    }
+
+    private static void anonymousRequest() {
+        RequestContextHolder.setRequestAttributes(
+            new ServletRequestAttributes(new MockHttpServletRequest()));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static SearchResponse<Void> emptyCitationResponse() {
+        var emptyTerms = new LongTermsAggregate.Builder()
+            .buckets(new Buckets.Builder<LongTermsBucket>().array(List.of()).build())
+            .build();
+        SearchResponse<Void> response = mock(SearchResponse.class);
+        when(response.aggregations()).thenReturn(
+            Map.of("by_org_unit", Aggregate.of(a -> a.lterms(emptyTerms))));
+        return response;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static SearchResponse<ObjectNode> hiddenIds(Integer... ids) {
+        SearchResponse<ObjectNode> response = mock(SearchResponse.class, RETURNS_DEEP_STUBS);
+        List<Hit<ObjectNode>> hits = Arrays.stream(ids).map(id -> {
+            var source = new ObjectMapper().createObjectNode();
+            source.put("databaseId", id);
+            Hit<ObjectNode> hit = mock(Hit.class);
+            when(hit.source()).thenReturn(source);
+            return hit;
+        }).toList();
+        when(response.hits().hits()).thenReturn(hits);
+        return response;
+    }
 
     @Test
     @SuppressWarnings("unchecked")
@@ -328,5 +378,198 @@ public class OrganisationUnitLeaderboardServiceTest {
             // Then
             assertTrue(result.isEmpty());
         }
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void shouldReturnTopSubUnitsByProjectCount() throws IOException {
+        // Given
+        var eligibleResponse = mock(SearchResponse.class, RETURNS_DEEP_STUBS);
+        var firstHit = mock(Hit.class);
+        var firstEligible = new OrganisationUnitIndex();
+        firstEligible.setDatabaseId(1);
+        when(firstHit.source()).thenReturn(firstEligible);
+        var secondHit = mock(Hit.class);
+        var secondEligible = new OrganisationUnitIndex();
+        secondEligible.setDatabaseId(2);
+        when(secondHit.source()).thenReturn(secondEligible);
+        when(eligibleResponse.hits().hits()).thenReturn(List.of(firstHit, secondHit));
+        when(elasticsearchClient.search(any(Function.class), eq(OrganisationUnitIndex.class)))
+            .thenReturn(eligibleResponse);
+
+        var counts = new LinkedHashMap<Integer, Long>();
+        counts.put(2, 6L);
+        counts.put(1, 3L);
+        var projectResponse = ProjectCountAggregationMocks.response(counts);
+        when(elasticsearchClient.search(any(Function.class), eq(Void.class)))
+            .thenReturn(projectResponse);
+
+        var first = new OrganisationUnitIndex();
+        first.setDatabaseId(1);
+        var second = new OrganisationUnitIndex();
+        second.setDatabaseId(2);
+        when(organisationUnitIndexRepository.findByDatabaseIdIn(any(), any()))
+            .thenReturn(new PageImpl<>(List.of(first, second)));
+
+        // When
+        var result =
+            organisationUnitLeaderboardService.getTopSubUnitsByProjectCount(10, 2022, 2024);
+
+        // Then
+        assertEquals(2, result.size());
+        assertEquals(second, result.get(0).a);
+        assertEquals(6L, result.get(0).b);
+        assertEquals(first, result.get(1).a);
+        assertEquals(3L, result.get(1).b);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void shouldReturnNoProjectLeaderboardWithoutSubUnits() throws IOException {
+        // Given
+        var eligibleResponse = mock(SearchResponse.class, RETURNS_DEEP_STUBS);
+        when(eligibleResponse.hits().hits()).thenReturn(List.of());
+        when(elasticsearchClient.search(any(Function.class), eq(OrganisationUnitIndex.class)))
+            .thenReturn(eligibleResponse);
+
+        // When
+        var result =
+            organisationUnitLeaderboardService.getTopSubUnitsByProjectCount(10, 2022, 2024);
+
+        // Then
+        assertTrue(result.isEmpty());
+        verify(elasticsearchClient, never()).search(any(Function.class), eq(Void.class));
+    }
+
+    @AfterEach
+    void resetRequest() {
+        RequestContextHolder.resetRequestAttributes();
+        SecurityContextHolder.clearContext();
+    }
+
+    @SuppressWarnings("unchecked")
+    private SearchResponse<OrganisationUnitIndex> givenSubUnit(Integer subUnitId)
+        throws IOException {
+        var eligibleResponse = mock(SearchResponse.class, RETURNS_DEEP_STUBS);
+        var hit = mock(Hit.class);
+        var subUnit = new OrganisationUnitIndex();
+        subUnit.setDatabaseId(subUnitId);
+        when(hit.source()).thenReturn(subUnit);
+        when(eligibleResponse.hits().hits()).thenReturn(List.of(hit));
+        when(elasticsearchClient.search(any(Function.class), eq(OrganisationUnitIndex.class)))
+            .thenReturn(eligibleResponse);
+        return eligibleResponse;
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void shouldLimitSubUnitsAndCitingPersonsToVisibleOnesForAnonymousUser()
+        throws IOException {
+        // Given
+        anonymousRequest();
+        givenSubUnit(1);
+        var citations = emptyCitationResponse();
+        when(elasticsearchClient.search(any(Function.class), eq(Void.class)))
+            .thenReturn(citations);
+
+        // When
+        organisationUnitLeaderboardService.getSubUnitsWithMostCitations(10, 2022, 2024);
+
+        // Then
+        assertTrue(SearchRequestCapture.requests(elasticsearchClient, OrganisationUnitIndex.class)
+            .getFirst().contains("is_publicly_visible"));
+        assertTrue(SearchRequestCapture.requests(elasticsearchClient, Void.class).getFirst()
+            .contains("is_publicly_visible"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void shouldNotRestrictSubUnitsForLoggedInUser() throws IOException {
+        // Given
+        loggedInUser();
+        givenSubUnit(1);
+        var citations = emptyCitationResponse();
+        when(elasticsearchClient.search(any(Function.class), eq(Void.class)))
+            .thenReturn(citations);
+
+        // When
+        organisationUnitLeaderboardService.getSubUnitsWithMostCitations(10, 2022, 2024);
+
+        // Then
+        assertFalse(SearchRequestCapture.requests(elasticsearchClient, OrganisationUnitIndex.class)
+            .getFirst().contains("is_publicly_visible"));
+        assertFalse(SearchRequestCapture.requests(elasticsearchClient, Void.class).getFirst()
+            .contains("is_publicly_visible"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void shouldReturnTopSubUnitsByFundingForEachCurrency() throws IOException {
+        // Given
+        loggedInUser();
+        givenSubUnit(1);
+        var euro = new LinkedHashMap<Integer, Double>();
+        euro.put(1, 150000.0);
+        var totals = new LinkedHashMap<String, LinkedHashMap<Integer, Double>>();
+        totals.put("EUR", euro);
+        var fundingResponse = FundingAmountAggregationMocks.response(totals);
+        when(elasticsearchClient.search(any(Function.class), eq(Void.class)))
+            .thenReturn(fundingResponse);
+
+        var subUnit = new OrganisationUnitIndex();
+        subUnit.setDatabaseId(1);
+        when(organisationUnitIndexRepository.findByDatabaseIdIn(any(), any()))
+            .thenReturn(new PageImpl<>(List.of(subUnit)));
+
+        // When
+        var result = organisationUnitLeaderboardService.getTopSubUnitsByFunding(10, 2022, 2024);
+
+        // Then
+        assertEquals(1, result.size());
+        assertEquals("EUR", result.getFirst().currencyCode());
+        assertEquals(subUnit, result.getFirst().leaderboardData().getFirst().a);
+        assertEquals(150000.0, result.getFirst().leaderboardData().getFirst().b);
+        assertTrue(SearchRequestCapture.requests(elasticsearchClient, Void.class).getFirst()
+            .contains("parts.organisation_unit_hierarchy_ids"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void shouldExcludeHiddenProjectsFromSubUnitFundingForAnonymousUser() throws IOException {
+        // Given
+        anonymousRequest();
+        givenSubUnit(1);
+        var hiddenProjects = hiddenIds(7);
+        when(elasticsearchClient.search(any(Function.class), eq(ObjectNode.class)))
+            .thenReturn(hiddenProjects);
+        var fundingResponse = FundingAmountAggregationMocks.response(new LinkedHashMap<>());
+        when(elasticsearchClient.search(any(Function.class), eq(Void.class)))
+            .thenReturn(fundingResponse);
+
+        // When
+        organisationUnitLeaderboardService.getTopSubUnitsByFunding(10, 2022, 2024);
+
+        // Then
+        var fundingRequest =
+            SearchRequestCapture.requests(elasticsearchClient, Void.class).getFirst();
+        assertTrue(fundingRequest.contains("project_id"));
+        assertTrue(fundingRequest.contains("is_publicly_visible"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void shouldReturnNoFundingLeaderboardWithoutSubUnits() throws IOException {
+        // Given
+        var eligibleResponse = mock(SearchResponse.class, RETURNS_DEEP_STUBS);
+        when(eligibleResponse.hits().hits()).thenReturn(List.of());
+        when(elasticsearchClient.search(any(Function.class), eq(OrganisationUnitIndex.class)))
+            .thenReturn(eligibleResponse);
+
+        // When
+        var result = organisationUnitLeaderboardService.getTopSubUnitsByFunding(10, 2022, 2024);
+
+        // Then
+        assertTrue(result.isEmpty());
+        verify(elasticsearchClient, never()).search(any(Function.class), eq(Void.class));
     }
 }

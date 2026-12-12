@@ -266,8 +266,10 @@ public class ProjectDataInitializer {
         var fundingPart5 = fundingPart(englishTag, "Equipment Share", 75000, funding5,
             project2Coordinator, currencyDollar);
 
-        fundingPartRepository.saveAll(
-            List.of(fundingPart1, fundingPart2, fundingPart3, fundingPart4, fundingPart5));
+        var fundingParts =
+            List.of(fundingPart1, fundingPart2, fundingPart3, fundingPart4, fundingPart5);
+        fundingPartRepository.saveAll(fundingParts);
+        fundingParts.forEach(part -> part.getFunding().getFundingParts().add(part));
 
         var fundingApplication1 = new FundingApplication();
         fundingApplication1.setFundingCall(fundingCall1);
