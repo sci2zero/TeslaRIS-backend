@@ -48,6 +48,14 @@ public class ResearchInfrastructureControllerTest extends BaseTest {
     }
 
     @Test
+    public void testSearchResearchInfrastructuresIsPublic() throws Exception {
+        mockMvc.perform(MockMvcRequestBuilders.get(
+                    BASE_URL + "/simple-search?tokens=microscope&kinds=EQUIPMENT&typeIds=3")
+                .contentType(MediaType.APPLICATION_JSON))
+            .andExpect(status().isOk());
+    }
+
+    @Test
     public void testCreateResearchInfrastructureRequiresPrivilege() throws Exception {
         String jwtToken = authenticateResearcherAndGetToken();
 

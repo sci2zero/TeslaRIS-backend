@@ -1,12 +1,17 @@
 package rs.teslaris.researchinfrastructure.service.interfaces;
 
+import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import rs.teslaris.core.dto.document.DocumentFileDTO;
 import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
 import rs.teslaris.core.service.interfaces.JPAService;
 import rs.teslaris.researchinfrastructure.dto.ResearchInfrastructureDTO;
 import rs.teslaris.researchinfrastructure.dto.ResearchInfrastructureResponseDTO;
+import rs.teslaris.researchinfrastructure.indexmodel.ResearchInfrastructureIndex;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructure;
+import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureKind;
 
 @Service
 public interface ResearchInfrastructureService extends JPAService<ResearchInfrastructure> {
@@ -18,6 +23,10 @@ public interface ResearchInfrastructureService extends JPAService<ResearchInfras
 
     void updateResearchInfrastructure(Integer researchInfrastructureId,
                                       ResearchInfrastructureDTO researchInfrastructureDTO);
+
+    Page<ResearchInfrastructureIndex> searchResearchInfrastructures(
+        List<String> tokens, List<ResearchInfrastructureKind> kinds, List<Integer> typeIds,
+        Pageable pageable);
 
     void deleteResearchInfrastructure(Integer researchInfrastructureId);
 

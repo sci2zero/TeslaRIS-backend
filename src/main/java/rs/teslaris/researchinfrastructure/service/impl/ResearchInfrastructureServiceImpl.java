@@ -1,14 +1,21 @@
 package rs.teslaris.researchinfrastructure.service.impl;
 
+import co.elastic.clients.elasticsearch._types.FieldValue;
+import co.elastic.clients.elasticsearch._types.query_dsl.BoolQuery;
+import co.elastic.clients.elasticsearch._types.query_dsl.Query;
 import jakarta.validation.ValidationException;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 import rs.teslaris.core.annotation.Traceable;
 import rs.teslaris.core.applicationevent.ResearchInfrastructureDeletedEvent;
 import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
@@ -18,23 +25,27 @@ import rs.teslaris.core.dto.document.DocumentFileDTO;
 import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
 import rs.teslaris.core.model.commontypes.ApproveStatus;
 import rs.teslaris.core.model.commontypes.FlexibleDate;
+import rs.teslaris.core.model.commontypes.GeoLocation;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.document.DocumentFile;
 import rs.teslaris.core.service.impl.JPAServiceImpl;
 import rs.teslaris.core.service.interfaces.commontypes.MultilingualContentService;
 import rs.teslaris.core.service.interfaces.commontypes.ResearchAreaService;
+import rs.teslaris.core.service.interfaces.commontypes.SearchService;
 import rs.teslaris.core.service.interfaces.document.DocumentFileService;
 import rs.teslaris.core.util.exceptionhandling.exception.DateRangeException;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.core.util.persistence.IdentifierUtil;
 import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.core.util.visibility.PublicVisibility;
+import rs.teslaris.core.util.visibility.PublicVisibilityQueries;
 import rs.teslaris.researchinfrastructure.converter.ResearchInfrastructureConverter;
 import rs.teslaris.researchinfrastructure.dto.ResearchInfrastructureDTO;
 import rs.teslaris.researchinfrastructure.dto.ResearchInfrastructureResponseDTO;
 import rs.teslaris.researchinfrastructure.indexmodel.ResearchInfrastructureIndex;
 import rs.teslaris.researchinfrastructure.indexrepository.ResearchInfrastructureIndexRepository;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructure;
+import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureKind;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureType;
 import rs.teslaris.researchinfrastructure.repository.ResearchInfrastructureRepository;
 import rs.teslaris.researchinfrastructure.repository.ResearchInfrastructureTypeRepository;
@@ -60,6 +71,8 @@ public class ResearchInfrastructureServiceImpl extends JPAServiceImpl<ResearchIn
     private final DocumentFileService documentFileService;
 
     private final ApplicationEventPublisher applicationEventPublisher;
+
+    private final SearchService<ResearchInfrastructureIndex> searchService;
 
 
     @Override
@@ -99,6 +112,16 @@ public class ResearchInfrastructureServiceImpl extends JPAServiceImpl<ResearchIn
             researchInfrastructureIndexRepository
                 .findResearchInfrastructureIndexByDatabaseId(researchInfrastructureId)
                 .orElse(new ResearchInfrastructureIndex()));
+    }
+
+    @Override
+    public Page<ResearchInfrastructureIndex> searchResearchInfrastructures(
+        List<String> tokens, List<ResearchInfrastructureKind> kinds, List<Integer> typeIds,
+        Pageable pageable) {
+        return searchService.runQuery(
+            PublicVisibilityQueries.restrictForAnonymous(
+                buildSimpleSearchQuery(tokens, kinds, typeIds)),
+            pageable, ResearchInfrastructureIndex.class, "research_infrastructure");
     }
 
     @Override
@@ -224,6 +247,64 @@ public class ResearchInfrastructureServiceImpl extends JPAServiceImpl<ResearchIn
         researchInfrastructure.setDateDecommissioned(dateDecommissioned);
     }
 
+    private Query buildSimpleSearchQuery(List<String> tokens,
+                                         List<ResearchInfrastructureKind> kinds,
+                                         List<Integer> typeIds) {
+        return BoolQuery.of(q -> q.must(mb -> mb.bool(b -> {
+            tokens.forEach(token -> {
+                if (token.startsWith("\\\"") && token.endsWith("\\\"")) {
+                    b.must(mp -> mp.bool(m -> m
+                        .should(sb -> sb.matchPhrase(
+                            mq -> mq.field("name_sr").query(token.replace("\\\"", ""))))
+                        .should(sb -> sb.matchPhrase(
+                            mq -> mq.field("name_other").query(token.replace("\\\"", ""))))
+                    ));
+                } else if (token.endsWith("\\*") || token.endsWith(".")) {
+                    var wildcard = token.replace("\\*", "").replace(".", "");
+                    b.should(mp -> mp.bool(m -> m
+                        .should(sb -> sb.wildcard(
+                            mq -> mq.field("name_sr").value(
+                                StringUtil.performSimpleLatinPreprocessing(wildcard) + "*")))
+                        .should(sb -> sb.wildcard(
+                            mq -> mq.field("name_other").value(wildcard + "*")))
+                    ));
+                } else {
+                    var wildcard = token + "*";
+                    b.should(mp -> mp.bool(m -> m
+                        .should(sb -> sb.wildcard(
+                            mq -> mq.field("name_sr")
+                                .value(StringUtil.performSimpleLatinPreprocessing(token) + "*")))
+                        .should(sb -> sb.wildcard(
+                            mq -> mq.field("name_other").value(wildcard)))
+                        .should(sb -> sb.match(
+                            mq -> mq.field("name_sr").query(wildcard)))
+                        .should(sb -> sb.match(
+                            mq -> mq.field("name_other").query(wildcard)))
+                    ));
+                }
+
+                b.should(sb -> sb.match(
+                    m -> m.field("type_names_sr").query(token).boost(0.7f)));
+                b.should(sb -> sb.match(
+                    m -> m.field("type_names_other").query(token).boost(0.7f)));
+                b.should(sb -> sb.match(
+                    m -> m.field("location").query(token).boost(0.5f)));
+            });
+
+            if (Objects.nonNull(kinds) && !kinds.isEmpty()) {
+                b.filter(f -> f.terms(t -> t.field("kind").terms(v -> v.value(
+                    kinds.stream().map(kind -> FieldValue.of(kind.name())).toList()))));
+            }
+
+            if (Objects.nonNull(typeIds) && !typeIds.isEmpty()) {
+                b.filter(f -> f.terms(t -> t.field("type_ids").terms(v -> v.value(
+                    typeIds.stream().map(FieldValue::of).toList()))));
+            }
+
+            return b;
+        })))._toQuery();
+    }
+
     private void indexResearchInfrastructure(ResearchInfrastructure researchInfrastructure,
                                              ResearchInfrastructureIndex index) {
         var srName = new StringBuilder();
@@ -253,6 +334,11 @@ public class ResearchInfrastructureServiceImpl extends JPAServiceImpl<ResearchIn
             .map(ResearchInfrastructureType::getId).toList());
         index.setTypeNamesSr(srTypes.toString());
         index.setTypeNamesOther(otherTypes.toString());
+
+        index.setLocation(researchInfrastructure.getLocations().stream()
+            .map(GeoLocation::getAddress)
+            .filter(StringUtils::hasText)
+            .collect(Collectors.joining("; ")));
 
         index.setPersonIds(researchInfrastructure.getPersons().stream()
             .filter(contribution -> Objects.nonNull(contribution.getPerson()))

@@ -60,6 +60,9 @@ public class ResearchInfrastructureIndex implements PubliclyVisibleIndex {
         searchAnalyzer = "english")
     private String typeNamesOther;
 
+    @Field(type = FieldType.Text, name = "location", store = true)
+    private String location;
+
     @Field(type = FieldType.Integer, name = "person_ids")
     private List<Integer> personIds = new ArrayList<>();
 

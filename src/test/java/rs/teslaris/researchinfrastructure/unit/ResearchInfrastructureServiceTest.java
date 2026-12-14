@@ -14,12 +14,16 @@ import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import rs.teslaris.core.applicationevent.ResearchInfrastructureDeletedEvent;
 import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
+import rs.teslaris.core.dto.commontypes.GeoLocationDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.document.DocumentFileDTO;
 import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
@@ -27,6 +31,7 @@ import rs.teslaris.core.model.commontypes.ApproveStatus;
 import rs.teslaris.core.model.document.DocumentFile;
 import rs.teslaris.core.service.interfaces.commontypes.MultilingualContentService;
 import rs.teslaris.core.service.interfaces.commontypes.ResearchAreaService;
+import rs.teslaris.core.service.interfaces.commontypes.SearchService;
 import rs.teslaris.core.service.interfaces.document.DocumentFileService;
 import rs.teslaris.core.util.exceptionhandling.exception.DateRangeException;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
@@ -41,6 +46,13 @@ import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureType;
 import rs.teslaris.researchinfrastructure.repository.ResearchInfrastructureRepository;
 import rs.teslaris.researchinfrastructure.repository.ResearchInfrastructureTypeRepository;
 import rs.teslaris.researchinfrastructure.service.impl.ResearchInfrastructureServiceImpl;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 public class ResearchInfrastructureServiceTest {
@@ -65,6 +77,9 @@ public class ResearchInfrastructureServiceTest {
 
     @Mock
     private ApplicationEventPublisher applicationEventPublisher;
+
+    @Mock
+    private SearchService<ResearchInfrastructureIndex> searchService;
 
     @InjectMocks
     private ResearchInfrastructureServiceImpl researchInfrastructureService;
@@ -111,6 +126,35 @@ public class ResearchInfrastructureServiceTest {
         assertEquals(Set.of("https://example.org/microscope"), created.getUris());
         assertEquals(1, created.getTypes().size());
         verify(researchInfrastructureIndexRepository).save(any(ResearchInfrastructureIndex.class));
+    }
+
+    @Test
+    void shouldIndexLocationAddresses() {
+        var researchInfrastructureDTO = dto(Set.of());
+        researchInfrastructureDTO.setLocations(List.of(
+            new GeoLocationDTO(19.85, 45.25, "Test Street 1, Test City"),
+            new GeoLocationDTO(19.84, 45.24, null)));
+        when(researchAreaService.getResearchAreasByIds(anyList())).thenReturn(List.of());
+        when(researchInfrastructureRepository.save(any()))
+            .thenAnswer(invocation -> invocation.getArgument(0));
+
+        researchInfrastructureService.createResearchInfrastructure(researchInfrastructureDTO);
+
+        var index = ArgumentCaptor.forClass(ResearchInfrastructureIndex.class);
+        verify(researchInfrastructureIndexRepository).save(index.capture());
+        assertEquals("Test Street 1, Test City", index.getValue().getLocation());
+    }
+
+    @Test
+    void shouldFindResearchInfrastructuresWhenSearchingWithSimpleQuery() {
+        when(searchService.runQuery(any(), any(), any(), any())).thenReturn(
+            new PageImpl<>(List.of(new ResearchInfrastructureIndex())));
+
+        var result = researchInfrastructureService.searchResearchInfrastructures(
+            List.of("microscope"), List.of(ResearchInfrastructureKind.EQUIPMENT), List.of(7),
+            PageRequest.of(0, 10));
+
+        assertEquals(1L, result.getTotalElements());
     }
 
     @Test
