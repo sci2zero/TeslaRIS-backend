@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -21,6 +22,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import rs.teslaris.core.applicationevent.ResearchInfrastructureDeletedEvent;
 import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.GeoLocationDTO;
@@ -51,6 +53,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -143,6 +146,18 @@ public class ResearchInfrastructureServiceTest {
         var index = ArgumentCaptor.forClass(ResearchInfrastructureIndex.class);
         verify(researchInfrastructureIndexRepository).save(index.capture());
         assertEquals("Test Street 1, Test City", index.getValue().getLocation());
+    }
+
+    @Test
+    void shouldReindexAllResearchInfrastructures() {
+        when(researchInfrastructureRepository.findAll(any(Pageable.class))).thenReturn(
+            new PageImpl<>(List.of(new ResearchInfrastructure(), new ResearchInfrastructure())));
+
+        researchInfrastructureService.reindexResearchInfrastructures();
+
+        verify(researchInfrastructureIndexRepository).deleteAll();
+        verify(researchInfrastructureIndexRepository, times(2))
+            .save(any(ResearchInfrastructureIndex.class));
     }
 
     @Test

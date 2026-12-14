@@ -16,6 +16,7 @@ import rs.teslaris.core.applicationevent.DataQualityAssessmentReindexEvent;
 import rs.teslaris.core.applicationevent.HarvestExternalIndicatorsEvent;
 import rs.teslaris.core.applicationevent.ProjectEventReindexingEvent;
 import rs.teslaris.core.applicationevent.RegistryBookInfoReindexEvent;
+import rs.teslaris.core.applicationevent.ResearchInfrastructureReindexingEvent;
 import rs.teslaris.core.indexmodel.DocumentPublicationType;
 import rs.teslaris.core.indexmodel.EntityType;
 import rs.teslaris.core.service.interfaces.commontypes.ReindexService;
@@ -178,6 +179,9 @@ public class ReindexServiceImpl implements ReindexService {
 
             applicationEventPublisher.publishEvent(
                 new ProjectEventReindexingEvent(indexesToRepopulate));
+
+            applicationEventPublisher.publishEvent(
+                new ResearchInfrastructureReindexingEvent(indexesToRepopulate));
 
             if (indexesToRepopulate.contains(EntityType.QUALITY_ASSESSMENT)) {
                 applicationEventPublisher.publishEvent(new DataQualityAssessmentReindexEvent());

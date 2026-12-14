@@ -7,11 +7,13 @@ import jakarta.validation.ValidationException;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,6 +37,7 @@ import rs.teslaris.core.service.interfaces.commontypes.SearchService;
 import rs.teslaris.core.service.interfaces.document.DocumentFileService;
 import rs.teslaris.core.util.exceptionhandling.exception.DateRangeException;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
+import rs.teslaris.core.util.functional.FunctionalUtil;
 import rs.teslaris.core.util.persistence.IdentifierUtil;
 import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.core.util.visibility.PublicVisibility;
@@ -245,6 +248,22 @@ public class ResearchInfrastructureServiceImpl extends JPAServiceImpl<ResearchIn
             multilingualContentService.getMultilingualContent(dto.getMeasuredVariables()));
         researchInfrastructure.setDateCommissioned(dateCommissioned);
         researchInfrastructure.setDateDecommissioned(dateDecommissioned);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CompletableFuture<Void> reindexResearchInfrastructures() {
+        researchInfrastructureIndexRepository.deleteAll();
+
+        FunctionalUtil.processAllPages(
+            100,
+            Sort.by(Sort.Direction.ASC, "id"),
+            this::findAll,
+            researchInfrastructure -> indexResearchInfrastructure(researchInfrastructure,
+                new ResearchInfrastructureIndex())
+        );
+
+        return CompletableFuture.completedFuture(null);
     }
 
     private Query buildSimpleSearchQuery(List<String> tokens,

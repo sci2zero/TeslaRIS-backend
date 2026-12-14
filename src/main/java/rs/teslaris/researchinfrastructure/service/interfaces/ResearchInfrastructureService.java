@@ -1,6 +1,7 @@
 package rs.teslaris.researchinfrastructure.service.interfaces;
 
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -29,6 +30,8 @@ public interface ResearchInfrastructureService extends JPAService<ResearchInfras
         Pageable pageable);
 
     void deleteResearchInfrastructure(Integer researchInfrastructureId);
+
+    CompletableFuture<Void> reindexResearchInfrastructures();
 
     DocumentFileResponseDTO addFile(Integer researchInfrastructureId, DocumentFileDTO file);
 
