@@ -167,7 +167,7 @@ public class ResearchInfrastructureServiceImpl extends JPAServiceImpl<ResearchIn
                                  ResearchInfrastructureDTO dto) {
         var dateCommissioned = FlexibleDateConverter.fromDTO(dto.getDateCommissioned());
         var dateDecommissioned = FlexibleDateConverter.fromDTO(dto.getDateDecommissioned());
-        if (isBefore(dateDecommissioned, dateCommissioned)) {
+        if (FlexibleDate.isBefore(dateDecommissioned, dateCommissioned)) {
             throw new DateRangeException(
                 "researchInfrastructureDecommissionedBeforeCommissionedMessage");
         }
@@ -180,6 +180,13 @@ public class ResearchInfrastructureServiceImpl extends JPAServiceImpl<ResearchIn
         if (types.stream().map(ResearchInfrastructureType::getKind)
             .anyMatch(kind -> !kind.equals(dto.getKind()))) {
             throw new ValidationException("researchInfrastructureTypeKindMismatchMessage");
+        }
+
+        var allowedStatuses = dto.getKind().allowedOperationalStatuses();
+        if (researchInfrastructure.getOperationalPeriods().stream()
+            .anyMatch(period -> !allowedStatuses.contains(period.getStatus()))) {
+            throw new ValidationException(
+                "researchInfrastructureKindIncompatibleWithOperationalPeriodsMessage");
         }
 
         researchInfrastructure.setInternalIdentifiers(dto.getInternalIdentifiers());
@@ -215,27 +222,6 @@ public class ResearchInfrastructureServiceImpl extends JPAServiceImpl<ResearchIn
             multilingualContentService.getMultilingualContent(dto.getMeasuredVariables()));
         researchInfrastructure.setDateCommissioned(dateCommissioned);
         researchInfrastructure.setDateDecommissioned(dateDecommissioned);
-    }
-
-    // Partial dates are compared only to the precision both of them have.
-    private boolean isBefore(FlexibleDate date, FlexibleDate other) {
-        if (!FlexibleDate.isDatePresentAndValid(date) ||
-            !FlexibleDate.isDatePresentAndValid(other)) {
-            return false;
-        }
-
-        if (!date.getYear().equals(other.getYear())) {
-            return date.getYear() < other.getYear();
-        }
-
-        if (Objects.isNull(date.getMonth()) || Objects.isNull(other.getMonth()) ||
-            !date.getMonth().equals(other.getMonth())) {
-            return Objects.nonNull(date.getMonth()) && Objects.nonNull(other.getMonth()) &&
-                date.getMonth() < other.getMonth();
-        }
-
-        return Objects.nonNull(date.getDay()) && Objects.nonNull(other.getDay()) &&
-            date.getDay() < other.getDay();
     }
 
     private void indexResearchInfrastructure(ResearchInfrastructure researchInfrastructure,

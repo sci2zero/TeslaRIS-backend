@@ -134,4 +134,23 @@ public class FlexibleDate {
             return null;
         }
     }
+
+    public static boolean isBefore(FlexibleDate date, FlexibleDate other) {
+        if (!isDatePresentAndValid(date) || !isDatePresentAndValid(other)) {
+            return false;
+        }
+
+        if (!date.getYear().equals(other.getYear())) {
+            return date.getYear() < other.getYear();
+        }
+
+        if (Objects.isNull(date.getMonth()) || Objects.isNull(other.getMonth()) ||
+            !date.getMonth().equals(other.getMonth())) {
+            return Objects.nonNull(date.getMonth()) && Objects.nonNull(other.getMonth()) &&
+                date.getMonth() < other.getMonth();
+        }
+
+        return Objects.nonNull(date.getDay()) && Objects.nonNull(other.getDay()) &&
+            date.getDay() < other.getDay();
+    }
 }

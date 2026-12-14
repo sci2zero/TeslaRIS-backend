@@ -35,6 +35,8 @@ import rs.teslaris.researchinfrastructure.indexmodel.ResearchInfrastructureIndex
 import rs.teslaris.researchinfrastructure.indexrepository.ResearchInfrastructureIndexRepository;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructure;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureKind;
+import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureOperationalPeriod;
+import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureOperationalStatus;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureType;
 import rs.teslaris.researchinfrastructure.repository.ResearchInfrastructureRepository;
 import rs.teslaris.researchinfrastructure.repository.ResearchInfrastructureTypeRepository;
@@ -119,6 +121,22 @@ public class ResearchInfrastructureServiceTest {
         assertThrows(ValidationException.class,
             () -> researchInfrastructureService.createResearchInfrastructure(dto(Set.of(7))));
         verify(researchInfrastructureRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldRejectKindChangeIncompatibleWithOperationalPeriods() {
+        var researchInfrastructure = new ResearchInfrastructure();
+        researchInfrastructure.setKind(ResearchInfrastructureKind.EQUIPMENT);
+        var period = new ResearchInfrastructureOperationalPeriod();
+        period.setStatus(ResearchInfrastructureOperationalStatus.UNDER_MAINTENANCE);
+        researchInfrastructure.getOperationalPeriods().add(period);
+        var serviceDTO = dto(Set.of());
+        serviceDTO.setKind(ResearchInfrastructureKind.SERVICE);
+        when(researchInfrastructureRepository.findById(1))
+            .thenReturn(Optional.of(researchInfrastructure));
+
+        assertThrows(ValidationException.class,
+            () -> researchInfrastructureService.updateResearchInfrastructure(1, serviceDTO));
     }
 
     @Test

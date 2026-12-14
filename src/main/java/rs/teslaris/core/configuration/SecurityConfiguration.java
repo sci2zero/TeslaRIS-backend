@@ -428,6 +428,9 @@ public class SecurityConfiguration {
                 .permitAll()
                 .requestMatchers(HttpMethod.GET,
                     "/api/research-infrastructure/{researchInfrastructureId:\\d+}").permitAll()
+                .requestMatchers(HttpMethod.GET,
+                    "/api/research-infrastructure/{researchInfrastructureId:\\d+}/operational-period")
+                .permitAll()
                 
                 // EVERYTHING ELSE
                 .anyRequest().authenticated()
