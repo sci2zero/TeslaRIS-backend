@@ -303,6 +303,10 @@ public class ResearchInfrastructureServiceImpl extends JPAServiceImpl<ResearchIn
                 }
 
                 b.should(sb -> sb.match(
+                    m -> m.field("name_abbreviation_sr").query(token)));
+                b.should(sb -> sb.match(
+                    m -> m.field("name_abbreviation_other").query(token)));
+                b.should(sb -> sb.match(
                     m -> m.field("type_names_sr").query(token).boost(0.7f)));
                 b.should(sb -> sb.match(
                     m -> m.field("type_names_other").query(token).boost(0.7f)));
@@ -330,16 +334,22 @@ public class ResearchInfrastructureServiceImpl extends JPAServiceImpl<ResearchIn
         var otherName = new StringBuilder();
         multilingualContentService.buildLanguageStrings(srName, otherName,
             researchInfrastructure.getName(), true);
-        fillMissingLanguage(srName, otherName);
-        multilingualContentService.buildLanguageStrings(srName, otherName,
-            researchInfrastructure.getNameAbbreviation(), false);
         StringUtil.removeTrailingDelimiters(srName, otherName);
+        fillMissingLanguage(srName, otherName);
+
+        var srAbbreviation = new StringBuilder();
+        var otherAbbreviation = new StringBuilder();
+        multilingualContentService.buildLanguageStrings(srAbbreviation, otherAbbreviation,
+            researchInfrastructure.getNameAbbreviation(), true);
+        StringUtil.removeTrailingDelimiters(srAbbreviation, otherAbbreviation);
 
         index.setDatabaseId(researchInfrastructure.getId());
         index.setNameSr(srName.toString());
         index.setNameSrSortable(index.getNameSr());
         index.setNameOther(otherName.toString());
         index.setNameOtherSortable(index.getNameOther());
+        index.setNameAbbreviationSr(srAbbreviation.toString());
+        index.setNameAbbreviationOther(otherAbbreviation.toString());
         index.setKind(researchInfrastructure.getKind());
 
         var typeNames = new HashSet<MultiLingualContent>();

@@ -48,14 +48,6 @@ import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureType;
 import rs.teslaris.researchinfrastructure.repository.ResearchInfrastructureRepository;
 import rs.teslaris.researchinfrastructure.repository.ResearchInfrastructureTypeRepository;
 import rs.teslaris.researchinfrastructure.service.impl.ResearchInfrastructureServiceImpl;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyList;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 public class ResearchInfrastructureServiceTest {

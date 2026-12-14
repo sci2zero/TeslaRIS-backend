@@ -46,6 +46,14 @@ public class ResearchInfrastructureIndex implements PubliclyVisibleIndex {
         normalizer = "english_normalizer")
     private String nameOtherSortable;
 
+    @Field(type = FieldType.Text, name = "name_abbreviation_sr", store = true,
+        analyzer = "serbian", searchAnalyzer = "serbian")
+    private String nameAbbreviationSr;
+
+    @Field(type = FieldType.Text, name = "name_abbreviation_other", store = true,
+        analyzer = "english", searchAnalyzer = "english")
+    private String nameAbbreviationOther;
+
     @Field(type = FieldType.Keyword, name = "kind")
     private ResearchInfrastructureKind kind;
 
