@@ -13,6 +13,7 @@ import rs.teslaris.core.indexmodel.EventType;
 import rs.teslaris.core.model.document.Event;
 import rs.teslaris.core.service.interfaces.JPAService;
 import rs.teslaris.core.util.functional.Pair;
+import rs.teslaris.core.util.visibility.VisibilityFilter;
 
 @Service
 public interface EventService extends JPAService<Event> {
@@ -26,11 +27,24 @@ public interface EventService extends JPAService<Event> {
 
     Boolean hasCommonUsage(Integer eventId);
 
+    default Page<EventIndex> searchEvents(List<String> tokens, Pageable pageable,
+                                          List<EventType> eventTypes,
+                                          Boolean returnOnlyNonSerialEvents,
+                                          Boolean returnOnlySerialEvents,
+                                          Integer commissionInstitutionId,
+                                          Integer commissionId, Boolean emptyEventsOnly,
+                                          Boolean noContributionEventsOnly) {
+        return searchEvents(tokens, pageable, eventTypes, returnOnlyNonSerialEvents,
+            returnOnlySerialEvents, commissionInstitutionId, commissionId, emptyEventsOnly,
+            noContributionEventsOnly, VisibilityFilter.ALL);
+    }
+
     Page<EventIndex> searchEvents(List<String> tokens, Pageable pageable,
                                   List<EventType> eventTypes, Boolean returnOnlyNonSerialEvents,
                                   Boolean returnOnlySerialEvents, Integer commissionInstitutionId,
                                   Integer commissionId, Boolean emptyEventsOnly,
-                                  Boolean noContributionEventsOnly);
+                                  Boolean noContributionEventsOnly,
+                                  VisibilityFilter visibilityFilter);
 
     Page<EventIndex> searchEventsImport(List<String> names, String dateFrom, String dateTo);
 

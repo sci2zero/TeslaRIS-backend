@@ -10,6 +10,7 @@ import rs.teslaris.core.dto.document.PublisherDTO;
 import rs.teslaris.core.indexmodel.PublisherIndex;
 import rs.teslaris.core.model.document.Publisher;
 import rs.teslaris.core.service.interfaces.JPAService;
+import rs.teslaris.core.util.visibility.VisibilityFilter;
 
 @Service
 public interface PublisherService extends JPAService<Publisher> {
@@ -18,7 +19,12 @@ public interface PublisherService extends JPAService<Publisher> {
 
     PublisherDTO readPublisherById(Integer publisherId);
 
-    Page<PublisherIndex> searchPublishers(List<String> tokens, Pageable pageable);
+    default Page<PublisherIndex> searchPublishers(List<String> tokens, Pageable pageable) {
+        return searchPublishers(tokens, pageable, VisibilityFilter.ALL);
+    }
+
+    Page<PublisherIndex> searchPublishers(List<String> tokens, Pageable pageable,
+                                          VisibilityFilter visibilityFilter);
 
     Publisher createPublisher(PublisherDTO publisherDTO, Boolean index);
 

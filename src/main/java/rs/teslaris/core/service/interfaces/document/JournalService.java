@@ -14,14 +14,22 @@ import rs.teslaris.core.model.commontypes.Language;
 import rs.teslaris.core.model.document.Journal;
 import rs.teslaris.core.model.document.PublicationSeries;
 import rs.teslaris.core.service.interfaces.ExistenceCheckable;
+import rs.teslaris.core.util.visibility.VisibilityFilter;
 
 @Service
 public interface JournalService extends ExistenceCheckable {
 
     Page<JournalResponseDTO> readAllJournals(Pageable pageable);
 
+    default Page<JournalIndex> searchJournals(List<String> tokens, Pageable pageable,
+                                              Integer institutionId, Integer commissionId) {
+        return searchJournals(tokens, pageable, institutionId, commissionId,
+            VisibilityFilter.ALL);
+    }
+
     Page<JournalIndex> searchJournals(List<String> tokens, Pageable pageable,
-                                      Integer institutionId, Integer commissionId);
+                                      Integer institutionId, Integer commissionId,
+                                      VisibilityFilter visibilityFilter);
 
     Journal findJournalByJournalName(String journalName, Language defaultLanguage,
                                      String eIssn, String printIssn);

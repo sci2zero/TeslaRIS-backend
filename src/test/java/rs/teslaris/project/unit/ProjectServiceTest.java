@@ -65,6 +65,7 @@ import rs.teslaris.core.service.interfaces.commontypes.ResearchAreaService;
 import rs.teslaris.core.service.interfaces.commontypes.SearchService;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
 import rs.teslaris.core.service.interfaces.project.ProjectActivityLookup;
+import rs.teslaris.core.service.interfaces.project.ProjectCollaborationLookup;
 import rs.teslaris.core.util.exceptionhandling.exception.DateRangeException;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.core.util.migration.MigrationContext;
@@ -129,6 +130,9 @@ public class ProjectServiceTest {
 
     @Mock
     private ProjectActivityLookup projectActivityLookup;
+
+    @Mock
+    private ProjectCollaborationLookup projectCollaborationLookup;
 
     @InjectMocks
     private ProjectServiceImpl projectService;
@@ -1157,6 +1161,39 @@ public class ProjectServiceTest {
 
         // when
         var result = projectService.findActiveProjectsForOrganisationUnit(1, 2022, pageable);
+
+        // then
+        assertTrue(result.isEmpty());
+        verify(searchService, never()).runQuery(any(Query.class), any(), eq(ProjectIndex.class),
+            eq("project"));
+    }
+
+    @Test
+    public void shouldFindSharedProjectsOfCollaborators() {
+        // given
+        var pageable = PageRequest.of(0, 10);
+        when(projectCollaborationLookup.findSharedProjectIds(1, 2, 2020, 2024))
+            .thenReturn(Set.of(10, 11));
+        var expectedPage = new PageImpl<>(List.of(new ProjectIndex()), pageable, 1);
+        when(searchService.runQuery(any(Query.class), eq(pageable), eq(ProjectIndex.class),
+            eq("project"))).thenReturn(expectedPage);
+
+        // when
+        var result = projectService.findSharedProjects(1, 2, 2020, 2024, pageable);
+
+        // then
+        assertEquals(expectedPage, result);
+    }
+
+    @Test
+    public void shouldReturnEmptyPageWhenCollaboratorsShareNoProjects() {
+        // given
+        var pageable = PageRequest.of(0, 10);
+        when(projectCollaborationLookup.findSharedProjectIds(1, 2, 2020, 2024))
+            .thenReturn(Set.of());
+
+        // when
+        var result = projectService.findSharedProjects(1, 2, 2020, 2024, pageable);
 
         // then
         assertTrue(result.isEmpty());

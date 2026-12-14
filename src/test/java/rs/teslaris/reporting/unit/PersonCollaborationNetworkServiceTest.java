@@ -13,6 +13,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static rs.teslaris.reporting.unit.ProjectParticipationSources.participation;
+import static rs.teslaris.reporting.unit.ProjectParticipationSources.project;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import co.elastic.clients.elasticsearch._types.aggregations.Aggregate;
@@ -22,6 +24,7 @@ import co.elastic.clients.elasticsearch._types.aggregations.LongTermsBucket;
 import co.elastic.clients.elasticsearch.core.SearchRequest;
 import co.elastic.clients.elasticsearch.core.SearchResponse;
 import co.elastic.clients.elasticsearch.core.search.Hit;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
@@ -53,15 +56,20 @@ import rs.teslaris.reporting.utility.CollaborationType;
 @SpringBootTest
 class PersonCollaborationNetworkServiceTest {
 
+    private static final List<ObjectNode> SHARED_PROJECTS = List.of(
+        project(10,
+            participation(1, "2022-01-01", "2023-12-31"),
+            participation(2, "2023-01-01", "2024-12-31"),
+            participation(3, "2024-01-01", "2024-12-31")),
+        project(11,
+            participation(1, "2020-01-01", null),
+            participation(2, "2021-01-01", "2022-06-30")));
     @Mock
     private ElasticsearchClient elasticsearchClient;
-
     @Mock
     private PersonIndexRepository personIndexRepository;
-
     @Mock
     private SearchService<DocumentPublicationIndex> searchService;
-
     @InjectMocks
     private PersonCollaborationNetworkServiceImpl collaborationService;
 
@@ -99,8 +107,22 @@ class PersonCollaborationNetworkServiceTest {
         return response;
     }
 
+    private static void loggedInUser() {
+        RequestContextHolder.setRequestAttributes(
+            new ServletRequestAttributes(new MockHttpServletRequest()));
+        SecurityContextHolder.getContext().setAuthentication(
+            new UsernamePasswordAuthenticationToken("researcher", null, List.of()));
+    }
+
     private static Set<String> nodeIds(CollaborationNetworkDTO network) {
         return network.nodes().stream().map(node -> node.id()).collect(Collectors.toSet());
+    }
+
+    @SuppressWarnings("unchecked")
+    private void givenProjects(List<ObjectNode> projects) throws IOException {
+        var response = ProjectParticipationSources.response(projects.toArray(ObjectNode[]::new));
+        when(elasticsearchClient.search(any(Function.class), eq(ObjectNode.class)))
+            .thenReturn(response);
     }
 
     @Test
@@ -311,5 +333,162 @@ class PersonCollaborationNetworkServiceTest {
         assertTrue(collaboratorRequest.contains("is_approved"));
         assertFalse(collaboratorRequest.contains("is_publicly_visible"));
         verify(elasticsearchClient, never()).search(any(Function.class), eq(PersonIndex.class));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void shouldRejectCoauthorshipDepthAboveTwo() throws IOException {
+        // given
+        loggedInUser();
+
+        // when
+        var result =
+            collaborationService.findCollaborationNetwork(1, 3, CollaborationType.COAUTHORSHIP,
+                2020, 2024);
+
+        // then
+        assertTrue(result.nodes().isEmpty());
+        verify(elasticsearchClient, never()).search(any(Function.class), eq(Void.class));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void shouldAllowDepthThreeForOtherCollaborationTypes() throws IOException {
+        // given
+        loggedInUser();
+        var collaboratorResponse = collaborators();
+        when(elasticsearchClient.search(any(Function.class), eq(Void.class)))
+            .thenReturn(collaboratorResponse);
+        when(personIndexRepository.findByDatabaseIdIn(anyList(), any(Pageable.class)))
+            .thenReturn(new PageImpl<>(List.of()));
+
+        // when
+        var result =
+            collaborationService.findCollaborationNetwork(1, 3, CollaborationType.CO_EDITORSHIP,
+                2020, 2024);
+
+        // then
+        assertEquals(Set.of("1"), nodeIds(result));
+        verify(elasticsearchClient).search(any(Function.class), eq(Void.class));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void shouldRejectProjectCollaborationDepthAboveThree() throws IOException {
+        // given
+        loggedInUser();
+
+        // when
+        var result = collaborationService.findCollaborationNetwork(1, 4,
+            CollaborationType.PROJECT_COLLABORATION, 2020, 2024);
+
+        // then
+        assertTrue(result.nodes().isEmpty());
+        verify(elasticsearchClient, never()).search(any(Function.class), eq(ObjectNode.class));
+    }
+
+    @Test
+    void shouldLinkProjectCollaboratorsByDistinctSharedProjects() throws IOException {
+        // given
+        loggedInUser();
+        givenProjects(SHARED_PROJECTS);
+        when(personIndexRepository.findByDatabaseIdIn(anyList(), any(Pageable.class)))
+            .thenReturn(new PageImpl<>(List.of()));
+
+        // when
+        var result = collaborationService.findCollaborationNetwork(1, 1,
+            CollaborationType.PROJECT_COLLABORATION, 2020, 2024);
+
+        // then
+        assertEquals(Set.of("1", "2"), nodeIds(result));
+        assertEquals(1, result.links().size());
+        assertEquals(2L, result.links().getFirst().value());
+    }
+
+    @Test
+    void shouldLinkProjectCollaboratorsOnlyInsideReportingPeriod() throws IOException {
+        // given
+        loggedInUser();
+        givenProjects(SHARED_PROJECTS);
+        when(personIndexRepository.findByDatabaseIdIn(anyList(), any(Pageable.class)))
+            .thenReturn(new PageImpl<>(List.of()));
+
+        // when
+        var result = collaborationService.findCollaborationNetwork(1, 1,
+            CollaborationType.PROJECT_COLLABORATION, 2023, 2023);
+
+        // then
+        assertEquals(Set.of("1", "2"), nodeIds(result));
+        assertEquals(1L, result.links().getFirst().value());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void shouldUseVisibleProjectsAndPersonsForAnonymousUser() throws IOException {
+        // given
+        anonymousRequest();
+        var rootVisible = visiblePersons(1);
+        var noCollaboratorVisible = visiblePersons();
+        when(elasticsearchClient.search(any(Function.class), eq(PersonIndex.class)))
+            .thenReturn(rootVisible, noCollaboratorVisible);
+        givenProjects(SHARED_PROJECTS);
+        when(personIndexRepository.findByDatabaseIdIn(anyList(), any(Pageable.class)))
+            .thenReturn(new PageImpl<>(List.of()));
+
+        // when
+        var result = collaborationService.findCollaborationNetwork(1, 1,
+            CollaborationType.PROJECT_COLLABORATION, 2020, 2024);
+
+        // then
+        assertEquals(Set.of("1"), nodeIds(result));
+        assertTrue(SearchRequestCapture.requests(elasticsearchClient, ObjectNode.class)
+            .getFirst().contains("is_publicly_visible"));
+    }
+
+    @Test
+    void shouldFindSharedProjectIdsOfCollaborators() throws IOException {
+        // given
+        loggedInUser();
+        givenProjects(SHARED_PROJECTS);
+
+        // when
+        var result = collaborationService.findSharedProjectIds(1, 2, 2020, 2024);
+
+        // then
+        assertEquals(Set.of(10, 11), result);
+        var request = SearchRequestCapture.requests(elasticsearchClient, ObjectNode.class)
+            .getFirst();
+        assertTrue(request.contains("participations.person_id"));
+    }
+
+    @Test
+    void shouldFindNoSharedProjectIdsWhenParticipationsDoNotOverlap() throws IOException {
+        // given
+        loggedInUser();
+        givenProjects(SHARED_PROJECTS);
+
+        // when
+        var result = collaborationService.findSharedProjectIds(1, 3, 2022, 2022);
+
+        // then
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
+    void shouldThrowWhenSharedProjectPersonIsNull() {
+        // when & then
+        assertThrows(IllegalArgumentException.class, () ->
+            collaborationService.findSharedProjectIds(1, null, 2020, 2024));
+    }
+
+    @Test
+    void shouldRejectPublicationsForProjectCollaboration() {
+        // given
+        var pageable = PageRequest.of(0, 10);
+
+        // when & then
+        assertThrows(IllegalArgumentException.class, () ->
+            collaborationService.findPublicationsForCollaboration(1, 2,
+                CollaborationType.PROJECT_COLLABORATION.name(), 2020, 2024, pageable));
     }
 }

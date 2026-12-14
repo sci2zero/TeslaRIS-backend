@@ -1,4 +1,4 @@
-package rs.teslaris.project.util;
+package rs.teslaris.core.util.search;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import java.time.Instant;

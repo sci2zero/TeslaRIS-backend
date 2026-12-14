@@ -24,6 +24,7 @@ import rs.teslaris.core.model.user.User;
 import rs.teslaris.core.service.interfaces.JPAService;
 import rs.teslaris.core.util.functional.Pair;
 import rs.teslaris.core.util.functional.Triple;
+import rs.teslaris.core.util.visibility.VisibilityFilter;
 
 @Service
 public interface PersonService extends JPAService<Person> {
@@ -38,11 +39,21 @@ public interface PersonService extends JPAService<Person> {
                                                     boolean withoutInvolvements,
                                                     boolean withoutContributions);
 
+    Page<PersonIndex> findPeopleByNameAndEmployment(List<String> tokens, Pageable pageable,
+                                                    boolean strict, Integer institutionId,
+                                                    boolean onlyHarvestable,
+                                                    boolean withoutInvolvements,
+                                                    boolean withoutContributions,
+                                                    VisibilityFilter visibilityFilter);
+
     Page<PersonIndex> findPeopleForOrganisationUnit(Integer employmentInstitutionId,
                                                     List<String> tokens,
                                                     Pageable pageable, Boolean fetchAlumni);
 
     Page<PersonIndex> advancedSearch(List<String> tokens, Pageable pageable);
+
+    Page<PersonIndex> advancedSearch(List<String> tokens, Pageable pageable,
+                                     VisibilityFilter visibilityFilter);
 
     PersonIndex findPersonByImportIdentifier(String identifier);
 

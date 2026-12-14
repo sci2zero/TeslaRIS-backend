@@ -19,6 +19,7 @@ import rs.teslaris.core.service.interfaces.JPAService;
 import rs.teslaris.core.util.functional.Pair;
 import rs.teslaris.core.util.functional.Triple;
 import rs.teslaris.core.util.search.SearchRequestType;
+import rs.teslaris.core.util.visibility.VisibilityFilter;
 
 @Service
 public interface DocumentPublicationService extends JPAService<Document> {
@@ -83,6 +84,21 @@ public interface DocumentPublicationService extends JPAService<Document> {
                                                               Boolean emptyProceedingsOnly,
                                                               Boolean noContributionsProceedingsOnly,
                                                               Integer authorId);
+
+    Page<DocumentPublicationIndex> searchDocumentPublications(List<String> tokens,
+                                                              Pageable pageable,
+                                                              SearchRequestType type,
+                                                              Integer institutionId,
+                                                              Integer commissionId,
+                                                              Boolean authorReprint,
+                                                              Boolean unmanaged,
+                                                              List<DocumentPublicationType> allowedTypes,
+                                                              Boolean notArchivedOnly,
+                                                              Boolean showProceedings,
+                                                              Boolean emptyProceedingsOnly,
+                                                              Boolean noContributionsProceedingsOnly,
+                                                              Integer authorId,
+                                                              VisibilityFilter visibilityFilter);
 
     Page<DocumentPublicationIndex> findDocumentDuplicates(List<String> titles, String doi,
                                                           String scopusId, String openAlexId,

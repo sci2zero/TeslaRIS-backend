@@ -24,6 +24,7 @@ import rs.teslaris.core.service.interfaces.JPAService;
 import rs.teslaris.core.util.functional.Pair;
 import rs.teslaris.core.util.functional.Triple;
 import rs.teslaris.core.util.search.SearchRequestType;
+import rs.teslaris.core.util.visibility.VisibilityFilter;
 
 @Service
 public interface OrganisationUnitService extends JPAService<OrganisationUnit> {
@@ -54,6 +55,18 @@ public interface OrganisationUnitService extends JPAService<OrganisationUnit> {
                                                         Boolean onlyClientInstitutionsCris,
                                                         Boolean onlyClientInstitutionsDl,
                                                         Boolean registryBookRelevant);
+
+    Page<OrganisationUnitIndex> searchOrganisationUnits(List<String> tokens, Pageable pageable,
+                                                        SearchRequestType searchType,
+                                                        Integer personId,
+                                                        Integer topLevelInstitutionId,
+                                                        Boolean onlyReturnOnesWhichCanHarvest,
+                                                        Boolean onlyIndependent,
+                                                        ThesisType allowedThesisType,
+                                                        Boolean onlyClientInstitutionsCris,
+                                                        Boolean onlyClientInstitutionsDl,
+                                                        Boolean registryBookRelevant,
+                                                        VisibilityFilter visibilityFilter);
 
     OrganisationUnitsRelation findOrganisationUnitsRelationById(Integer id);
 

@@ -186,6 +186,16 @@ public class ProjectControllerTest extends BaseTest {
     }
 
     @Test
+    public void testFindSharedProjects() throws Exception {
+        mockMvc.perform(
+                MockMvcRequestBuilders.get(
+                        "http://localhost:8081/api/project/shared/{sourcePersonId}/{targetPersonId}?yearFrom=2020&yearTo=2024&page=0&size=10",
+                        1, 2)
+                    .contentType(MediaType.APPLICATION_JSON))
+            .andExpect(status().isOk());
+    }
+
+    @Test
     @WithMockUser(username = "test.admin@test.com", password = "testAdmin")
     public void testReadProject() throws Exception {
         String jwtToken = authenticateAdminAndGetToken();

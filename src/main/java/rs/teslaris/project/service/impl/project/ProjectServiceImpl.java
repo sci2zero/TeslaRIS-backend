@@ -43,6 +43,7 @@ import rs.teslaris.core.service.interfaces.commontypes.ResearchAreaService;
 import rs.teslaris.core.service.interfaces.commontypes.SearchService;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
 import rs.teslaris.core.service.interfaces.project.ProjectActivityLookup;
+import rs.teslaris.core.service.interfaces.project.ProjectCollaborationLookup;
 import rs.teslaris.core.util.exceptionhandling.exception.DateRangeException;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.core.util.functional.FunctionalUtil;
@@ -53,6 +54,7 @@ import rs.teslaris.core.util.restoration.RestorationSupport;
 import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.core.util.visibility.PublicVisibility;
 import rs.teslaris.core.util.visibility.PublicVisibilityQueries;
+import rs.teslaris.core.util.visibility.VisibilityFilter;
 import rs.teslaris.project.converter.project.OrganisationUnitProjectContributionConverter;
 import rs.teslaris.project.converter.project.PersonProjectContributionConverter;
 import rs.teslaris.project.converter.project.ProjectConverter;
@@ -119,6 +121,8 @@ public class ProjectServiceImpl extends JPAServiceImpl<Project> implements Proje
 
     private final ProjectActivityLookup projectActivityLookup;
 
+    private final ProjectCollaborationLookup projectCollaborationLookup;
+
     @Override
     protected JpaRepository<Project, Integer> getEntityRepository() {
         return projectRepository;
@@ -131,11 +135,12 @@ public class ProjectServiceImpl extends JPAServiceImpl<Project> implements Proje
                                              boolean onlyActive,
                                              boolean onlyWithoutContributions,
                                              List<ProjectStatus> allowedStatuses,
-                                             Pageable pageable) {
+                                             Pageable pageable,
+                                             VisibilityFilter visibilityFilter) {
         return searchService.runQuery(
-            PublicVisibilityQueries.restrictForAnonymous(
+            PublicVisibilityQueries.restrictForCurrentUser(
                 buildSimpleSearchQuery(tokens, dateFrom, dateTo, onlyActive,
-                    onlyWithoutContributions, allowedStatuses)),
+                    onlyWithoutContributions, allowedStatuses), visibilityFilter),
             pageable, ProjectIndex.class, "project");
     }
 
@@ -194,6 +199,15 @@ public class ProjectServiceImpl extends JPAServiceImpl<Project> implements Proje
             year, LocalDate.now().getYear());
 
         return findProjectsByDatabaseIds(projectIds, pageable);
+    }
+
+    @Override
+    public Page<ProjectIndex> findSharedProjects(Integer sourcePersonId, Integer targetPersonId,
+                                                 Integer yearFrom, Integer yearTo,
+                                                 Pageable pageable) {
+        return findProjectsByDatabaseIds(
+            projectCollaborationLookup.findSharedProjectIds(sourcePersonId, targetPersonId,
+                yearFrom, yearTo), pageable);
     }
 
     private Page<ProjectIndex> findProjectsByDatabaseIds(Collection<Integer> projectIds,

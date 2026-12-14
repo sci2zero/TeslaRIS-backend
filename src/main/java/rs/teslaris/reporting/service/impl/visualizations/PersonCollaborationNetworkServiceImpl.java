@@ -7,9 +7,11 @@ import co.elastic.clients.elasticsearch._types.query_dsl.BoolQuery;
 import co.elastic.clients.elasticsearch._types.query_dsl.Query;
 import co.elastic.clients.elasticsearch.core.search.Hit;
 import co.elastic.clients.json.JsonData;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,6 +29,7 @@ import rs.teslaris.core.indexmodel.PersonIndex;
 import rs.teslaris.core.indexrepository.PersonIndexRepository;
 import rs.teslaris.core.service.interfaces.commontypes.SearchService;
 import rs.teslaris.core.service.interfaces.document.DocumentCollaborationService;
+import rs.teslaris.core.service.interfaces.project.ProjectCollaborationLookup;
 import rs.teslaris.core.util.functional.Pair;
 import rs.teslaris.core.util.visibility.PublicVisibility;
 import rs.teslaris.core.util.visibility.PublicVisibilityQueries;
@@ -36,13 +39,15 @@ import rs.teslaris.reporting.dto.PersonNode;
 import rs.teslaris.reporting.service.interfaces.visualizations.PersonCollaborationNetworkService;
 import rs.teslaris.reporting.utility.CollaborationType;
 import rs.teslaris.reporting.utility.NetworkStructure;
+import rs.teslaris.reporting.utility.ProjectCollaborationQueries;
+import rs.teslaris.reporting.utility.ProjectParticipationQueries;
 
 @Service
 @RequiredArgsConstructor
 @Primary
 @Slf4j
 public class PersonCollaborationNetworkServiceImpl implements PersonCollaborationNetworkService,
-    DocumentCollaborationService {
+    DocumentCollaborationService, ProjectCollaborationLookup {
 
     private final ElasticsearchClient elasticsearchClient;
 
@@ -60,10 +65,9 @@ public class PersonCollaborationNetworkServiceImpl implements PersonCollaboratio
                 throw new IllegalArgumentException("Collaboration type cannot be null.");
             }
 
-            if (Objects.isNull(depth) || depth < 1 ||
-                (collaborationType.equals(CollaborationType.COAUTHORSHIP) && depth > 3) ||
-                (!collaborationType.equals(CollaborationType.COAUTHORSHIP) && depth > 2)) {
-                throw new IllegalArgumentException("Depth must be between 1 and 3.");
+            var maxDepth = collaborationType.equals(CollaborationType.COAUTHORSHIP) ? 2 : 3;
+            if (Objects.isNull(depth) || depth < 1 || depth > maxDepth) {
+                throw new IllegalArgumentException("Depth must be between 1 and " + maxDepth + ".");
             }
 
             if (PublicVisibility.isAnonymousRequest() &&
@@ -108,6 +112,17 @@ public class PersonCollaborationNetworkServiceImpl implements PersonCollaboratio
             "document_publication");
     }
 
+    @Override
+    public Set<Integer> findSharedProjectIds(Integer sourcePersonId, Integer targetPersonId,
+                                             Integer yearFrom, Integer yearTo) {
+        if (Objects.isNull(sourcePersonId) || Objects.isNull(targetPersonId)) {
+            throw new IllegalArgumentException("Source and target person IDs cannot be null.");
+        }
+
+        return findSharedProjects(sourcePersonId, List.of(sourcePersonId, targetPersonId),
+            yearFrom, yearTo).getOrDefault(targetPersonId, Set.of());
+    }
+
     private NetworkStructure buildNetworkStructure(Integer authorId, int depth,
                                                    CollaborationType collaborationType,
                                                    Integer yearFrom, Integer yearTo) {
@@ -135,15 +150,18 @@ public class PersonCollaborationNetworkServiceImpl implements PersonCollaboratio
         }
         shallowestExpansionDepths.put(authorId, currentDepth);
 
-        var queryAndAggregationFields =
-            getQueryAndAggregationFields(collaborationType);
-        List<Pair<Integer, Long>> collaborators =
-            findTopCollaborators(authorId, queryAndAggregationFields.a,
+        List<Pair<Integer, Long>> collaborators;
+        if (collaborationType.equals(CollaborationType.PROJECT_COLLABORATION)) {
+            collaborators = findTopProjectCollaborators(authorId, yearFrom, yearTo);
+        } else {
+            var queryAndAggregationFields = getQueryAndAggregationFields(collaborationType);
+            collaborators = findTopCollaborators(authorId, queryAndAggregationFields.a,
                 queryAndAggregationFields.b, yearFrom, yearTo);
 
-        if (collaborationType.equals(CollaborationType.MENTORSHIP)) {
-            collaborators.addAll(findTopCollaborators(authorId, queryAndAggregationFields.b,
-                queryAndAggregationFields.a, yearFrom, yearTo));
+            if (collaborationType.equals(CollaborationType.MENTORSHIP)) {
+                collaborators.addAll(findTopCollaborators(authorId, queryAndAggregationFields.b,
+                    queryAndAggregationFields.a, yearFrom, yearTo));
+            }
         }
 
         collaborators = withoutHiddenPersons(collaborators);
@@ -215,6 +233,45 @@ public class PersonCollaborationNetworkServiceImpl implements PersonCollaboratio
         } catch (IOException e) {
             log.error("Failed to fetch coauthors for author {}", authorId, e);
             return Collections.emptyList();
+        }
+    }
+
+    private List<Pair<Integer, Long>> findTopProjectCollaborators(Integer personId,
+                                                                  Integer yearFrom,
+                                                                  Integer yearTo) {
+        return findSharedProjects(personId, List.of(personId), yearFrom, yearTo).entrySet()
+            .stream()
+            .map(entry -> new Pair<>(entry.getKey(), (long) entry.getValue().size()))
+            .sorted(Comparator.comparing((Pair<Integer, Long> collaborator) -> collaborator.b)
+                .reversed()
+                .thenComparing(collaborator -> collaborator.a))
+            .limit(100)
+            .collect(Collectors.toCollection(ArrayList::new));
+    }
+
+    private Map<Integer, Set<Integer>> findSharedProjects(Integer personId,
+                                                          List<Integer> requiredPersonIds,
+                                                          Integer yearFrom, Integer yearTo) {
+        try {
+            var response = elasticsearchClient.search(s -> s
+                    .index(ProjectParticipationQueries.PROJECT_INDEX)
+                    .size(ProjectCollaborationQueries.MAX_PROJECTS)
+                    .query(ProjectCollaborationQueries.projectsWithPersonsInYears(
+                        requiredPersonIds, yearFrom, yearTo))
+                    .source(sc -> sc.filter(f -> f.includes("databaseId", "participations"))),
+                ObjectNode.class);
+
+            var projects = response.hits().hits().stream()
+                .map(Hit::source)
+                .filter(Objects::nonNull)
+                .toList();
+
+            return ProjectCollaborationQueries.sharedProjectsByCollaborator(personId, projects,
+                yearFrom, yearTo);
+        } catch (IOException | ElasticsearchException e) {
+            log.error("Failed to fetch project collaborators for person {}. Reason: {}",
+                personId, e.getMessage());
+            return Map.of();
         }
     }
 
@@ -345,6 +402,8 @@ public class PersonCollaborationNetworkServiceImpl implements PersonCollaboratio
             case CO_MENTORSHIP -> new Pair<>("advisor_ids", "advisor_ids");
             case CO_EDITORSHIP -> new Pair<>("editor_ids", "editor_ids");
             case CO_MEMBERSHIP_COMMISSION -> new Pair<>("board_member_ids", "board_member_ids");
+            case PROJECT_COLLABORATION -> throw new IllegalArgumentException(
+                "Project collaboration is not based on publications.");
         };
     }
 

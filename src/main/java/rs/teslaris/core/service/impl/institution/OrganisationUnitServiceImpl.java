@@ -105,6 +105,7 @@ import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.core.util.session.SessionUtil;
 import rs.teslaris.core.util.visibility.PublicVisibility;
 import rs.teslaris.core.util.visibility.PublicVisibilityQueries;
+import rs.teslaris.core.util.visibility.VisibilityFilter;
 
 @Service
 @RequiredArgsConstructor
@@ -257,20 +258,40 @@ public class OrganisationUnitServiceImpl extends JPAServiceImpl<OrganisationUnit
                                                                Boolean onlyClientInstitutionsCris,
                                                                Boolean onlyClientInstitutionsDl,
                                                                Boolean registryBookRelevant) {
+        return searchOrganisationUnits(tokens, pageable, type, personId, topLevelInstitutionId,
+            onlyReturnOnesWhichCanHarvest, onlyIndependent, allowedThesisType,
+            onlyClientInstitutionsCris, onlyClientInstitutionsDl, registryBookRelevant,
+            VisibilityFilter.ALL);
+    }
+
+    @Override
+    @Transactional
+    public Page<OrganisationUnitIndex> searchOrganisationUnits(List<String> tokens,
+                                                               Pageable pageable,
+                                                               SearchRequestType type,
+                                                               Integer personId,
+                                                               Integer topLevelInstitutionId,
+                                                               Boolean onlyReturnOnesWhichCanHarvest,
+                                                               Boolean onlyIndependent,
+                                                               ThesisType allowedThesisType,
+                                                               Boolean onlyClientInstitutionsCris,
+                                                               Boolean onlyClientInstitutionsDl,
+                                                               Boolean registryBookRelevant,
+                                                               VisibilityFilter visibilityFilter) {
         if (type.equals(SearchRequestType.SIMPLE)) {
             return searchService.runQuery(
-                PublicVisibilityQueries.restrictForAnonymous(
+                PublicVisibilityQueries.restrictForCurrentUser(
                     buildSimpleSearchQuery(tokens, personId, topLevelInstitutionId,
                         onlyReturnOnesWhichCanHarvest, onlyIndependent, allowedThesisType,
                         onlyClientInstitutionsCris, onlyClientInstitutionsDl,
-                        registryBookRelevant)),
+                        registryBookRelevant), visibilityFilter),
                 pageable,
                 OrganisationUnitIndex.class, "organisation_unit");
         }
 
         return searchService.runQuery(
-            PublicVisibilityQueries.restrictForAnonymous(
-                expressionTransformer.parseAdvancedQuery(tokens)), pageable,
+            PublicVisibilityQueries.restrictForCurrentUser(
+                expressionTransformer.parseAdvancedQuery(tokens), visibilityFilter), pageable,
             OrganisationUnitIndex.class, "organisation_unit");
     }
 

@@ -28,13 +28,13 @@ import rs.teslaris.core.dto.funding.FundingDrillDownRowDTO;
 import rs.teslaris.core.dto.funding.FundingPartAttributionDTO;
 import rs.teslaris.core.service.interfaces.funding.FundingAttributionLookup;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
+import rs.teslaris.core.util.search.IndexSourceReader;
 import rs.teslaris.core.util.visibility.PublicVisibility;
 import rs.teslaris.core.util.visibility.PublicVisibilityQueries;
 import rs.teslaris.project.model.funding.FundingPart;
 import rs.teslaris.project.model.project.Project;
 import rs.teslaris.project.repository.funding.FundingPartRepository;
 import rs.teslaris.project.repository.project.ProjectRepository;
-import rs.teslaris.project.util.IndexSourceReader;
 
 @Service
 @RequiredArgsConstructor

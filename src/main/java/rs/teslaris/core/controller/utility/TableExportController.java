@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 import rs.teslaris.core.annotation.Traceable;
 import rs.teslaris.core.dto.commontypes.DocumentExportRequestDTO;
 import rs.teslaris.core.dto.commontypes.ExportFileType;
+import rs.teslaris.core.dto.commontypes.PersonExportRequestDTO;
 import rs.teslaris.core.dto.commontypes.TableExportRequestDTO;
 import rs.teslaris.core.service.interfaces.commontypes.TableExportService;
 import rs.teslaris.core.util.search.StringUtil;
@@ -40,7 +41,7 @@ public class TableExportController {
 
     @PostMapping("/persons")
     public ResponseEntity<InputStreamResource> downloadPersonCSVExport(
-        @RequestBody @Valid TableExportRequestDTO request) {
+        @RequestBody @Valid PersonExportRequestDTO request) {
         var exportDocument = tableExportService.exportPersonsToCSV(request);
         return serveResponseFile(exportDocument, request.getExportFileType());
     }

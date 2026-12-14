@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -18,6 +19,7 @@ import rs.teslaris.core.service.interfaces.document.EventService;
 import rs.teslaris.core.service.interfaces.user.UserService;
 import rs.teslaris.core.util.jwt.JwtUtil;
 import rs.teslaris.core.util.search.StringUtil;
+import rs.teslaris.core.util.visibility.VisibilityFilter;
 
 @RestController
 @RequestMapping("/api/event")
@@ -48,6 +50,7 @@ public class EventController {
         @RequestParam(value = "noContributionEventsOnly", defaultValue = "false")
         Boolean noContributionEventsOnly,
         @RequestHeader(value = "Authorization", defaultValue = "") String bearerToken,
+        @ModelAttribute VisibilityFilter visibilityFilter,
         Pageable pageable) {
         StringUtil.sanitizeTokens(tokens);
 
@@ -57,7 +60,7 @@ public class EventController {
                     tokens, pageable, eventTypes,
                     returnOnlyNonSerialEvents, returnOnlySerialEvents,
                     null, unclassified ? commissionId : null,
-                    emptyEventsOnly, noContributionEventsOnly);
+                    emptyEventsOnly, noContributionEventsOnly, visibilityFilter);
             } else if (tokenUtil.extractUserRoleFromToken(bearerToken)
                 .equals(UserRole.COMMISSION.name())) {
                 var userId = tokenUtil.extractUserIdFromToken(bearerToken);
@@ -67,7 +70,7 @@ public class EventController {
                     returnOnlyNonSerialEvents, returnOnlySerialEvents,
                     forMyInstitution ? userService.getUserOrganisationUnitId(userId) : null,
                     unclassified ? userService.getUserCommissionId(userId) : null,
-                    false, false);
+                    false, false, visibilityFilter);
             }
         }
 
@@ -75,7 +78,7 @@ public class EventController {
             tokens, pageable, eventTypes,
             returnOnlyNonSerialEvents, returnOnlySerialEvents,
             null, null,
-            false, false
+            false, false, visibilityFilter
         );
     }
 }

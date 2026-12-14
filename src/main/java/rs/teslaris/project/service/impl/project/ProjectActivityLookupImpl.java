@@ -18,8 +18,8 @@ import org.springframework.stereotype.Service;
 import rs.teslaris.core.dto.project.ProjectParticipationPeriodDTO;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
 import rs.teslaris.core.service.interfaces.project.ProjectActivityLookup;
+import rs.teslaris.core.util.search.IndexSourceReader;
 import rs.teslaris.core.util.visibility.PublicVisibilityQueries;
-import rs.teslaris.project.util.IndexSourceReader;
 
 @Service
 @RequiredArgsConstructor
