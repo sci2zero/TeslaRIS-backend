@@ -2,12 +2,14 @@ package rs.teslaris.dbinitialization;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import rs.teslaris.core.model.commontypes.ApproveStatus;
+import rs.teslaris.core.model.commontypes.GeoLocation;
 import rs.teslaris.core.model.commontypes.LanguageTag;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.util.language.SerbianTransliteration;
@@ -28,7 +30,6 @@ public class ResearchInfrastructureDataInitializer {
     private final ResearchInfrastructureRepository researchInfrastructureRepository;
 
 
-    // Names in all three languages, as the service stores them for an admin-created type.
     public void initializeResearchInfrastructureTestingData(LanguageTag englishTag,
                                                             LanguageTag serbianTag,
                                                             LanguageTag serbianCyrillicTag) {
@@ -43,9 +44,12 @@ public class ResearchInfrastructureDataInitializer {
             electronMicroscope);
         var laboratory = type(tags, "LABORATORY", "Laboratory", "Laboratorija",
             ResearchInfrastructureKind.FACILITY, null);
+        var materialAnalysis = type(tags, "MATERIAL_ANALYSIS", "Material analysis",
+            "Analiza materijala", ResearchInfrastructureKind.SERVICE, null);
 
         researchInfrastructureTypeRepository.saveAll(
-            List.of(microscope, electronMicroscope, scanningElectronMicroscope, laboratory));
+            List.of(microscope, electronMicroscope, scanningElectronMicroscope, laboratory,
+                materialAnalysis));
 
         var sem = new ResearchInfrastructure();
         sem.setName(new HashSet<>(Set.of(new MultiLingualContent(englishTag, "Test SEM", 1))));
@@ -53,6 +57,45 @@ public class ResearchInfrastructureDataInitializer {
         sem.setTypes(new HashSet<>(Set.of(scanningElectronMicroscope)));
         sem.setApproveStatus(ApproveStatus.APPROVED);
         researchInfrastructureRepository.save(sem);
+
+        researchInfrastructureRepository.saveAll(List.of(
+            researchInfrastructure(englishTag, serbianTag, "Test optical microscope",
+                "Test optički mikroskop", null, ResearchInfrastructureKind.EQUIPMENT, microscope,
+                "Test Street 1, Test City"),
+            researchInfrastructure(englishTag, serbianTag, "Test transmission electron microscope",
+                "Test transmisioni elektronski mikroskop", "TEM",
+                ResearchInfrastructureKind.EQUIPMENT, electronMicroscope, null),
+            researchInfrastructure(englishTag, serbianTag, "Test materials laboratory",
+                "Test laboratorija za materijale", "TML", ResearchInfrastructureKind.FACILITY,
+                laboratory, "Test Street 2, Test City"),
+            researchInfrastructure(englishTag, serbianTag, "Test material analysis service",
+                "Test usluga analize materijala", null, ResearchInfrastructureKind.SERVICE,
+                materialAnalysis, null)));
+    }
+
+    private ResearchInfrastructure researchInfrastructure(LanguageTag englishTag,
+                                                          LanguageTag serbianTag,
+                                                          String englishName, String serbianName,
+                                                          String englishAbbreviation,
+                                                          ResearchInfrastructureKind kind,
+                                                          ResearchInfrastructureType type,
+                                                          String address) {
+        var researchInfrastructure = new ResearchInfrastructure();
+        researchInfrastructure.setName(new HashSet<>(Set.of(
+            new MultiLingualContent(englishTag, englishName, 1),
+            new MultiLingualContent(serbianTag, serbianName, 2))));
+        if (Objects.nonNull(englishAbbreviation)) {
+            researchInfrastructure.setNameAbbreviation(new HashSet<>(Set.of(
+                new MultiLingualContent(englishTag, englishAbbreviation, 1))));
+        }
+        researchInfrastructure.setKind(kind);
+        researchInfrastructure.setTypes(new HashSet<>(Set.of(type)));
+        if (Objects.nonNull(address)) {
+            researchInfrastructure.setLocations(
+                new HashSet<>(Set.of(new GeoLocation(null, null, address))));
+        }
+        researchInfrastructure.setApproveStatus(ApproveStatus.APPROVED);
+        return researchInfrastructure;
     }
 
     private ResearchInfrastructureType type(LanguageTag[] tags, String code, String englishName,

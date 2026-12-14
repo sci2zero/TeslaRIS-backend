@@ -17,7 +17,8 @@ import rs.teslaris.core.integration.BaseTest;
 import rs.teslaris.researchinfrastructure.dto.ResearchInfrastructureTypeDTO;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureKind;
 
-// Seeded types: 1 Microscope <- 2 Electron microscope <- 3 SEM (EQUIPMENT), 4 Laboratory (FACILITY)
+// Seeded types: 1 Microscope <- 2 Electron microscope <- 3 SEM (EQUIPMENT),
+// 4 Laboratory (FACILITY), 5 Material analysis (SERVICE)
 @SpringBootTest
 public class ResearchInfrastructureTypeControllerTest extends BaseTest {
 
