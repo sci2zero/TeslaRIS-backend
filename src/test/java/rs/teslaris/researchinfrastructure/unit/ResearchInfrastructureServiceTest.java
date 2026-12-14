@@ -17,6 +17,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
+import rs.teslaris.core.applicationevent.ResearchInfrastructureDeletedEvent;
 import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.document.DocumentFileDTO;
@@ -58,6 +60,9 @@ public class ResearchInfrastructureServiceTest {
 
     @Mock
     private DocumentFileService documentFileService;
+
+    @Mock
+    private ApplicationEventPublisher applicationEventPublisher;
 
     @InjectMocks
     private ResearchInfrastructureServiceImpl researchInfrastructureService;
@@ -165,6 +170,7 @@ public class ResearchInfrastructureServiceTest {
 
         assertEquals(true, researchInfrastructure.getDeleted());
         verify(researchInfrastructureIndexRepository).delete(index);
+        verify(applicationEventPublisher).publishEvent(new ResearchInfrastructureDeletedEvent(1));
     }
 
     @Test

@@ -5,10 +5,12 @@ import java.util.HashSet;
 import java.util.Objects;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import rs.teslaris.core.annotation.Traceable;
+import rs.teslaris.core.applicationevent.ResearchInfrastructureDeletedEvent;
 import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.commontypes.GeoLocationConverter;
 import rs.teslaris.core.converter.document.DocumentFileConverter;
@@ -57,6 +59,8 @@ public class ResearchInfrastructureServiceImpl extends JPAServiceImpl<ResearchIn
 
     private final DocumentFileService documentFileService;
 
+    private final ApplicationEventPublisher applicationEventPublisher;
+
 
     @Override
     protected JpaRepository<ResearchInfrastructure, Integer> getEntityRepository() {
@@ -100,6 +104,8 @@ public class ResearchInfrastructureServiceImpl extends JPAServiceImpl<ResearchIn
     @Override
     public void deleteResearchInfrastructure(Integer researchInfrastructureId) {
         delete(researchInfrastructureId);
+        applicationEventPublisher.publishEvent(
+            new ResearchInfrastructureDeletedEvent(researchInfrastructureId));
 
         researchInfrastructureIndexRepository
             .findResearchInfrastructureIndexByDatabaseId(researchInfrastructureId)
