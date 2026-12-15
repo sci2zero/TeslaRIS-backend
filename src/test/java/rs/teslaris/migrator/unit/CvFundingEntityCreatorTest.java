@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
@@ -159,7 +160,7 @@ public class CvFundingEntityCreatorTest {
             project.getOrganisations().getFirst().getDisplayOrganisationUnit().getFirst()
                 .getContent());
         assertEquals(42, item.funding().getProjectId());
-        verify(projectSupplementer, never()).supplement(any(), any(), any());
+        verify(projectSupplementer, never()).supplement(any(), any(), any(), anyBoolean());
     }
 
     @Test
@@ -175,7 +176,7 @@ public class CvFundingEntityCreatorTest {
         var item = dto("PTDC/ABC/1234/2020", List.of(), funding(), null);
         when(projectResolver.resolve(item.reference())).thenReturn(
             new HydratorProjectResolver.Match(9, null, false));
-        when(projectSupplementer.supplement(eq(9), any(), any()))
+        when(projectSupplementer.supplement(eq(9), any(), any(), eq(false)))
             .thenReturn(List.of("investigation role RESEARCHER not set"));
 
         var exception = assertThrows(ResolvedToExistingException.class,
@@ -197,7 +198,7 @@ public class CvFundingEntityCreatorTest {
         assertThrows(MigrationException.class, () -> creator.create(item, RUN));
 
         verify(projectMigrationWriter, never()).migrate(any(), any(), any());
-        verify(projectSupplementer, never()).supplement(any(), any(), any());
+        verify(projectSupplementer, never()).supplement(any(), any(), any(), anyBoolean());
         verify(migrationLog).valueDropped(anyString(), eq("CV_FUNDING"), eq("cv-1#funding#3"),
             eq("CW-001-MAP-000005"), eq("ambiguous reference"));
     }

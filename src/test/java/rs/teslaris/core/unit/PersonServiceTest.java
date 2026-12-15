@@ -109,6 +109,7 @@ import rs.teslaris.core.util.exceptionhandling.exception.PersonReferenceConstrai
 import rs.teslaris.core.util.files.ImageUtil;
 import rs.teslaris.core.util.functional.Triple;
 import rs.teslaris.core.util.language.LanguageAbbreviations;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 import rs.teslaris.core.util.search.ExpressionTransformer;
 import rs.teslaris.core.util.search.SearchFieldsLoader;
 
@@ -924,7 +925,7 @@ public class PersonServiceTest {
         when(personRepository.findAll(any(PageRequest.class))).thenReturn(page1, page2);
 
         // When
-        personService.reindexPersons();
+        personService.reindexPersons(ReindexResumeState.fresh());
 
         // Then
         verify(personIndexRepository, times(1)).deleteAll();

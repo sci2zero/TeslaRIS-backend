@@ -38,6 +38,7 @@ import rs.teslaris.core.service.interfaces.commontypes.SearchService;
 import rs.teslaris.core.util.email.EmailUtil;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.core.util.exceptionhandling.exception.PublisherReferenceConstraintViolationException;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 
 @SpringBootTest
 public class PublisherServiceTest {
@@ -257,7 +258,7 @@ public class PublisherServiceTest {
         when(publisherRepository.findAll(any(PageRequest.class))).thenReturn(page1, page2);
 
         // When
-        publisherService.reindexPublishers();
+        publisherService.reindexPublishers(ReindexResumeState.fresh());
 
         // Then
         verify(publisherIndexRepository, times(1)).deleteAll();

@@ -7,6 +7,7 @@ import rs.teslaris.core.dto.document.ProceedingsResponseDTO;
 import rs.teslaris.core.indexmodel.DocumentPublicationIndex;
 import rs.teslaris.core.model.document.Proceedings;
 import rs.teslaris.core.service.interfaces.ExistenceCheckable;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 
 @Service
 public interface ProceedingsService extends ExistenceCheckable {
@@ -32,7 +33,7 @@ public interface ProceedingsService extends ExistenceCheckable {
 
     void indexProceedings(Proceedings proceedings);
 
-    void reindexProceedings();
+    void reindexProceedings(ReindexResumeState resumeState);
 
     boolean isIdentifierInUse(String identifier, Integer proceedingsId);
 

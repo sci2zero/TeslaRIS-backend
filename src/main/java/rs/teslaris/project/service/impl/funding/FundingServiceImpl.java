@@ -42,6 +42,7 @@ import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.core.util.functional.FunctionalUtil;
 import rs.teslaris.core.util.migration.MigrationContext;
 import rs.teslaris.core.util.persistence.IdentifierUtil;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 import rs.teslaris.core.util.restoration.RestorationSupport;
 import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.core.util.visibility.PublicVisibility;
@@ -373,14 +374,22 @@ public class FundingServiceImpl extends JPAServiceImpl<Funding> implements Fundi
 
     @Override
     @Transactional(readOnly = true)
-    public CompletableFuture<Void> reindexFunding() {
-        fundingIndexRepository.deleteAll();
+    public CompletableFuture<Void> reindexFunding(ReindexResumeState resumeState) {
+        if (!resumeState.resume()) {
+            fundingIndexRepository.deleteAll();
+        }
 
         FunctionalUtil.processAllPages(
             100,
             Sort.by(Sort.Direction.ASC, "id"),
             this::findAll,
-            funding -> indexFunding(funding, new FundingIndex())
+            funding -> {
+                if (resumeState.isIndexed(funding.getId())) {
+                    return;
+                }
+
+                indexFunding(funding, new FundingIndex());
+            }
         );
 
         return CompletableFuture.completedFuture(null);

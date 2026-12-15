@@ -61,6 +61,7 @@ import rs.teslaris.core.util.functional.FunctionalUtil;
 import rs.teslaris.core.util.language.LanguageAbbreviations;
 import rs.teslaris.core.util.migration.MigrationContext;
 import rs.teslaris.core.util.persistence.IdentifierUtil;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 import rs.teslaris.core.util.restoration.RestorationSupport;
 import rs.teslaris.core.util.search.ExpressionTransformer;
 import rs.teslaris.core.util.search.SearchFieldsLoader;
@@ -370,7 +371,7 @@ public class ProceedingsServiceImpl extends DocumentPublicationServiceImpl
 
     @Override
     @Transactional(readOnly = true)
-    public void reindexProceedings() {
+    public void reindexProceedings(ReindexResumeState resumeState) {
         // Super service does the initial deletion
 
         FunctionalUtil.processAllPages(
@@ -378,6 +379,10 @@ public class ProceedingsServiceImpl extends DocumentPublicationServiceImpl
             Sort.by(Sort.Direction.ASC, "id"),
             proceedingsJPAService::findAll,
             proceedings -> {
+                if (resumeState.isIndexed(proceedings.getId())) {
+                    return;
+                }
+
                 var index = indexProceedings(proceedings, new DocumentPublicationIndex());
                 applicationEventPublisher.publishEvent(new ReindexExternalIndicatorsEvent(index));
             }

@@ -80,6 +80,7 @@ import rs.teslaris.core.service.interfaces.document.ProceedingsService;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitTrustConfigurationService;
 import rs.teslaris.core.service.interfaces.person.PersonContributionService;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 
 @SpringBootTest
 public class ProceedingsPublicationServiceTest {
@@ -391,7 +392,7 @@ public class ProceedingsPublicationServiceTest {
         when(proceedingPublicationJPAService.findAll(any(PageRequest.class))).thenReturn(page1);
 
         // When
-        proceedingsPublicationService.reindexProceedingsPublications();
+        proceedingsPublicationService.reindexProceedingsPublications(ReindexResumeState.fresh());
 
         // Then
         verify(documentPublicationIndexRepository, never()).deleteAll();

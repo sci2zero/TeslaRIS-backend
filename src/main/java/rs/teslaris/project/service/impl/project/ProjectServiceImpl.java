@@ -48,6 +48,7 @@ import rs.teslaris.core.util.functional.FunctionalUtil;
 import rs.teslaris.core.util.migration.MigrationContext;
 import rs.teslaris.core.util.persistence.IdentifierUtil;
 import rs.teslaris.core.util.project.ProjectActivityCalculator;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 import rs.teslaris.core.util.restoration.RestorationSupport;
 import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.core.util.visibility.PublicVisibility;
@@ -382,15 +383,21 @@ public class ProjectServiceImpl extends JPAServiceImpl<Project> implements Proje
 
     @Override
     @Transactional(readOnly = true)
-    public CompletableFuture<Void> reindexProject() {
-        projectIndexRepository.deleteAll();
+    public CompletableFuture<Void> reindexProject(ReindexResumeState resumeState) {
+        if (!resumeState.resume()) {
+            projectIndexRepository.deleteAll();
+        }
 
         FunctionalUtil.processAllPages(
             100,
             Sort.by(Sort.Direction.ASC, "id"),
             this::findAll,
             project -> {
-                indexProject(project, new ProjectIndex());
+                // Document and event links are cheap and may be missing from records indexed
+                // after this project was, so they are restored even when the project is skipped
+                if (!resumeState.isIndexed(project.getId())) {
+                    indexProject(project, new ProjectIndex());
+                }
                 indexProjectDocuments(project.getId());
                 indexProjectEvents(project.getId());
             }

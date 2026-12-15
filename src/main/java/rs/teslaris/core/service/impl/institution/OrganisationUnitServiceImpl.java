@@ -97,6 +97,7 @@ import rs.teslaris.core.util.functional.Triple;
 import rs.teslaris.core.util.language.LanguageAbbreviations;
 import rs.teslaris.core.util.migration.MigrationContext;
 import rs.teslaris.core.util.persistence.IdentifierUtil;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 import rs.teslaris.core.util.restoration.RestorationSupport;
 import rs.teslaris.core.util.search.ExpressionTransformer;
 import rs.teslaris.core.util.search.SearchFieldsLoader;
@@ -1580,14 +1581,22 @@ public class OrganisationUnitServiceImpl extends JPAServiceImpl<OrganisationUnit
     @Override
     @Async("reindexExecutor")
     @Transactional(readOnly = true)
-    public CompletableFuture<Void> reindexOrganisationUnits() {
-        organisationUnitIndexRepository.deleteAll();
+    public CompletableFuture<Void> reindexOrganisationUnits(ReindexResumeState resumeState) {
+        if (!resumeState.resume()) {
+            organisationUnitIndexRepository.deleteAll();
+        }
 
         FunctionalUtil.performBulkOperation(
             this::findAll,
             Sort.by(Sort.Direction.ASC, "id"),
-            (organisationUnit) -> indexOrganisationUnit(organisationUnit,
-                new OrganisationUnitIndex())
+            (organisationUnit) -> {
+                if (resumeState.isIndexed(organisationUnit.getId())) {
+                    return;
+                }
+
+                indexOrganisationUnit(organisationUnit,
+                    new OrganisationUnitIndex());
+            }
         );
 
         return null;

@@ -14,6 +14,7 @@ import rs.teslaris.core.model.commontypes.Language;
 import rs.teslaris.core.model.document.Journal;
 import rs.teslaris.core.model.document.PublicationSeries;
 import rs.teslaris.core.service.interfaces.ExistenceCheckable;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 
 @Service
 public interface JournalService extends ExistenceCheckable {
@@ -56,7 +57,7 @@ public interface JournalService extends ExistenceCheckable {
 
     void forceDeleteJournal(Integer journalId);
 
-    CompletableFuture<Void> reindexJournals();
+    CompletableFuture<Void> reindexJournals(ReindexResumeState resumeState);
 
     void indexJournal(Journal journal);
 

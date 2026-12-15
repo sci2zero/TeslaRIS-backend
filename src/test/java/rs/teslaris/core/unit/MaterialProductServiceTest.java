@@ -60,6 +60,7 @@ import rs.teslaris.core.service.interfaces.document.PublisherService;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
 import rs.teslaris.core.service.interfaces.person.PersonContributionService;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 
 @SpringBootTest
 public class MaterialProductServiceTest {
@@ -398,7 +399,7 @@ public class MaterialProductServiceTest {
         when(materialProductJPAService.findAll(any(PageRequest.class))).thenReturn(page);
 
         // When
-        materialProductService.reindexMaterialProducts();
+        materialProductService.reindexMaterialProducts(ReindexResumeState.fresh());
 
         // Then
         verify(materialProductJPAService, atLeastOnce()).findAll(any(PageRequest.class));

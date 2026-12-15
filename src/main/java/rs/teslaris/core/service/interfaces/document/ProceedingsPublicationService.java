@@ -8,6 +8,7 @@ import rs.teslaris.core.dto.document.ProceedingsPublicationDTO;
 import rs.teslaris.core.dto.document.ProceedingsPublicationResponseDTO;
 import rs.teslaris.core.indexmodel.DocumentPublicationIndex;
 import rs.teslaris.core.model.document.ProceedingsPublication;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 
 @Service
 public interface ProceedingsPublicationService {
@@ -33,7 +34,7 @@ public interface ProceedingsPublicationService {
     Page<DocumentPublicationIndex> findProceedingsPublicationsForEvent(Integer eventId,
                                                                        Pageable pageable);
 
-    void reindexProceedingsPublications();
+    void reindexProceedingsPublications(ReindexResumeState resumeState);
 
     DocumentPublicationIndex indexProceedingsPublication(ProceedingsPublication publication,
                                                          DocumentPublicationIndex index);

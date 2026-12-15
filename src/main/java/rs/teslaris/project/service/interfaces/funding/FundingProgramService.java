@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import rs.teslaris.core.dto.document.DocumentFileDTO;
 import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
 import rs.teslaris.core.service.interfaces.JPAService;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 import rs.teslaris.project.dto.funding.FundingProgramDTO;
 import rs.teslaris.project.indexmodel.funding.FundingProgramIndex;
 import rs.teslaris.project.model.funding.FundingProgram;
@@ -36,7 +37,7 @@ public interface FundingProgramService extends JPAService<FundingProgram> {
 
     void deleteFundingProgramDocument(Integer programFileId, Integer fundingProgramId);
 
-    CompletableFuture<Void> reindexFundingPrograms();
+    CompletableFuture<Void> reindexFundingPrograms(ReindexResumeState resumeState);
 
     void indexFundingProgram(FundingProgram fundingProgram, FundingProgramIndex index);
 }

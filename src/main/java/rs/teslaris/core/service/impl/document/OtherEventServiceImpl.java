@@ -39,6 +39,7 @@ import rs.teslaris.core.service.interfaces.person.PersonContributionService;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.core.util.functional.FunctionalUtil;
 import rs.teslaris.core.util.migration.MigrationContext;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 import rs.teslaris.core.util.visibility.PublicVisibility;
 
 @Service
@@ -190,11 +191,17 @@ public class OtherEventServiceImpl extends EventServiceImpl implements OtherEven
     @Override
     @Async("reindexExecutor")
     @Transactional(readOnly = true)
-    public CompletableFuture<Void> reindexOtherEvents() {
+    public CompletableFuture<Void> reindexOtherEvents(ReindexResumeState resumeState) {
         FunctionalUtil.performBulkOperation(
             otherEventJPAService::findAll,
             Sort.by(Sort.Direction.ASC, "id"),
-            event -> indexOtherEvent(event, new EventIndex())
+            event -> {
+                if (resumeState.isIndexed(event.getId())) {
+                    return;
+                }
+
+                indexOtherEvent(event, new EventIndex());
+            }
         );
 
         return null;

@@ -63,6 +63,7 @@ import rs.teslaris.core.util.exceptionhandling.exception.StorageException;
 import rs.teslaris.core.util.files.InMemoryMultipartFile;
 import rs.teslaris.core.util.files.ResourceMultipartFile;
 import rs.teslaris.core.util.language.LanguageAbbreviations;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 import rs.teslaris.core.util.search.ExpressionTransformer;
 import rs.teslaris.core.util.search.SearchRequestType;
 import rs.teslaris.core.util.session.SessionUtil;
@@ -580,7 +581,7 @@ public class DocumentFileServiceImpl extends JPAServiceImpl<DocumentFile>
 
     @Override
     @Transactional(readOnly = true)
-    public CompletableFuture<Void> reindexDocumentFiles() {
+    public CompletableFuture<Void> reindexDocumentFiles(ReindexResumeState resumeState) {
         int pageNumber = 0;
         int chunkSize = 100;
         boolean hasNextPage = true;
@@ -591,7 +592,9 @@ public class DocumentFileServiceImpl extends JPAServiceImpl<DocumentFile>
                         PageRequest.of(pageNumber, chunkSize, Sort.by(Sort.Direction.ASC, "id")))
                     .getContent();
 
-            chunk.forEach(this::reindexDocumentFile);
+            chunk.stream()
+                .filter(documentFile -> !resumeState.isIndexed(documentFile.getId()))
+                .forEach(this::reindexDocumentFile);
 
             pageNumber++;
             hasNextPage = chunk.size() == chunkSize;

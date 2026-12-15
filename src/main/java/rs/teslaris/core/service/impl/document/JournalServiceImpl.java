@@ -55,6 +55,7 @@ import rs.teslaris.core.util.exceptionhandling.exception.JournalReferenceConstra
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.core.util.functional.FunctionalUtil;
 import rs.teslaris.core.util.migration.MigrationContext;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.core.util.visibility.PublicVisibility;
 import rs.teslaris.core.util.visibility.PublicVisibilityQueries;
@@ -307,13 +308,21 @@ public class JournalServiceImpl extends PublicationSeriesServiceImpl implements 
     @Override
     @Async("reindexExecutor")
     @Transactional(readOnly = true)
-    public CompletableFuture<Void> reindexJournals() {
-        journalIndexRepository.deleteAll();
+    public CompletableFuture<Void> reindexJournals(ReindexResumeState resumeState) {
+        if (!resumeState.resume()) {
+            journalIndexRepository.deleteAll();
+        }
 
         FunctionalUtil.performBulkOperation(
             journalJPAService::findAll,
             Sort.by(Sort.Direction.ASC, "id"),
-            (journal) -> indexJournal(journal, new JournalIndex())
+            (journal) -> {
+                if (resumeState.isIndexed(journal.getId())) {
+                    return;
+                }
+
+                indexJournal(journal, new JournalIndex());
+            }
         );
 
         return null;

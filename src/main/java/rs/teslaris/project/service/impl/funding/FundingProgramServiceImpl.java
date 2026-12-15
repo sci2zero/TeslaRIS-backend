@@ -30,6 +30,7 @@ import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
 import rs.teslaris.core.util.exceptionhandling.exception.DateRangeException;
 import rs.teslaris.core.util.exceptionhandling.exception.ReferenceConstraintException;
 import rs.teslaris.core.util.functional.FunctionalUtil;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.project.converter.funding.FundingProgramConverter;
 import rs.teslaris.project.dto.funding.FundingProgramDTO;
@@ -162,14 +163,22 @@ public class FundingProgramServiceImpl extends JPAServiceImpl<FundingProgram>
 
     @Override
     @Transactional(readOnly = true)
-    public CompletableFuture<Void> reindexFundingPrograms() {
-        fundingProgramIndexRepository.deleteAll();
+    public CompletableFuture<Void> reindexFundingPrograms(ReindexResumeState resumeState) {
+        if (!resumeState.resume()) {
+            fundingProgramIndexRepository.deleteAll();
+        }
 
         FunctionalUtil.processAllPages(
             100,
             Sort.by(Sort.Direction.ASC, "id"),
             this::findAll,
-            fundingProgram -> indexFundingProgram(fundingProgram, new FundingProgramIndex())
+            fundingProgram -> {
+                if (resumeState.isIndexed(fundingProgram.getId())) {
+                    return;
+                }
+
+                indexFundingProgram(fundingProgram, new FundingProgramIndex());
+            }
         );
 
         return CompletableFuture.completedFuture(null);

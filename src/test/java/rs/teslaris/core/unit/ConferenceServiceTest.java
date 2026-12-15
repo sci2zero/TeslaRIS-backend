@@ -56,6 +56,7 @@ import rs.teslaris.core.util.email.EmailUtil;
 import rs.teslaris.core.util.exceptionhandling.exception.ConferenceReferenceConstraintViolationException;
 import rs.teslaris.core.util.exceptionhandling.exception.MissingDataException;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 
 @SpringBootTest
 public class ConferenceServiceTest {
@@ -354,7 +355,7 @@ public class ConferenceServiceTest {
         when(conferenceJPAService.findAll(any(PageRequest.class))).thenReturn(page1, page2);
 
         // When
-        conferenceService.reindexConferences();
+        conferenceService.reindexConferences(ReindexResumeState.fresh());
 
         // Then
         verify(eventIndexRepository, never()).deleteAll();

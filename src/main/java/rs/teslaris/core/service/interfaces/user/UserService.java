@@ -25,6 +25,7 @@ import rs.teslaris.core.model.institution.Commission;
 import rs.teslaris.core.model.user.User;
 import rs.teslaris.core.model.user.UserRole;
 import rs.teslaris.core.service.interfaces.JPAService;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 
 @Service
 public interface UserService extends UserDetailsService, JPAService<User> {
@@ -94,7 +95,7 @@ public interface UserService extends UserDetailsService, JPAService<User> {
 
     List<Integer> getAccountsWithRoleTakingAllowed();
 
-    CompletableFuture<Void> reindexUsers();
+    CompletableFuture<Void> reindexUsers(ReindexResumeState resumeState);
 
     List<Commission> findCommissionForOrganisationUnitId(Integer organisationUnitId);
 

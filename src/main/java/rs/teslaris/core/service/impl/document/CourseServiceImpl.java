@@ -39,6 +39,7 @@ import rs.teslaris.core.service.interfaces.person.PersonContributionService;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.core.util.functional.FunctionalUtil;
 import rs.teslaris.core.util.migration.MigrationContext;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 import rs.teslaris.core.util.visibility.PublicVisibility;
 
 @Service
@@ -177,11 +178,17 @@ public class CourseServiceImpl extends EventServiceImpl implements CourseService
     @Override
     @Async("reindexExecutor")
     @Transactional(readOnly = true)
-    public CompletableFuture<Void> reindexCourses() {
+    public CompletableFuture<Void> reindexCourses(ReindexResumeState resumeState) {
         FunctionalUtil.performBulkOperation(
             courseJPAService::findAll,
             Sort.by(Sort.Direction.ASC, "id"),
-            course -> indexCourse(course, new EventIndex())
+            course -> {
+                if (resumeState.isIndexed(course.getId())) {
+                    return;
+                }
+
+                indexCourse(course, new EventIndex());
+            }
         );
 
         return null;

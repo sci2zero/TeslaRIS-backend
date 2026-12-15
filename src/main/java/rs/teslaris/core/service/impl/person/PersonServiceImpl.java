@@ -118,6 +118,7 @@ import rs.teslaris.core.util.functional.Triple;
 import rs.teslaris.core.util.language.LanguageAbbreviations;
 import rs.teslaris.core.util.migration.MigrationContext;
 import rs.teslaris.core.util.persistence.IdentifierUtil;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 import rs.teslaris.core.util.restoration.RestorationSupport;
 import rs.teslaris.core.util.search.ExpressionTransformer;
 import rs.teslaris.core.util.search.SearchFieldsLoader;
@@ -1286,13 +1287,19 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
     @Override
     @Async("reindexExecutor")
     @Transactional(readOnly = true)
-    public CompletableFuture<Void> reindexPersons() {
-        personIndexRepository.deleteAll();
+    public CompletableFuture<Void> reindexPersons(ReindexResumeState resumeState) {
+        if (!resumeState.resume()) {
+            personIndexRepository.deleteAll();
+        }
 
         FunctionalUtil.performBulkOperation(
             this::findAll,
             Sort.by(Sort.Direction.ASC, "id"),
             (person) -> {
+                if (resumeState.isIndexed(person.getId())) {
+                    return;
+                }
+
                 var index = indexPerson(person);
                 personEmploymentWorker.savePersonEmploymentHierarchyIds(person, index);
                 applicationEventPublisher.publishEvent(

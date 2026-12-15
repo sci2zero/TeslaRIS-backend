@@ -12,6 +12,7 @@ import rs.teslaris.core.dto.project.ProjectDTO;
 import rs.teslaris.core.dto.project.ProjectsRelationDTO;
 import rs.teslaris.core.model.project.ProjectStatus;
 import rs.teslaris.core.service.interfaces.JPAService;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 import rs.teslaris.project.indexmodel.project.ProjectIndex;
 import rs.teslaris.project.model.project.Project;
 
@@ -81,7 +82,7 @@ public interface ProjectService extends JPAService<Project> {
 
     void removeProjectRelation(Integer projectId, Integer relationId);
 
-    CompletableFuture<Void> reindexProject();
+    CompletableFuture<Void> reindexProject(ReindexResumeState resumeState);
 
     void indexProject(Project project, ProjectIndex index);
 

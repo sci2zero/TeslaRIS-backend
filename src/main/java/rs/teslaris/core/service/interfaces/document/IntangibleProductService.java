@@ -3,6 +3,7 @@ package rs.teslaris.core.service.interfaces.document;
 import org.springframework.stereotype.Service;
 import rs.teslaris.core.dto.document.IntangibleProductDTO;
 import rs.teslaris.core.model.document.IntangibleProduct;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 
 @Service
 public interface IntangibleProductService {
@@ -19,7 +20,7 @@ public interface IntangibleProductService {
 
     void deleteIntangibleProduct(Integer intangibleProductId);
 
-    void reindexIntangibleProduct();
+    void reindexIntangibleProduct(ReindexResumeState resumeState);
 
     void indexIntangibleProduct(IntangibleProduct intangibleProduct);
 }

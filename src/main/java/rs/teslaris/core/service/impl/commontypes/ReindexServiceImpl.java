@@ -16,8 +16,18 @@ import rs.teslaris.core.applicationevent.DataQualityAssessmentReindexEvent;
 import rs.teslaris.core.applicationevent.HarvestExternalIndicatorsEvent;
 import rs.teslaris.core.applicationevent.ProjectEventReindexingEvent;
 import rs.teslaris.core.applicationevent.RegistryBookInfoReindexEvent;
+import rs.teslaris.core.indexmodel.BookSeriesIndex;
+import rs.teslaris.core.indexmodel.DocumentFileIndex;
+import rs.teslaris.core.indexmodel.DocumentPublicationIndex;
 import rs.teslaris.core.indexmodel.DocumentPublicationType;
 import rs.teslaris.core.indexmodel.EntityType;
+import rs.teslaris.core.indexmodel.EventIndex;
+import rs.teslaris.core.indexmodel.JournalIndex;
+import rs.teslaris.core.indexmodel.OrganisationUnitIndex;
+import rs.teslaris.core.indexmodel.PersonIndex;
+import rs.teslaris.core.indexmodel.PrizeIndex;
+import rs.teslaris.core.indexmodel.PublisherIndex;
+import rs.teslaris.core.indexmodel.UserAccountIndex;
 import rs.teslaris.core.service.interfaces.commontypes.ReindexService;
 import rs.teslaris.core.service.interfaces.document.BookSeriesService;
 import rs.teslaris.core.service.interfaces.document.ConferenceService;
@@ -44,6 +54,8 @@ import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
 import rs.teslaris.core.service.interfaces.person.PersonService;
 import rs.teslaris.core.service.interfaces.person.PrizeService;
 import rs.teslaris.core.service.interfaces.user.UserService;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
+import rs.teslaris.core.util.reindex.ReindexResumeSupport;
 
 @Service
 @RequiredArgsConstructor
@@ -103,54 +115,82 @@ public class ReindexServiceImpl implements ReindexService {
 
     private final PrizeService prizeService;
 
+    private final ReindexResumeSupport reindexResumeSupport;
+
 
     @Override
     public void reindexDatabase(List<EntityType> indexesToRepopulate,
                                 Boolean reharvestCitationIndicators,
-                                DocumentPublicationType concreteTypeToReindex) {
+                                DocumentPublicationType concreteTypeToReindex,
+                                boolean resume) {
         List<CompletableFuture<Void>> futures = new ArrayList<>();
 
         if (indexesToRepopulate.contains(EntityType.USER_ACCOUNT)) {
-            futures.add(userService.reindexUsers());
+            futures.add(userService.reindexUsers(
+                reindexResumeSupport.resolveState(resume, UserAccountIndex.class,
+                    UserAccountIndex::getDatabaseId)));
         }
 
         if (indexesToRepopulate.contains(EntityType.JOURNAL)) {
-            futures.add(journalService.reindexJournals());
+            futures.add(journalService.reindexJournals(
+                reindexResumeSupport.resolveState(resume, JournalIndex.class,
+                    JournalIndex::getDatabaseId)));
         }
 
         if (indexesToRepopulate.contains(EntityType.PUBLISHER)) {
-            futures.add(publisherService.reindexPublishers());
+            futures.add(publisherService.reindexPublishers(
+                reindexResumeSupport.resolveState(resume, PublisherIndex.class,
+                    PublisherIndex::getDatabaseId)));
         }
 
         if (indexesToRepopulate.contains(EntityType.PERSON)) {
-            futures.add(personService.reindexPersons());
+            futures.add(personService.reindexPersons(
+                reindexResumeSupport.resolveState(resume, PersonIndex.class,
+                    PersonIndex::getDatabaseId)));
         }
 
         if (indexesToRepopulate.contains(EntityType.ORGANISATION_UNIT)) {
-            futures.add(organisationUnitService.reindexOrganisationUnits());
+            futures.add(organisationUnitService.reindexOrganisationUnits(
+                reindexResumeSupport.resolveState(resume, OrganisationUnitIndex.class,
+                    OrganisationUnitIndex::getDatabaseId)));
         }
 
         if (indexesToRepopulate.contains(EntityType.BOOK_SERIES)) {
-            futures.add(bookSeriesService.reindexBookSeries());
+            futures.add(bookSeriesService.reindexBookSeries(
+                reindexResumeSupport.resolveState(resume, BookSeriesIndex.class,
+                    BookSeriesIndex::getDatabaseId)));
         }
 
         if (indexesToRepopulate.contains(EntityType.EVENT)) {
-            eventService.deleteIndexes();
-            futures.add(conferenceService.reindexConferences());
-            futures.add(exhibitionService.reindexExhibitions());
-            futures.add(courseService.reindexCourses());
-            futures.add(otherEventService.reindexOtherEvents());
+            if (!resume) {
+                eventService.deleteIndexes();
+            }
+
+            // All event types share one index and one ID sequence
+            var eventResumeState = reindexResumeSupport.resolveState(resume, EventIndex.class,
+                EventIndex::getDatabaseId);
+            futures.add(conferenceService.reindexConferences(eventResumeState));
+            futures.add(exhibitionService.reindexExhibitions(eventResumeState));
+            futures.add(courseService.reindexCourses(eventResumeState));
+            futures.add(otherEventService.reindexOtherEvents(eventResumeState));
         }
 
         if (indexesToRepopulate.contains(EntityType.DOCUMENT_FILE)) {
-            futures.add(reindexDocumentFiles());
+            futures.add(reindexDocumentFiles(
+                reindexResumeSupport.resolveState(resume, DocumentFileIndex.class,
+                    DocumentFileIndex::getDatabaseId)));
         }
 
         if (indexesToRepopulate.contains(EntityType.PUBLICATION)) {
+            var publicationResumeState =
+                reindexResumeSupport.resolveState(resume, DocumentPublicationIndex.class,
+                    DocumentPublicationIndex::getDatabaseId);
+
             if (Objects.nonNull(concreteTypeToReindex)) {
-                futures.add(reindexConcretePublicationType(concreteTypeToReindex));
+                futures.add(reindexConcretePublicationType(concreteTypeToReindex,
+                    publicationResumeState));
             } else {
-                futures.add(reindexPublications());
+                futures.add(reindexPublications(publicationResumeState));
             }
         }
 
@@ -159,7 +199,9 @@ public class ReindexServiceImpl implements ReindexService {
             futures.clear();
 
             if (indexesToRepopulate.contains(EntityType.PRIZE)) {
-                futures.add(prizeService.reindexPrizes());
+                futures.add(prizeService.reindexPrizes(
+                    reindexResumeSupport.resolveState(resume, PrizeIndex.class,
+                        PrizeIndex::getDatabaseId)));
             }
 
             if (!futures.isEmpty()) {
@@ -177,7 +219,7 @@ public class ReindexServiceImpl implements ReindexService {
             }
 
             applicationEventPublisher.publishEvent(
-                new ProjectEventReindexingEvent(indexesToRepopulate));
+                new ProjectEventReindexingEvent(indexesToRepopulate, resume));
 
             if (indexesToRepopulate.contains(EntityType.QUALITY_ASSESSMENT)) {
                 applicationEventPublisher.publishEvent(new DataQualityAssessmentReindexEvent());
@@ -189,29 +231,35 @@ public class ReindexServiceImpl implements ReindexService {
     }
 
     @Async("reindexExecutor")
-    public CompletableFuture<Void> reindexPublications() {
+    public CompletableFuture<Void> reindexPublications(ReindexResumeState resumeState) {
         var failures = new ArrayList<String>();
-        safeReindex(documentPublicationService::deleteIndexes,
-            "Error deleting document publication indexes", failures);
-        safeReindex(thesisService::reindexTheses, "Error reindexing theses", failures);
-        safeReindex(proceedingsService::reindexProceedings, "Error reindexing proceedings",
+        if (!resumeState.resume()) {
+            safeReindex(documentPublicationService::deleteIndexes,
+                "Error deleting document publication indexes", failures);
+        }
+        safeReindex(() -> thesisService.reindexTheses(resumeState), "Error reindexing theses",
             failures);
-        safeReindex(journalPublicationService::reindexJournalPublications,
+        safeReindex(() -> proceedingsService.reindexProceedings(resumeState),
+            "Error reindexing proceedings", failures);
+        safeReindex(() -> journalPublicationService.reindexJournalPublications(resumeState),
             "Error reindexing journal publications", failures);
-        safeReindex(proceedingsPublicationService::reindexProceedingsPublications,
+        safeReindex(
+            () -> proceedingsPublicationService.reindexProceedingsPublications(resumeState),
             "Error reindexing proceedings publications", failures);
-        safeReindex(intellectualPropertyService::reindexIntellectualProperties,
+        safeReindex(() -> intellectualPropertyService.reindexIntellectualProperties(resumeState),
             "Error reindexing intellectual property", failures);
-        safeReindex(intangibleProductService::reindexIntangibleProduct,
+        safeReindex(() -> intangibleProductService.reindexIntangibleProduct(resumeState),
             "Error reindexing intangible products", failures);
-        safeReindex(monographService::reindexMonographs, "Error reindexing monographs", failures);
-        safeReindex(monographPublicationService::reindexMonographPublications,
+        safeReindex(() -> monographService.reindexMonographs(resumeState),
+            "Error reindexing monographs", failures);
+        safeReindex(() -> monographPublicationService.reindexMonographPublications(resumeState),
             "Error reindexing monograph publications", failures);
-        safeReindex(materialProductService::reindexMaterialProducts,
+        safeReindex(() -> materialProductService.reindexMaterialProducts(resumeState),
             "Error reindexing material products", failures);
-        safeReindex(geneticMaterialService::reindexGeneticMaterials,
+        safeReindex(() -> geneticMaterialService.reindexGeneticMaterials(resumeState),
             "Error reindexing genetic materials", failures);
-        safeReindex(performanceRelatedOutputService::reindexPerformanceRelatedOutputs,
+        safeReindex(
+            () -> performanceRelatedOutputService.reindexPerformanceRelatedOutputs(resumeState),
             "Error reindexing performance related outputs", failures);
 
         if (!failures.isEmpty()) {
@@ -234,26 +282,31 @@ public class ReindexServiceImpl implements ReindexService {
     }
 
     @Async("reindexExecutor")
-    public CompletableFuture<Void> reindexConcretePublicationType(DocumentPublicationType type) {
-        documentPublicationService.deleteIndexesByType(type);
+    public CompletableFuture<Void> reindexConcretePublicationType(DocumentPublicationType type,
+                                                                  ReindexResumeState resumeState) {
+        if (!resumeState.resume()) {
+            documentPublicationService.deleteIndexesByType(type);
+        }
 
         switch (type) {
-            case JOURNAL_PUBLICATION -> journalPublicationService.reindexJournalPublications();
-            case PROCEEDINGS -> proceedingsService.reindexProceedings();
+            case JOURNAL_PUBLICATION ->
+                journalPublicationService.reindexJournalPublications(resumeState);
+            case PROCEEDINGS -> proceedingsService.reindexProceedings(resumeState);
             case PROCEEDINGS_PUBLICATION ->
-                proceedingsPublicationService.reindexProceedingsPublications();
-            case MONOGRAPH -> monographService.reindexMonographs();
+                proceedingsPublicationService.reindexProceedingsPublications(resumeState);
+            case MONOGRAPH -> monographService.reindexMonographs(resumeState);
             case INTELLECTUAL_PROPERTY ->
-                intellectualPropertyService.reindexIntellectualProperties();
-            case INTANGIBLE_PRODUCT -> intangibleProductService.reindexIntangibleProduct();
+                intellectualPropertyService.reindexIntellectualProperties(resumeState);
+            case INTANGIBLE_PRODUCT ->
+                intangibleProductService.reindexIntangibleProduct(resumeState);
             case MONOGRAPH_PUBLICATION ->
-                monographPublicationService.reindexMonographPublications();
-            case MATERIAL_PRODUCT -> materialProductService.reindexMaterialProducts();
-            case GENETIC_MATERIAL -> geneticMaterialService.reindexGeneticMaterials();
+                monographPublicationService.reindexMonographPublications(resumeState);
+            case MATERIAL_PRODUCT -> materialProductService.reindexMaterialProducts(resumeState);
+            case GENETIC_MATERIAL -> geneticMaterialService.reindexGeneticMaterials(resumeState);
             case PERFORMANCE_RELATED_OUTPUT ->
-                performanceRelatedOutputService.reindexPerformanceRelatedOutputs();
+                performanceRelatedOutputService.reindexPerformanceRelatedOutputs(resumeState);
             case THESIS -> {
-                thesisService.reindexTheses();
+                thesisService.reindexTheses(resumeState);
                 applicationEventPublisher.publishEvent(new RegistryBookInfoReindexEvent());
             }
         }
@@ -262,9 +315,11 @@ public class ReindexServiceImpl implements ReindexService {
     }
 
     @Async("reindexExecutor")
-    public CompletableFuture<Void> reindexDocumentFiles() {
-        documentFileService.deleteIndexes();
-        documentFileService.reindexDocumentFiles();
+    public CompletableFuture<Void> reindexDocumentFiles(ReindexResumeState resumeState) {
+        if (!resumeState.resume()) {
+            documentFileService.deleteIndexes();
+        }
+        documentFileService.reindexDocumentFiles(resumeState);
 
         return CompletableFuture.completedFuture(null);
     }

@@ -65,6 +65,7 @@ import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitTrustConfigurationService;
 import rs.teslaris.core.service.interfaces.person.PersonContributionService;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 import rs.teslaris.core.util.search.ExpressionTransformer;
 import rs.teslaris.core.util.search.SearchFieldsLoader;
 
@@ -349,7 +350,7 @@ public class PerformanceRelatedOutputServiceTest {
         when(performanceRelatedOutputJPAService.findAll(any(PageRequest.class))).thenReturn(page1);
 
         // When
-        performanceRelatedOutputService.reindexPerformanceRelatedOutputs();
+        performanceRelatedOutputService.reindexPerformanceRelatedOutputs(ReindexResumeState.fresh());
 
         // Then
         verify(performanceRelatedOutputJPAService, atLeastOnce()).findAll(any(PageRequest.class));

@@ -9,6 +9,7 @@ import rs.teslaris.core.dto.document.ConferenceBasicAdditionDTO;
 import rs.teslaris.core.dto.document.ConferenceDTO;
 import rs.teslaris.core.indexmodel.EventIndex;
 import rs.teslaris.core.model.document.Conference;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 
 @Service
 public interface ConferenceService {
@@ -42,7 +43,7 @@ public interface ConferenceService {
 
     void forceDeleteConference(Integer conferenceId);
 
-    CompletableFuture<Void> reindexConferences();
+    CompletableFuture<Void> reindexConferences(ReindexResumeState resumeState);
 
     void reindexConference(Integer conferenceId);
 
