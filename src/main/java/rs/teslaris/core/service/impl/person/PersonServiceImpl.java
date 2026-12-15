@@ -126,6 +126,7 @@ import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.core.util.session.SessionUtil;
 import rs.teslaris.core.util.visibility.PublicVisibility;
 import rs.teslaris.core.util.visibility.PublicVisibilityQueries;
+import rs.teslaris.core.util.visibility.VisibilityFilter;
 
 @Service
 @RequiredArgsConstructor
@@ -1645,10 +1646,23 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
                                                            boolean onlyHarvestable,
                                                            boolean withoutInvolvements,
                                                            boolean withoutContributions) {
+        return findPeopleByNameAndEmployment(tokens, pageable, strict, institutionId,
+            onlyHarvestable, withoutInvolvements, withoutContributions, VisibilityFilter.ALL);
+    }
+
+    @Override
+    @Transactional
+    public Page<PersonIndex> findPeopleByNameAndEmployment(List<String> tokens, Pageable
+                                                               pageable,
+                                                           boolean strict, Integer institutionId,
+                                                           boolean onlyHarvestable,
+                                                           boolean withoutInvolvements,
+                                                           boolean withoutContributions,
+                                                           VisibilityFilter visibilityFilter) {
         var page = searchService.runQuery(
-            PublicVisibilityQueries.restrictForAnonymous(
+            PublicVisibilityQueries.restrictForCurrentUser(
                 buildNameAndEmploymentQuery(tokens, strict, institutionId, onlyHarvestable,
-                    withoutInvolvements, withoutContributions)),
+                    withoutInvolvements, withoutContributions), visibilityFilter),
             pageable,
             PersonIndex.class, "person");
 
@@ -1735,8 +1749,16 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
     @Transactional
     public Page<PersonIndex> advancedSearch(List<String> tokens,
                                             Pageable pageable) {
+        return advancedSearch(tokens, pageable, VisibilityFilter.ALL);
+    }
+
+    @Override
+    @Transactional
+    public Page<PersonIndex> advancedSearch(List<String> tokens, Pageable pageable,
+                                            VisibilityFilter visibilityFilter) {
         var query = expressionTransformer.parseAdvancedQuery(tokens);
-        var page = searchService.runQuery(PublicVisibilityQueries.restrictForAnonymous(query),
+        var page = searchService.runQuery(
+            PublicVisibilityQueries.restrictForCurrentUser(query, visibilityFilter),
             pageable, PersonIndex.class, "person");
 
         filterSensitiveInformation(page);

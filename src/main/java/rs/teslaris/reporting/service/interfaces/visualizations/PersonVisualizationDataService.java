@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.springframework.stereotype.Service;
+import rs.teslaris.core.dto.funding.FundingAttributionDTO;
+import rs.teslaris.core.dto.funding.FundingDrillDownRowDTO;
 import rs.teslaris.core.dto.project.ProjectActivityDTO;
 import rs.teslaris.core.model.document.DocumentContributionType;
 import rs.teslaris.core.util.functional.Pair;
@@ -45,4 +47,9 @@ public interface PersonVisualizationDataService {
                                                     Set<DocumentContributionType> contributionTypes);
 
     ProjectActivityDTO getProjectActivity(Integer personId, Integer startYear, Integer endYear);
+
+    FundingAttributionDTO getFundingAttribution(Integer personId, Integer startYear,
+                                                Integer endYear);
+
+    List<FundingDrillDownRowDTO> getFundingParts(Integer personId, Integer year);
 }

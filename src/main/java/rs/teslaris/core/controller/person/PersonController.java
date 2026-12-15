@@ -50,6 +50,7 @@ import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.core.util.signposting.FairSignpostingL1Utility;
 import rs.teslaris.core.util.signposting.FairSignpostingL2Utility;
 import rs.teslaris.core.util.signposting.LinksetFormat;
+import rs.teslaris.core.util.visibility.VisibilityFilter;
 
 @Validated
 @RestController
@@ -132,11 +133,12 @@ public class PersonController {
         @RequestParam(required = false, defaultValue = "false") boolean harvestable,
         @RequestParam(required = false, defaultValue = "false") boolean withoutInvolvements,
         @RequestParam(required = false, defaultValue = "false") boolean withoutContributions,
+        @ModelAttribute VisibilityFilter visibilityFilter,
         Pageable pageable) {
         StringUtil.sanitizeTokens(tokens);
         return personService.findPeopleByNameAndEmployment(tokens,
             pageable, strict, institutionId, harvestable,
-            withoutInvolvements, withoutContributions
+            withoutInvolvements, withoutContributions, visibilityFilter
         );
     }
 
@@ -161,8 +163,9 @@ public class PersonController {
     public Page<PersonIndex> advancedSearch(
         @RequestParam("tokens")
         @NotNull(message = "You have to provide a valid search input.") List<String> tokens,
+        @ModelAttribute VisibilityFilter visibilityFilter,
         Pageable pageable) {
-        return personService.advancedSearch(tokens, pageable);
+        return personService.advancedSearch(tokens, pageable, visibilityFilter);
     }
 
     @PostMapping("/basic")

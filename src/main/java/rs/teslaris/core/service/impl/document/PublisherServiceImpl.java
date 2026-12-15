@@ -45,6 +45,7 @@ import rs.teslaris.core.util.restoration.RestorationSupport;
 import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.core.util.visibility.PublicVisibility;
 import rs.teslaris.core.util.visibility.PublicVisibilityQueries;
+import rs.teslaris.core.util.visibility.VisibilityFilter;
 
 @Service
 @RequiredArgsConstructor
@@ -93,9 +94,11 @@ public class PublisherServiceImpl extends JPAServiceImpl<Publisher> implements P
     }
 
     @Override
-    public Page<PublisherIndex> searchPublishers(List<String> tokens, Pageable pageable) {
+    public Page<PublisherIndex> searchPublishers(List<String> tokens, Pageable pageable,
+                                                 VisibilityFilter visibilityFilter) {
         return searchService.runQuery(
-            PublicVisibilityQueries.restrictForAnonymous(buildSimpleSearchQuery(tokens)), pageable,
+            PublicVisibilityQueries.restrictForCurrentUser(buildSimpleSearchQuery(tokens),
+                visibilityFilter), pageable,
             PublisherIndex.class, "publisher");
     }
 

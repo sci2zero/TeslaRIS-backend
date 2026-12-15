@@ -43,4 +43,6 @@ public interface FundingRepository extends JpaRepository<Funding, Integer> {
     @Query("UPDATE Funding f SET f.lastModification = CURRENT_TIMESTAMP " +
         "WHERE f.funder.id = :organisationUnitId")
     int markFundingsOfFunderChanged(Integer organisationUnitId);
+
+    List<Funding> findByProjectId(Integer projectId);
 }

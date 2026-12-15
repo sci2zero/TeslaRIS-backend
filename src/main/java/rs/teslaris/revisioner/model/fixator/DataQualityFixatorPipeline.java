@@ -62,4 +62,9 @@ public class DataQualityFixatorPipeline extends BaseEntity {
 
     @Column(name = "migration_order")
     private Integer migrationOrder;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "migrated_type_filter", columnDefinition = "jsonb")
+    @Builder.Default
+    private List<String> migratedTypeFilter = new ArrayList<>();
 }

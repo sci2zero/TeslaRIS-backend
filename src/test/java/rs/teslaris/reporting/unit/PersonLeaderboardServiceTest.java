@@ -1,6 +1,7 @@
 package rs.teslaris.reporting.unit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -24,6 +25,8 @@ import co.elastic.clients.elasticsearch.core.SearchRequest;
 import co.elastic.clients.elasticsearch.core.SearchResponse;
 import co.elastic.clients.elasticsearch.core.search.Hit;
 import co.elastic.clients.util.ObjectBuilder;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -31,20 +34,28 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 import rs.teslaris.core.indexmodel.PersonIndex;
 import rs.teslaris.core.indexrepository.PersonIndexRepository;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.util.functional.Pair;
+import rs.teslaris.reporting.dto.CurrencyLeaderboard;
 import rs.teslaris.reporting.service.impl.leaderboards.PersonLeaderboardServiceImpl;
 import rs.teslaris.reporting.utility.QueryUtil;
 
@@ -60,6 +71,55 @@ public class PersonLeaderboardServiceTest {
     @InjectMocks
     private PersonLeaderboardServiceImpl service;
 
+    private static void loggedInUser() {
+        SecurityContextHolder.getContext().setAuthentication(
+            new UsernamePasswordAuthenticationToken("researcher", null, List.of()));
+    }
+
+    private static void anonymousRequest() {
+        RequestContextHolder.setRequestAttributes(
+            new ServletRequestAttributes(new MockHttpServletRequest()));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static SearchResponse<PersonIndex> personIds(Integer... ids) {
+        SearchResponse<PersonIndex> response = mock(SearchResponse.class, RETURNS_DEEP_STUBS);
+        List<Hit<PersonIndex>> hits = Arrays.stream(ids).map(id -> {
+            var person = new PersonIndex();
+            person.setDatabaseId(id);
+            Hit<PersonIndex> hit = mock(Hit.class);
+            when(hit.source()).thenReturn(person);
+            return hit;
+        }).toList();
+        when(response.hits().hits()).thenReturn(hits);
+        return response;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static SearchResponse<ObjectNode> hiddenIds(Integer... ids) {
+        SearchResponse<ObjectNode> response = mock(SearchResponse.class, RETURNS_DEEP_STUBS);
+        List<Hit<ObjectNode>> hits = Arrays.stream(ids).map(id -> {
+            var source = new ObjectMapper().createObjectNode();
+            source.put("databaseId", id);
+            Hit<ObjectNode> hit = mock(Hit.class);
+            when(hit.source()).thenReturn(source);
+            return hit;
+        }).toList();
+        when(response.hits().hits()).thenReturn(hits);
+        return response;
+    }
+
+    private static LinkedHashMap<String, LinkedHashMap<Integer, Double>> fundingTotals() {
+        var euro = new LinkedHashMap<Integer, Double>();
+        euro.put(1, 150000.0);
+        euro.put(2, 20000.0);
+        var dollar = new LinkedHashMap<Integer, Double>();
+        dollar.put(3, 75000.0);
+        var totals = new LinkedHashMap<String, LinkedHashMap<Integer, Double>>();
+        totals.put("EUR", euro);
+        totals.put("USD", dollar);
+        return totals;
+    }
 
     @Test
     @SuppressWarnings("unchecked")
@@ -992,5 +1052,204 @@ public class PersonLeaderboardServiceTest {
         assertEquals(10, result.size());
         assertTrue(result.get(0).b >= result.get(1).b);
         assertTrue(result.get(1).b >= result.get(2).b);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void shouldReturnTopResearchersByProjectCount() throws IOException {
+        // Given
+        var eligibleResponse = mock(SearchResponse.class, RETURNS_DEEP_STUBS);
+        var eligibleHit = mock(Hit.class);
+        var eligiblePerson = new PersonIndex();
+        eligiblePerson.setDatabaseId(1);
+        when(eligibleHit.source()).thenReturn(eligiblePerson);
+        when(eligibleResponse.hits().hits()).thenReturn(List.of(eligibleHit));
+        when(elasticsearchClient.search(any(Function.class), eq(PersonIndex.class)))
+            .thenReturn(eligibleResponse);
+
+        var counts = new LinkedHashMap<Integer, Long>();
+        counts.put(1, 4L);
+        counts.put(2, 2L);
+        counts.put(3, 1L);
+        var projectResponse = ProjectCountAggregationMocks.response(counts);
+        when(elasticsearchClient.search(any(Function.class), eq(Void.class)))
+            .thenReturn(projectResponse);
+
+        var first = new PersonIndex();
+        first.setDatabaseId(1);
+        var second = new PersonIndex();
+        second.setDatabaseId(2);
+        when(personIndexRepository.findByDatabaseId(1)).thenReturn(Optional.of(first));
+        when(personIndexRepository.findByDatabaseId(2)).thenReturn(Optional.of(second));
+        when(personIndexRepository.findByDatabaseId(3)).thenReturn(Optional.empty());
+
+        // When
+        var result = service.getTopResearchersByProjectCount(10, 2022, 2024);
+
+        // Then
+        assertEquals(2, result.size());
+        assertEquals(first, result.get(0).a);
+        assertEquals(4L, result.get(0).b);
+        assertEquals(second, result.get(1).a);
+        assertEquals(2L, result.get(1).b);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void shouldReturnNoProjectLeaderboardWithoutInstitution() throws IOException {
+        // When
+        var result = service.getTopResearchersByProjectCount(null, 2022, 2024);
+
+        // Then
+        assertTrue(result.isEmpty());
+        verify(elasticsearchClient, never()).search(any(Function.class), eq(Void.class));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void shouldReturnNoProjectLeaderboardWhenSearchFails() throws IOException {
+        // Given
+        var eligibleResponse = mock(SearchResponse.class, RETURNS_DEEP_STUBS);
+        when(eligibleResponse.hits().hits()).thenReturn(List.of());
+        when(elasticsearchClient.search(any(Function.class), eq(PersonIndex.class)))
+            .thenReturn(eligibleResponse);
+        when(elasticsearchClient.search(any(Function.class), eq(Void.class)))
+            .thenThrow(new IOException("down"));
+
+        // When
+        var result = service.getTopResearchersByProjectCount(10, 2022, 2024);
+
+        // Then
+        assertTrue(result.isEmpty());
+    }
+
+    @AfterEach
+    void resetRequest() {
+        RequestContextHolder.resetRequestAttributes();
+        SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void shouldLimitEligibleResearchersToVisibleOnesForAnonymousUser() throws IOException {
+        // Given
+        anonymousRequest();
+        var eligible = personIds(1);
+        when(elasticsearchClient.search(any(Function.class), eq(PersonIndex.class)))
+            .thenReturn(eligible);
+        var hidden = hiddenIds(9);
+        when(elasticsearchClient.search(any(Function.class), eq(ObjectNode.class)))
+            .thenReturn(hidden);
+        var projectResponse = ProjectCountAggregationMocks.response(new LinkedHashMap<>());
+        when(elasticsearchClient.search(any(Function.class), eq(Void.class)))
+            .thenReturn(projectResponse);
+
+        // When
+        service.getTopResearchersByProjectCount(10, 2022, 2024);
+
+        // Then
+        var personRequests = SearchRequestCapture.requests(elasticsearchClient, PersonIndex.class);
+        assertEquals(1, personRequests.size());
+        assertTrue(personRequests.getFirst().contains("is_publicly_visible"));
+        assertTrue(SearchRequestCapture.requests(elasticsearchClient, ObjectNode.class)
+            .getFirst().contains("is_publicly_visible"));
+        var projectRequest =
+            SearchRequestCapture.requests(elasticsearchClient, Void.class).getFirst();
+        assertTrue(projectRequest.contains("participations.person_id"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void shouldNotRestrictResearchersForLoggedInUser() throws IOException {
+        // Given
+        loggedInUser();
+        var eligible = personIds(1);
+        when(elasticsearchClient.search(any(Function.class), eq(PersonIndex.class)))
+            .thenReturn(eligible);
+        var projectResponse = ProjectCountAggregationMocks.response(new LinkedHashMap<>());
+        when(elasticsearchClient.search(any(Function.class), eq(Void.class)))
+            .thenReturn(projectResponse);
+
+        // When
+        service.getTopResearchersByProjectCount(10, 2022, 2024);
+
+        // Then
+        var personRequests = SearchRequestCapture.requests(elasticsearchClient, PersonIndex.class);
+        assertEquals(1, personRequests.size());
+        assertFalse(personRequests.getFirst().contains("is_publicly_visible"));
+        verify(elasticsearchClient, never()).search(any(Function.class), eq(ObjectNode.class));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void shouldReturnTopResearchersByFundingForEachCurrency() throws IOException {
+        // Given
+        loggedInUser();
+        var fundingResponse = FundingAmountAggregationMocks.response(fundingTotals());
+        when(elasticsearchClient.search(any(Function.class), eq(Void.class)))
+            .thenReturn(fundingResponse);
+
+        var first = new PersonIndex();
+        first.setDatabaseId(1);
+        var third = new PersonIndex();
+        third.setDatabaseId(3);
+        when(personIndexRepository.findByDatabaseId(1)).thenReturn(Optional.of(first));
+        when(personIndexRepository.findByDatabaseId(2)).thenReturn(Optional.empty());
+        when(personIndexRepository.findByDatabaseId(3)).thenReturn(Optional.of(third));
+
+        // When
+        List<CurrencyLeaderboard<PersonIndex>> result =
+            service.getTopResearchersByFunding(10, 2022, 2024);
+
+        // Then
+        assertEquals(2, result.size());
+        assertEquals("EUR", result.get(0).currencyCode());
+        assertEquals(1, result.get(0).leaderboardData().size());
+        assertEquals(first, result.get(0).leaderboardData().getFirst().a);
+        assertEquals(150000.0, result.get(0).leaderboardData().getFirst().b);
+        assertEquals("USD", result.get(1).currencyCode());
+        assertEquals(third, result.get(1).leaderboardData().getFirst().a);
+        verify(elasticsearchClient, never()).search(any(Function.class), eq(ObjectNode.class));
+        var fundingRequest =
+            SearchRequestCapture.requests(elasticsearchClient, Void.class).getFirst();
+        assertTrue(fundingRequest.contains("attributions.organisation_unit_hierarchy_ids"));
+        assertFalse(fundingRequest.contains("must_not"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void shouldExcludeHiddenResearchersAndProjectsFromFundingForAnonymousUser()
+        throws IOException {
+        // Given
+        anonymousRequest();
+        var hiddenProjects = hiddenIds(7);
+        var hiddenPersons = hiddenIds(9);
+        when(elasticsearchClient.search(any(Function.class), eq(ObjectNode.class)))
+            .thenReturn(hiddenProjects, hiddenPersons);
+        var fundingResponse = FundingAmountAggregationMocks.response(new LinkedHashMap<>());
+        when(elasticsearchClient.search(any(Function.class), eq(Void.class)))
+            .thenReturn(fundingResponse);
+
+        // When
+        var result = service.getTopResearchersByFunding(10, 2022, 2024);
+
+        // Then
+        assertTrue(result.isEmpty());
+        var fundingRequest =
+            SearchRequestCapture.requests(elasticsearchClient, Void.class).getFirst();
+        assertTrue(fundingRequest.contains("project_id"));
+        assertTrue(fundingRequest.contains("attributions.person_id"));
+        assertTrue(fundingRequest.contains("is_publicly_visible"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void shouldReturnNoFundingLeaderboardWithoutInstitution() throws IOException {
+        // When
+        var result = service.getTopResearchersByFunding(null, 2022, 2024);
+
+        // Then
+        assertTrue(result.isEmpty());
+        verify(elasticsearchClient, never()).search(any(Function.class), eq(Void.class));
     }
 }

@@ -1,12 +1,14 @@
 package rs.teslaris.reporting.service.impl.leaderboards;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
+import co.elastic.clients.elasticsearch._types.ElasticsearchException;
 import co.elastic.clients.elasticsearch._types.FieldValue;
 import co.elastic.clients.elasticsearch._types.SortOrder;
 import co.elastic.clients.elasticsearch._types.aggregations.LongTermsBucket;
 import co.elastic.clients.elasticsearch._types.aggregations.StringTermsBucket;
 import co.elastic.clients.elasticsearch._types.aggregations.TermsBucketBase;
 import co.elastic.clients.elasticsearch._types.aggregations.TermsInclude;
+import co.elastic.clients.elasticsearch._types.query_dsl.Query;
 import co.elastic.clients.elasticsearch.core.SearchResponse;
 import co.elastic.clients.elasticsearch.core.search.Hit;
 import co.elastic.clients.json.JsonData;
@@ -29,7 +31,10 @@ import rs.teslaris.core.util.functional.Pair;
 import rs.teslaris.core.util.visibility.PublicVisibility;
 import rs.teslaris.core.util.visibility.PublicVisibilityQueries;
 import rs.teslaris.reporting.dto.CommissionAssessmentPointsPersonLeaderboard;
+import rs.teslaris.reporting.dto.CurrencyLeaderboard;
 import rs.teslaris.reporting.service.interfaces.leaderboards.PersonLeaderboardService;
+import rs.teslaris.reporting.utility.FundingLeaderboardQueries;
+import rs.teslaris.reporting.utility.ProjectParticipationQueries;
 import rs.teslaris.reporting.utility.QueryUtil;
 
 @Service
@@ -468,20 +473,154 @@ public class PersonLeaderboardServiceImpl implements PersonLeaderboardService {
             .toList();
     }
 
+    @Override
+    public List<Pair<PersonIndex, Long>> getTopResearchersByProjectCount(Integer institutionId,
+                                                                         Integer fromYear,
+                                                                         Integer toYear) {
+        if (Objects.isNull(institutionId)) {
+            return Collections.emptyList();
+        }
+
+        var yearRange = QueryUtil.constructYearRange(fromYear, toYear);
+        var eligiblePersonIds = getEligiblePersonIds(institutionId);
+        var hiddenPersonIds = PublicVisibility.isAnonymousRequest() ?
+            getHiddenPersonIds() : List.<Integer>of();
+
+        var scope = Query.of(q -> q.bool(b -> {
+            if (!hiddenPersonIds.isEmpty()) {
+                b.mustNot(mn -> mn.terms(t -> t
+                    .field("participations.person_id")
+                    .terms(v -> v.value(hiddenPersonIds.stream()
+                        .map(FieldValue::of)
+                        .toList()))));
+            }
+
+            b.must(m -> m.exists(e -> e.field("participations.person_id")))
+                .must(ProjectParticipationQueries.overlapsYears(yearRange.a, yearRange.b))
+                .should(s -> s.term(t -> t
+                    .field("participations.organisation_unit_hierarchy_ids")
+                    .value(institutionId)));
+
+            if (!eligiblePersonIds.isEmpty()) {
+                b.should(s -> s.bool(nb -> nb
+                    .mustNot(mn -> mn.exists(
+                        e -> e.field("participations.organisation_unit_hierarchy_ids")))
+                    .must(m -> m.terms(t -> t
+                        .field("participations.person_id")
+                        .terms(v -> v.value(eligiblePersonIds.stream()
+                            .map(FieldValue::of)
+                            .toList()))))));
+            }
+
+            return b.minimumShouldMatch("1");
+        }));
+
+        try {
+            SearchResponse<Void> response = elasticsearchClient.search(s -> s
+                    .index(ProjectParticipationQueries.PROJECT_INDEX)
+                    .size(0)
+                    .query(ProjectParticipationQueries.visibleProjects())
+                    .aggregations(ProjectParticipationQueries.PARTICIPATIONS_AGGREGATION,
+                        ProjectParticipationQueries.projectCountByContributor(
+                            "participations.person_id", scope, null)),
+                Void.class);
+
+            return ProjectParticipationQueries.readProjectCounts(response).stream()
+                .map(count -> personIndexRepository.findByDatabaseId(count.a)
+                    .filter(PublicVisibility::isVisibleToCurrentUser)
+                    .map(person -> new Pair<>(person, count.b))
+                    .orElse(null))
+                .filter(Objects::nonNull)
+                .toList();
+        } catch (IOException | ElasticsearchException e) {
+            log.error("Error while fetching person project count leaderboard. Reason: {}",
+                e.getMessage());
+            return Collections.emptyList();
+        }
+    }
+
+    @Override
+    public List<CurrencyLeaderboard<PersonIndex>> getTopResearchersByFunding(
+        Integer institutionId, Integer fromYear, Integer toYear) {
+        if (Objects.isNull(institutionId)) {
+            return Collections.emptyList();
+        }
+
+        var yearRange = QueryUtil.constructYearRange(fromYear, toYear);
+
+        try {
+            var anonymous = PublicVisibility.isAnonymousRequest();
+            var hiddenProjectIds = anonymous ?
+                FundingLeaderboardQueries.hiddenDatabaseIds(elasticsearchClient, "project") :
+                List.<Integer>of();
+            var hiddenPersonIds = anonymous ? getHiddenPersonIds() : List.<Integer>of();
+
+            var scope = Query.of(q -> q.bool(b -> {
+                b.must(m -> m.term(t -> t
+                    .field("attributions.organisation_unit_hierarchy_ids")
+                    .value(institutionId)));
+
+                if (!hiddenPersonIds.isEmpty()) {
+                    b.mustNot(mn -> mn.terms(t -> t
+                        .field("attributions.person_id")
+                        .terms(v -> v.value(hiddenPersonIds.stream()
+                            .map(FieldValue::of)
+                            .toList()))));
+                }
+
+                return b;
+            }));
+
+            SearchResponse<Void> response = elasticsearchClient.search(s -> s
+                    .index(FundingLeaderboardQueries.FUNDING_INDEX)
+                    .size(0)
+                    .query(FundingLeaderboardQueries.fundingsStartingIn(yearRange.a, yearRange.b,
+                        hiddenProjectIds))
+                    .aggregations(FundingLeaderboardQueries.AMOUNTS_AGGREGATION,
+                        FundingLeaderboardQueries.amountByCurrencyAndContributor("attributions",
+                            "attributions.person_id", scope, null)),
+                Void.class);
+
+            return FundingLeaderboardQueries.readAmounts(response).stream()
+                .map(currency -> new CurrencyLeaderboard<>(currency.a, currency.b.stream()
+                    .map(total -> personIndexRepository.findByDatabaseId(total.a)
+                        .filter(PublicVisibility::isVisibleToCurrentUser)
+                        .map(person -> new Pair<>(person, total.b))
+                        .orElse(null))
+                    .filter(Objects::nonNull)
+                    .toList()))
+                .filter(leaderboard -> !leaderboard.leaderboardData().isEmpty())
+                .toList();
+        } catch (IOException | ElasticsearchException e) {
+            log.error("Error while fetching person funding leaderboard. Reason: {}",
+                e.getMessage());
+            return Collections.emptyList();
+        }
+    }
+
+    private List<Integer> getHiddenPersonIds() {
+        try {
+            return FundingLeaderboardQueries.hiddenDatabaseIds(elasticsearchClient, "person");
+        } catch (IOException | ElasticsearchException e) {
+            log.error("Error while fetching hidden person IDs. Reason: {}", e.getMessage());
+            return Collections.emptyList();
+        }
+    }
+
     private List<Integer> getEligiblePersonIds(Integer institutionId) {
         SearchResponse<PersonIndex> personIdResponse;
         try {
             personIdResponse = elasticsearchClient.search(s -> s
                     .index("person")
                     .size(10000)
-                    .query(q -> q
+                    .query(PublicVisibilityQueries.restrictForAnonymous(Query.of(q -> q
                         .bool(b -> b
                             .must(m -> m.term(
                                 t -> t.field("employment_institutions_id_hierarchy")
                                     .value(institutionId)))
                             .must(m -> m.range(r -> r.field("databaseId").gt(JsonData.of(0))))
                         )
-                    )
+                    )))
                     .source(sc -> sc.filter(f -> f.includes("databaseId"))),
                 PersonIndex.class
             );

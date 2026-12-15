@@ -27,11 +27,15 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import rs.teslaris.core.converter.commontypes.MultilingualContentConverter;
+import rs.teslaris.core.dto.funding.FundingAttributionDTO;
+import rs.teslaris.core.dto.funding.FundingDrillDownRowDTO;
 import rs.teslaris.core.dto.project.ProjectActivityDTO;
 import rs.teslaris.core.indexmodel.DocumentPublicationType;
+import rs.teslaris.core.service.interfaces.funding.FundingAttributionLookup;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
 import rs.teslaris.core.service.interfaces.project.ProjectActivityLookup;
 import rs.teslaris.core.util.functional.Pair;
+import rs.teslaris.core.util.funding.FundingAttributionCalculator;
 import rs.teslaris.core.util.project.ProjectActivityCalculator;
 import rs.teslaris.core.util.visibility.PublicVisibilityQueries;
 import rs.teslaris.reporting.dto.CommissionYearlyCounts;
@@ -52,6 +56,8 @@ public class OrganisationUnitVisualizationDataServiceImpl implements
     private final OrganisationUnitService organisationUnitService;
 
     private final ProjectActivityLookup projectActivityLookup;
+
+    private final FundingAttributionLookup fundingAttributionLookup;
 
 
     @Override
@@ -470,7 +476,7 @@ public class OrganisationUnitVisualizationDataServiceImpl implements
             SearchResponse<Void> response = elasticsearchClient.search(s -> {
                 var search = s.index("person")
                     .size(0)
-                    .query(q -> q
+                    .query(PublicVisibilityQueries.restrictForAnonymous(Query.of(q -> q
                         .bool(b -> b
                             .must(m -> m.terms(t -> t
                                 .field("employment_institutions_id_hierarchy")
@@ -479,7 +485,7 @@ public class OrganisationUnitVisualizationDataServiceImpl implements
                                 )))
                             )
                         )
-                    );
+                    )));
 
                 for (int year = fromYear; year <= toYear; year++) {
                     int currentYear = year;
@@ -640,5 +646,19 @@ public class OrganisationUnitVisualizationDataServiceImpl implements
             projectActivityLookup.findParticipationPeriodsForOrganisationUnit(organisationUnitId),
             startYear, endYear,
             LocalDate.now().getYear());
+    }
+
+    @Override
+    public FundingAttributionDTO getFundingAttribution(Integer organisationUnitId,
+                                                       Integer startYear, Integer endYear) {
+        return FundingAttributionCalculator.calculate(
+            fundingAttributionLookup.findForOrganisationUnit(organisationUnitId), startYear,
+            endYear);
+    }
+
+    @Override
+    public List<FundingDrillDownRowDTO> getFundingParts(Integer organisationUnitId, Integer year) {
+        return fundingAttributionLookup.findDrillDownRows(FundingAttributionCalculator.partsForYear(
+            fundingAttributionLookup.findForOrganisationUnit(organisationUnitId), year));
     }
 }

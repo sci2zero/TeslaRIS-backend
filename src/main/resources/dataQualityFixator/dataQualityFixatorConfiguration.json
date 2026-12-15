@@ -8,6 +8,7 @@
     "appliedFixators" : [ "identifierAffix", "typographicCharacter" ],
     "createVersionOnEveryStep" : false,
     "isMandatoryAfterMigration" : false,
-    "migrationOrder" : null
+    "migrationOrder" : null,
+    "migratedTypeFilter" : [ ]
   } ]
 }

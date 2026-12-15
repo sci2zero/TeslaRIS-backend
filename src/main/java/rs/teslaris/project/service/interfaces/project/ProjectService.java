@@ -13,11 +13,23 @@ import rs.teslaris.core.dto.project.ProjectsRelationDTO;
 import rs.teslaris.core.model.project.ProjectStatus;
 import rs.teslaris.core.service.interfaces.JPAService;
 import rs.teslaris.core.util.reindex.ReindexResumeState;
+import rs.teslaris.core.util.visibility.VisibilityFilter;
 import rs.teslaris.project.indexmodel.project.ProjectIndex;
 import rs.teslaris.project.model.project.Project;
 
 @Service
 public interface ProjectService extends JPAService<Project> {
+
+    default Page<ProjectIndex> searchProjects(List<String> tokens,
+                                              LocalDate dateFrom,
+                                              LocalDate dateTo,
+                                              boolean onlyActive,
+                                              boolean onlyWithoutContributions,
+                                              List<ProjectStatus> allowedStatuses,
+                                              Pageable pageable) {
+        return searchProjects(tokens, dateFrom, dateTo, onlyActive, onlyWithoutContributions,
+            allowedStatuses, pageable, VisibilityFilter.ALL);
+    }
 
     Page<ProjectIndex> searchProjects(List<String> tokens,
                                       LocalDate dateFrom,
@@ -25,7 +37,8 @@ public interface ProjectService extends JPAService<Project> {
                                       boolean onlyActive,
                                       boolean onlyWithoutContributions,
                                       List<ProjectStatus> allowedStatuses,
-                                      Pageable pageable);
+                                      Pageable pageable,
+                                      VisibilityFilter visibilityFilter);
 
     Page<ProjectIndex> findProjectsForPerson(Integer personId, List<String> tokens,
                                              boolean onlyActive,
@@ -44,6 +57,9 @@ public interface ProjectService extends JPAService<Project> {
      */
     Page<ProjectIndex> findActiveProjectsForOrganisationUnit(Integer organisationUnitId,
                                                              Integer year, Pageable pageable);
+
+    Page<ProjectIndex> findSharedProjects(Integer sourcePersonId, Integer targetPersonId,
+                                          Integer yearFrom, Integer yearTo, Pageable pageable);
 
     Page<ProjectIndex> findProjectsForOrganisationUnit(Integer organisationUnitId,
                                                        List<String> tokens, boolean onlyActive,

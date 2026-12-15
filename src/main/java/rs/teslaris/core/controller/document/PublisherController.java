@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -28,6 +29,7 @@ import rs.teslaris.core.service.interfaces.document.DeduplicationService;
 import rs.teslaris.core.service.interfaces.document.PublisherService;
 import rs.teslaris.core.util.email.EmailUtil;
 import rs.teslaris.core.util.search.StringUtil;
+import rs.teslaris.core.util.visibility.VisibilityFilter;
 
 @RestController
 @RequestMapping("/api/publisher")
@@ -62,10 +64,11 @@ public class PublisherController {
     public Page<PublisherIndex> searchPublishers(
         @RequestParam("tokens")
         @NotNull(message = "You have to provide a valid search input.") List<String> tokens,
+        @ModelAttribute VisibilityFilter visibilityFilter,
         Pageable pageable
     ) {
         StringUtil.sanitizeTokens(tokens);
-        return publisherService.searchPublishers(tokens, pageable);
+        return publisherService.searchPublishers(tokens, pageable, visibilityFilter);
     }
 
     @PostMapping

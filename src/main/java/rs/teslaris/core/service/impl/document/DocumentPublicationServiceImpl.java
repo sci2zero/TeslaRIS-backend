@@ -114,6 +114,7 @@ import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.core.util.session.SessionUtil;
 import rs.teslaris.core.util.visibility.PublicVisibility;
 import rs.teslaris.core.util.visibility.PublicVisibilityQueries;
+import rs.teslaris.core.util.visibility.VisibilityFilter;
 
 @Service
 @Primary
@@ -245,7 +246,7 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
             buildSimpleSearchQuery(tokens, null, null, null,
                 null, allowedTypes, null,
                 null, null,
-                null, null);
+                null, null, VisibilityFilter.ALL);
 
         var contributionFilter = TermQuery.of(t -> t
             .field(getContributionField(contributionType))
@@ -337,7 +338,7 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
             buildSimpleSearchQuery(tokens, null, null, null,
                 null, allowedTypes, notArchivedOnly,
                 null, null,
-                null, null);
+                null, null, VisibilityFilter.ALL);
 
         var outputConfiguration =
             organisationUnitOutputConfigurationService.readOutputConfigurationForOrganisationUnit(
@@ -1473,11 +1474,32 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
                                                                      Boolean emptyProceedingsOnly,
                                                                      Boolean noContributionsProceedingsOnly,
                                                                      Integer authorId) {
+        return searchDocumentPublications(tokens, pageable, type, institutionId, commissionId,
+            authorReprint, unmanaged, allowedTypes, notArchivedOnly, showProceedings,
+            emptyProceedingsOnly, noContributionsProceedingsOnly, authorId, VisibilityFilter.ALL);
+    }
+
+    @Override
+    @Transactional
+    public Page<DocumentPublicationIndex> searchDocumentPublications(List<String> tokens,
+                                                                     Pageable pageable,
+                                                                     SearchRequestType type,
+                                                                     Integer institutionId,
+                                                                     Integer commissionId,
+                                                                     Boolean authorReprint,
+                                                                     Boolean unmanaged,
+                                                                     List<DocumentPublicationType> allowedTypes,
+                                                                     Boolean notArchivedOnly,
+                                                                     Boolean showProceedings,
+                                                                     Boolean emptyProceedingsOnly,
+                                                                     Boolean noContributionsProceedingsOnly,
+                                                                     Integer authorId,
+                                                                     VisibilityFilter visibilityFilter) {
         if (type.equals(SearchRequestType.SIMPLE)) {
             return searchService.runQuery(
                 buildSimpleSearchQuery(tokens, institutionId, commissionId, authorReprint,
                     unmanaged, allowedTypes, notArchivedOnly, showProceedings, emptyProceedingsOnly,
-                    noContributionsProceedingsOnly, authorId),
+                    noContributionsProceedingsOnly, authorId, visibilityFilter),
                 pageable,
                 DocumentPublicationIndex.class, "document_publication");
         }
@@ -1485,7 +1507,7 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
         return searchService.runQuery(
             buildAdvancedSearchQuery(tokens, institutionId, commissionId, authorReprint,
                 unmanaged, allowedTypes, notArchivedOnly, showProceedings, emptyProceedingsOnly,
-                authorId),
+                authorId, visibilityFilter),
             pageable,
             DocumentPublicationIndex.class, "document_publication");
     }
@@ -1838,7 +1860,8 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
                                            Boolean unmanaged,
                                            List<DocumentPublicationType> allowedTypes,
                                            Boolean notArchivedOnly,
-                                           Integer authorId) {
+                                           Integer authorId,
+                                           VisibilityFilter visibilityFilter) {
         return BoolQuery.of(b -> {
             if (Objects.nonNull(institutionId) && institutionId > 0) {
                 var allSubInstitutions =
@@ -1872,6 +1895,12 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
 
             if (!SessionUtil.isUserLoggedIn()) {
                 b.must(PublicVisibilityQueries.publiclyVisible());
+            } else {
+                var visibilityClause =
+                    PublicVisibilityQueries.documentVisibilityClause(visibilityFilter);
+                if (Objects.nonNull(visibilityClause)) {
+                    b.filter(visibilityClause);
+                }
             }
 
             if (!SessionUtil.isUserLoggedInAndAdmin() &&
@@ -1991,7 +2020,8 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
                                          Boolean showProceedings,
                                          Boolean emptyProceedingsOnly,
                                          Boolean noContributionsProceedingsOnly,
-                                         Integer authorId) {
+                                         Integer authorId,
+                                         VisibilityFilter visibilityFilter) {
         String minShouldMatch;
         if (tokens.size() <= 2) {
             minShouldMatch = "1"; // Allow partial match for very short queries
@@ -2001,7 +2031,7 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
 
         return BoolQuery.of(q -> q.must(mb -> mb.bool(b -> {
             b.must(buildSimpleMetadataQuery(institutionId, commissionId, authorReprint, unmanaged,
-                allowedTypes, notArchivedOnly, authorId));
+                allowedTypes, notArchivedOnly, authorId, visibilityFilter));
             b.must(buildSimpleTokenQuery(tokens, minShouldMatch));
 
             if (Objects.isNull(showProceedings) || !showProceedings) {
@@ -2036,10 +2066,11 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
                                           Boolean notArchivedOnly,
                                           Boolean showProceedings,
                                           Boolean emptyProceedingsOnly,
-                                          Integer authorId) {
+                                          Integer authorId,
+                                          VisibilityFilter visibilityFilter) {
         return BoolQuery.of(q -> q.must(mb -> mb.bool(b -> {
             b.must(buildSimpleMetadataQuery(institutionId, commissionId, authorReprint, unmanaged,
-                allowedTypes, notArchivedOnly, authorId));
+                allowedTypes, notArchivedOnly, authorId, visibilityFilter));
             b.must(expressionTransformer.parseAdvancedQuery(tokens));
 
             if (Objects.isNull(showProceedings) || !showProceedings) {

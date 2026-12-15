@@ -1,6 +1,7 @@
 package rs.teslaris.reporting.unit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -35,15 +36,24 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
+import rs.teslaris.core.dto.funding.FundingDrillDownRowDTO;
+import rs.teslaris.core.dto.funding.FundingPartAttributionDTO;
 import rs.teslaris.core.dto.institution.OrganisationUnitOutputConfigurationDTO;
 import rs.teslaris.core.dto.project.ProjectParticipationPeriodDTO;
 import rs.teslaris.core.model.commontypes.LanguageTag;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
+import rs.teslaris.core.service.interfaces.funding.FundingAttributionLookup;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
 import rs.teslaris.core.service.interfaces.project.ProjectActivityLookup;
 import rs.teslaris.core.util.functional.Pair;
@@ -61,6 +71,9 @@ class OrganisationUnitVisualizationDataServiceTest {
 
     @Mock
     private ProjectActivityLookup projectActivityLookup;
+
+    @Mock
+    private FundingAttributionLookup fundingAttributionLookup;
 
     @InjectMocks
     private OrganisationUnitVisualizationDataServiceImpl service;
@@ -82,6 +95,11 @@ class OrganisationUnitVisualizationDataServiceTest {
         when(aggregate.lterms().buckets().array()).thenReturn(buckets);
 
         return aggregate;
+    }
+
+    private static void loggedInUser() {
+        SecurityContextHolder.getContext().setAuthentication(
+            new UsernamePasswordAuthenticationToken("researcher", null, List.of()));
     }
 
     @Test
@@ -788,5 +806,102 @@ class OrganisationUnitVisualizationDataServiceTest {
         assertEquals(2L, result.total());
         assertEquals(List.of(1L, 2L, 1L), result.yearlyCounts().stream()
             .map(yearlyCount -> yearlyCount.count()).toList());
+    }
+
+    @Test
+    void shouldSumAttributedFundingByStartYearAndCurrency() {
+        // Given
+        var organisationUnitId = 1;
+        when(fundingAttributionLookup.findForOrganisationUnit(organisationUnitId))
+            .thenReturn(List.of(
+                new FundingPartAttributionDTO(1, 10, 100, LocalDate.of(2023, 3, 1), 100000.0,
+                    "EUR"),
+                new FundingPartAttributionDTO(2, 11, 101, LocalDate.of(2023, 6, 1), 5000.0, "RSD"),
+                new FundingPartAttributionDTO(3, 12, 102, LocalDate.of(2021, 1, 1), 300.0,
+                    "EUR")));
+
+        // When
+        var result = service.getFundingAttribution(organisationUnitId, 2022, 2023);
+
+        // Then
+        assertEquals(Map.of("EUR", 100000.0, "RSD", 5000.0), result.totalByCurrency());
+        assertEquals(2, result.yearly().size());
+        assertEquals(Map.of(), result.yearly().getFirst().amountByCurrency());
+        assertEquals(2021, result.minYear());
+        assertEquals(2023, result.maxYear());
+    }
+
+    @Test
+    void shouldReturnFundingPartsOfSelectedYear() {
+        // Given
+        var organisationUnitId = 1;
+        var partIn2023 =
+            new FundingPartAttributionDTO(1, 10, 100, LocalDate.of(2023, 3, 1), 100.0, "EUR");
+        var partIn2022 =
+            new FundingPartAttributionDTO(2, 11, 101, LocalDate.of(2022, 3, 1), 200.0, "EUR");
+        when(fundingAttributionLookup.findForOrganisationUnit(organisationUnitId)).thenReturn(
+            List.of(partIn2023, partIn2022));
+        var row = new FundingDrillDownRowDTO(1, 10, List.of(), 100, List.of(), List.of(), 100.0,
+            "EUR");
+        when(fundingAttributionLookup.findDrillDownRows(List.of(partIn2023)))
+            .thenReturn(List.of(row));
+
+        // When
+        var result = service.getFundingParts(organisationUnitId, 2023);
+
+        // Then
+        assertEquals(List.of(row), result);
+    }
+
+    @AfterEach
+    void resetRequest() {
+        RequestContextHolder.resetRequestAttributes();
+        SecurityContextHolder.clearContext();
+    }
+
+    @SuppressWarnings("unchecked")
+    private void givenCitationsIn2022() throws IOException {
+        when(organisationUnitService.getOrganisationUnitIdsFromSubHierarchy(123))
+            .thenReturn(List.of(123));
+
+        var citations = mock(Aggregate.class, RETURNS_DEEP_STUBS);
+        when(citations.sum()).thenReturn(mock(SumAggregate.class));
+        when(citations.sum().value()).thenReturn(10.0);
+
+        var response = mock(SearchResponse.class, RETURNS_DEEP_STUBS);
+        when(response.aggregations()).thenReturn(Map.of("year_2022", citations));
+        when(elasticsearchClient.search(
+            (Function<SearchRequest.Builder, ObjectBuilder<SearchRequest>>) any(),
+            eq(Void.class)
+        )).thenReturn(response);
+    }
+
+    @Test
+    void shouldCountCitationsOfVisiblePersonsOnlyForAnonymousUser() throws IOException {
+        // Given
+        RequestContextHolder.setRequestAttributes(
+            new ServletRequestAttributes(new MockHttpServletRequest()));
+        givenCitationsIn2022();
+
+        // When
+        service.getCitationsByYearForInstitution(123, 2022, 2022);
+
+        // Then
+        assertTrue(SearchRequestCapture.requests(elasticsearchClient, Void.class).getFirst()
+            .contains("is_publicly_visible"));
+    }
+
+    @Test
+    void shouldCountCitationsOfAllPersonsForLoggedInUser() throws IOException {
+        // Given
+        loggedInUser();
+        givenCitationsIn2022();
+
+        // When
+        service.getCitationsByYearForInstitution(123, 2022, 2022);
+
+        // Then
+        assertFalse(SearchRequestCapture.requests(elasticsearchClient, Void.class).getFirst()
+            .contains("is_publicly_visible"));
     }
 }

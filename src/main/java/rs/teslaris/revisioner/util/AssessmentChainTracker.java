@@ -10,6 +10,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.IntConsumer;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -19,9 +20,17 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 @Slf4j
 public class AssessmentChainTracker {
 
-    private static final Duration MAX_CHAIN_AGE = Duration.ofDays(1);
+    private static final Duration GATE_MARGIN = Duration.ofHours(1);
 
     private final Map<String, Chain> chains = new ConcurrentHashMap<>();
+
+    private final Duration maxChainAge;
+
+
+    public AssessmentChainTracker(@Value("${migration.gate.max-hold:1d}") Duration maxHold) {
+        var beforeGate = maxHold.minus(GATE_MARGIN);
+        this.maxChainAge = beforeGate.isNegative() || beforeGate.isZero() ? maxHold : beforeGate;
+    }
 
 
     public String open(IntConsumer onComplete) {
@@ -68,12 +77,12 @@ public class AssessmentChainTracker {
 
     @Scheduled(fixedRate = 1000 * 60 * 60)
     public void completeStaleChains() {
-        var staleBefore = Instant.now().minus(MAX_CHAIN_AGE);
+        var staleBefore = Instant.now().minus(maxChainAge);
 
         chains.forEach((chainId, chain) -> {
             if (chain.openedAt.isBefore(staleBefore) && chains.remove(chainId, chain)) {
                 log.warn("Assessment chain {} still waits on {} assessment(s) after {}, " +
-                    "completing it.", chainId, chain.pending.get(), MAX_CHAIN_AGE);
+                    "completing it.", chainId, chain.pending.get(), maxChainAge);
                 finish(chainId, chain);
             }
         });

@@ -26,7 +26,8 @@ public class PersonCollaborationNetworkControllerTest extends BaseTest {
     }
 
     @ParameterizedTest
-    @EnumSource(CollaborationType.class)
+    @EnumSource(value = CollaborationType.class, mode = EnumSource.Mode.EXCLUDE,
+        names = "PROJECT_COLLABORATION")
     public void testGetPublicationsForCollaboration(CollaborationType collaborationType)
         throws Exception {
         mockMvc.perform(

@@ -61,6 +61,7 @@ import rs.teslaris.core.util.search.SearchRequestType;
 import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.core.util.signposting.FairSignpostingL2Utility;
 import rs.teslaris.core.util.signposting.LinksetFormat;
+import rs.teslaris.core.util.visibility.VisibilityFilter;
 
 @RestController
 @RequestMapping("/api/document")
@@ -140,6 +141,7 @@ public class DocumentPublicationController {
         Boolean noContributionsProceedingsOnly,
         @RequestParam(value = "authorId", required = false) Integer authorId,
         @RequestHeader(value = "Authorization", defaultValue = "") String bearerToken,
+        @ModelAttribute VisibilityFilter visibilityFilter,
         Pageable pageable) {
         StringUtil.sanitizeTokens(tokens);
 
@@ -156,7 +158,7 @@ public class DocumentPublicationController {
             SearchRequestType.SIMPLE, institutionId, (isCommission && unclassified) ?
                 userService.getUserCommissionId(tokenUtil.extractUserIdFromToken(bearerToken)) :
                 null, authorReprint, unmanaged, allowedTypes, notArchivedOnly, showProceedings,
-            emptyProceedingsOnly, noContributionsProceedingsOnly, authorId);
+            emptyProceedingsOnly, noContributionsProceedingsOnly, authorId, visibilityFilter);
     }
 
     @GetMapping("/advanced-search")
@@ -175,6 +177,7 @@ public class DocumentPublicationController {
         Boolean noContributionsProceedingsOnly,
         @RequestParam(value = "authorId", required = false) Integer authorId,
         @RequestHeader(value = "Authorization", defaultValue = "") String bearerToken,
+        @ModelAttribute VisibilityFilter visibilityFilter,
         Pageable pageable) {
         if (bearerToken.isEmpty() ||
             !tokenUtil.extractUserRoleFromToken(bearerToken).equals(UserRole.ADMIN.name())) {
@@ -189,7 +192,7 @@ public class DocumentPublicationController {
             SearchRequestType.ADVANCED, institutionId, (isCommission && unclassified) ?
                 userService.getUserCommissionId(tokenUtil.extractUserIdFromToken(bearerToken)) :
                 null, null, null, allowedTypes, notArchivedOnly, showProceedings,
-            emptyProceedingsOnly, noContributionsProceedingsOnly, authorId);
+            emptyProceedingsOnly, noContributionsProceedingsOnly, authorId, visibilityFilter);
     }
 
     @GetMapping("/deduplication-search")

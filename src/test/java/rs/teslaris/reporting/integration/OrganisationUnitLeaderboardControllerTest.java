@@ -37,4 +37,22 @@ public class OrganisationUnitLeaderboardControllerTest extends BaseTest {
                     .contentType(MediaType.APPLICATION_JSON))
             .andExpect(status().isOk());
     }
+
+    @Test
+    public void testGetProjectCountLeaderboard() throws Exception {
+        mockMvc.perform(
+                MockMvcRequestBuilders.get(
+                        "http://localhost:8081/api/leaderboard-data/organisation-unit/projects?institutionId=1&yearFrom=2020&yearTo=2025")
+                    .contentType(MediaType.APPLICATION_JSON))
+            .andExpect(status().isOk());
+    }
+
+    @Test
+    public void testGetFundingLeaderboard() throws Exception {
+        mockMvc.perform(
+                MockMvcRequestBuilders.get(
+                        "http://localhost:8081/api/leaderboard-data/organisation-unit/funding?institutionId=1&yearFrom=2020&yearTo=2025")
+                    .contentType(MediaType.APPLICATION_JSON))
+            .andExpect(status().isOk());
+    }
 }

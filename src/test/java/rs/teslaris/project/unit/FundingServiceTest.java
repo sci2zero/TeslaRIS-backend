@@ -34,6 +34,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import rs.teslaris.core.applicationevent.FundingReindexRequestEvent;
 import rs.teslaris.core.applicationevent.RevisionCreateEvent;
 import rs.teslaris.core.applicationevent.RevisionType;
 import rs.teslaris.core.converter.document.DocumentFileConverter;
@@ -62,7 +63,10 @@ import rs.teslaris.core.util.exceptionhandling.exception.DateRangeException;
 import rs.teslaris.core.util.exceptionhandling.exception.RevisionRestoreException;
 import rs.teslaris.core.util.restoration.DegradationOutcome;
 import rs.teslaris.core.util.restoration.RestorationContext;
+import rs.teslaris.project.indexmodel.funding.FundingAttributionIndex;
 import rs.teslaris.project.indexmodel.funding.FundingIndex;
+import rs.teslaris.project.indexmodel.funding.FundingInvestigatorIndex;
+import rs.teslaris.project.indexmodel.funding.FundingPartIndex;
 import rs.teslaris.project.indexrepository.funding.FundingIndexRepository;
 import rs.teslaris.project.indexrepository.project.ProjectIndexRepository;
 import rs.teslaris.project.model.funding.Funding;
@@ -74,6 +78,7 @@ import rs.teslaris.project.repository.funding.FundingRepository;
 import rs.teslaris.project.service.impl.funding.FundingServiceImpl;
 import rs.teslaris.project.service.interfaces.funding.FundingCallService;
 import rs.teslaris.project.service.interfaces.project.ProjectService;
+import rs.teslaris.project.util.FundingAttributionBuilder;
 import rs.teslaris.project.util.FundingPartFactory;
 import rs.teslaris.project.util.ProjectScopeCalculator;
 
@@ -127,6 +132,9 @@ public class FundingServiceTest extends BaseTest {
 
     @Mock
     private ProjectScopeCalculator projectScopeCalculator;
+
+    @Mock
+    private FundingAttributionBuilder fundingAttributionBuilder;
 
     @InjectMocks
     private FundingServiceImpl fundingService;
@@ -949,5 +957,91 @@ public class FundingServiceTest extends BaseTest {
         assertNull(existingFunding.getInvolvement());
         verify(involvementService, never()).findOne(any());
         verify(fundingIndexRepository).save(any(FundingIndex.class));
+    }
+
+    @Test
+    public void shouldIndexPartsAndAttributionsFromBuilder() {
+        // given
+        var funding = new Funding();
+        funding.setId(1);
+        funding.setDateFrom(LocalDate.of(2024, 3, 1));
+
+        var parts = List.of(new FundingPartIndex(1, 100000.0, "EUR", 10, null, null,
+            List.of(10, 5)));
+        var attributions = List.of(new FundingAttributionIndex(3, 1, 100000.0, "EUR",
+            List.of(10, 5)));
+        when(fundingAttributionBuilder.parts(funding)).thenReturn(parts);
+        when(fundingAttributionBuilder.attributions(funding, parts)).thenReturn(attributions);
+        var fundingIndex = new FundingIndex();
+
+        // when
+        fundingService.indexFunding(funding, fundingIndex);
+
+        // then
+        assertEquals(parts, fundingIndex.getParts());
+        assertEquals(attributions, fundingIndex.getAttributions());
+    }
+
+    @Test
+    public void shouldIndexInvestigatorsOfFundedProject() {
+        // given
+        var funding = new Funding();
+        funding.setId(1);
+        var project = new Project();
+        project.setId(10);
+        funding.setProject(project);
+
+        var investigators =
+            List.of(new FundingInvestigatorIndex(3, "PRINCIPLE_INVESTIGATOR", List.of(10)));
+        when(projectScopeCalculator.investigators(project)).thenReturn(investigators);
+        var fundingIndex = new FundingIndex();
+
+        // when
+        fundingService.indexFunding(funding, fundingIndex);
+
+        // then
+        assertEquals(investigators, fundingIndex.getInvestigators());
+    }
+
+    @Test
+    public void shouldReindexAllFundingsOfProjectOnRequest() {
+        // given
+        var firstFunding = new Funding();
+        firstFunding.setId(1);
+        var secondFunding = new Funding();
+        secondFunding.setId(2);
+        var existingIndex = new FundingIndex();
+
+        when(fundingRepository.findByProjectId(10)).thenReturn(
+            List.of(firstFunding, secondFunding));
+        when(fundingIndexRepository.findFundingIndexByDatabaseId(1))
+            .thenReturn(Optional.of(existingIndex));
+        when(fundingIndexRepository.findFundingIndexByDatabaseId(2))
+            .thenReturn(Optional.empty());
+
+        // when
+        fundingService.handleFundingReindexRequest(FundingReindexRequestEvent.forProject(10));
+
+        // then
+        verify(fundingIndexRepository).save(existingIndex);
+        verify(fundingIndexRepository, times(2)).save(any(FundingIndex.class));
+    }
+
+    @Test
+    public void shouldReindexSingleFundingOnRequest() {
+        // given
+        var funding = new Funding();
+        funding.setId(1);
+
+        when(fundingRepository.findById(1)).thenReturn(Optional.of(funding));
+        when(fundingIndexRepository.findFundingIndexByDatabaseId(1))
+            .thenReturn(Optional.empty());
+
+        // when
+        fundingService.handleFundingReindexRequest(FundingReindexRequestEvent.forFunding(1));
+
+        // then
+        verify(fundingIndexRepository).save(any(FundingIndex.class));
+        verify(fundingRepository, never()).findByProjectId(any());
     }
 }

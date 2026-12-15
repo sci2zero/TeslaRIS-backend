@@ -134,7 +134,10 @@ public class DataQualityFixatorConfigurationLoader {
         boolean isMandatoryAfterMigration,
 
         @JsonProperty("migrationOrder")
-        Integer migrationOrder
+        Integer migrationOrder,
+
+        @JsonProperty("migratedTypeFilter")
+        List<String> migratedTypeFilter
 
     ) {
     }

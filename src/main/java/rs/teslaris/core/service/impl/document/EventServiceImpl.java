@@ -68,6 +68,7 @@ import rs.teslaris.core.util.restoration.RestorationSupport;
 import rs.teslaris.core.util.search.CollectionOperations;
 import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.core.util.visibility.PublicVisibilityQueries;
+import rs.teslaris.core.util.visibility.VisibilityFilter;
 
 @Service
 @Primary
@@ -228,12 +229,13 @@ public class EventServiceImpl extends JPAServiceImpl<Event> implements EventServ
                                          Boolean returnOnlySerialEvents,
                                          Integer commissionInstitutionId,
                                          Integer commissionId, Boolean emptyEventsOnly,
-                                         Boolean noContributionEventsOnly) {
+                                         Boolean noContributionEventsOnly,
+                                         VisibilityFilter visibilityFilter) {
         return searchService.runQuery(
-            PublicVisibilityQueries.restrictForAnonymous(
+            PublicVisibilityQueries.restrictForCurrentUser(
                 buildSimpleSearchQuery(tokens, eventTypes, returnOnlyNonSerialEvents,
                     returnOnlySerialEvents, commissionInstitutionId, commissionId,
-                    emptyEventsOnly, noContributionEventsOnly)),
+                    emptyEventsOnly, noContributionEventsOnly), visibilityFilter),
             pageable, EventIndex.class, "events");
     }
 

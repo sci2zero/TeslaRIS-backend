@@ -21,6 +21,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.springframework.context.ApplicationEventPublisher;
+import rs.teslaris.core.util.migration.MigrationFollowUpGate;
 import rs.teslaris.revisioner.model.MigrationFixatorStepEvent;
 import rs.teslaris.revisioner.model.fixator.DataQualityFixatorPipeline;
 import rs.teslaris.revisioner.repository.DataQualityFixatorPipelineRepository;
@@ -46,6 +47,9 @@ public class MigrationFixatorChainTest {
     @Mock
     private ApplicationEventPublisher applicationEventPublisher;
 
+    @Mock
+    private MigrationFollowUpGate followUpGate;
+
     @InjectMocks
     private MigrationFixatorChain chain;
 
@@ -53,6 +57,13 @@ public class MigrationFixatorChainTest {
         var pipeline = new DataQualityFixatorPipeline();
         pipeline.setPipelineName(name);
         pipeline.setMigrationOrder(order);
+        return pipeline;
+    }
+
+    private static DataQualityFixatorPipeline pipeline(String name, int order,
+                                                       List<String> migratedTypeFilter) {
+        var pipeline = pipeline(name, order);
+        pipeline.setMigratedTypeFilter(migratedTypeFilter);
         return pipeline;
     }
 
@@ -66,12 +77,13 @@ public class MigrationFixatorChainTest {
         when(assessmentChainTracker.open(onComplete.capture())).thenReturn("chain-1");
 
         // when
-        chain.handle(new MigrationFixatorStepEvent("run-1", SINCE, 9, null));
+        chain.handle(new MigrationFixatorStepEvent("run-1", SINCE, 9, List.of("PERSON"), null));
 
         // then
         var order = inOrder(fixatorRunService, assessmentChainTracker);
         order.verify(fixatorRunService).runPipelineForMigration("first", SINCE, 9, "chain-1");
         order.verify(assessmentChainTracker).complete("chain-1");
+        verify(followUpGate, never()).release(any(), any());
 
         // when
         onComplete.getValue().accept(3);
@@ -81,6 +93,63 @@ public class MigrationFixatorChainTest {
         verify(applicationEventPublisher).publishEvent(next.capture());
         assertEquals(List.of("second"), next.getValue().remainingPipelineNames());
         assertEquals(SINCE, next.getValue().assessedSince());
+        assertEquals(List.of("PERSON"), next.getValue().migratedEntityTypes());
+    }
+
+    @Test
+    public void shouldSelectOnlyPipelinesMatchingTheMigratedTypeOrItsParent() {
+        // given
+        when(pipelineRepository
+            .findAllByIsMandatoryAfterMigrationTrueAndMigrationOrderNotNullOrderByMigrationOrderAsc())
+            .thenReturn(List.of(
+                pipeline("persons", 1, List.of("PERSON")),
+                pipeline("documents", 2, List.of("DOCUMENT")),
+                pipeline("theses", 3, List.of("THESIS")),
+                pipeline("everything", 4, List.of())));
+        var onComplete = ArgumentCaptor.forClass(IntConsumer.class);
+        when(assessmentChainTracker.open(onComplete.capture())).thenReturn("chain-4");
+
+        // when
+        chain.handle(new MigrationFixatorStepEvent("run-1", SINCE, 9,
+            List.of("THESIS", "DOCUMENT"), null));
+        onComplete.getValue().accept(0);
+
+        // then
+        verify(fixatorRunService).runPipelineForMigration("documents", SINCE, 9, "chain-4");
+        var next = ArgumentCaptor.forClass(MigrationFixatorStepEvent.class);
+        verify(applicationEventPublisher).publishEvent(next.capture());
+        assertEquals(List.of("theses", "everything"), next.getValue().remainingPipelineNames());
+    }
+
+    @Test
+    public void shouldRunEveryPipelineWhenTheRunHasNoMigratedType() {
+        // given
+        when(pipelineRepository
+            .findAllByIsMandatoryAfterMigrationTrueAndMigrationOrderNotNullOrderByMigrationOrderAsc())
+            .thenReturn(List.of(pipeline("persons", 1, List.of("PERSON"))));
+        when(assessmentChainTracker.open(any())).thenReturn("chain-5");
+
+        // when
+        chain.handle(new MigrationFixatorStepEvent("run-1", SINCE, 9, List.of(), null));
+
+        // then
+        verify(fixatorRunService).runPipelineForMigration("persons", SINCE, 9, "chain-5");
+    }
+
+    @Test
+    public void shouldReleaseTheGateWhenNoPipelineMatchesTheMigratedType() {
+        // given
+        when(pipelineRepository
+            .findAllByIsMandatoryAfterMigrationTrueAndMigrationOrderNotNullOrderByMigrationOrderAsc())
+            .thenReturn(List.of(pipeline("documents", 1, List.of("DOCUMENT"))));
+
+        // when
+        chain.handle(new MigrationFixatorStepEvent("run-1", SINCE, 9, List.of("PERSON"), null));
+
+        // then
+        verify(fixatorRunService, never()).runPipelineForMigration(anyString(), any(), any(),
+            any());
+        verify(followUpGate).release("run-1", "fixators finished");
     }
 
     @Test
@@ -89,7 +158,8 @@ public class MigrationFixatorChainTest {
         when(assessmentChainTracker.open(any())).thenReturn("chain-2");
 
         // when
-        chain.handle(new MigrationFixatorStepEvent("run-1", SINCE, 9, List.of("second")));
+        chain.handle(new MigrationFixatorStepEvent("run-1", SINCE, 9, List.of("PERSON"),
+            List.of("second")));
 
         // then
         verify(pipelineRepository, never())
@@ -100,12 +170,14 @@ public class MigrationFixatorChainTest {
     @Test
     public void shouldStopWhenNoPipelineRemains() {
         // when
-        chain.handle(new MigrationFixatorStepEvent("run-1", SINCE, 9, List.of()));
+        chain.handle(new MigrationFixatorStepEvent("run-1", SINCE, 9, List.of("PERSON"),
+            List.of()));
 
         // then
         verify(assessmentChainTracker, never()).open(any());
         verify(fixatorRunService, never()).runPipelineForMigration(anyString(), any(), any(),
             any());
+        verify(followUpGate).release("run-1", "fixators finished");
     }
 
     @Test
@@ -116,7 +188,8 @@ public class MigrationFixatorChainTest {
             .runPipelineForMigration("first", SINCE, 9, "chain-3");
 
         // when
-        chain.handle(new MigrationFixatorStepEvent("run-1", SINCE, 9, List.of("first")));
+        chain.handle(new MigrationFixatorStepEvent("run-1", SINCE, 9, List.of("PERSON"),
+            List.of("first")));
 
         // then
         verify(assessmentChainTracker).complete("chain-3");

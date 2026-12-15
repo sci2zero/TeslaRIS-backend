@@ -181,6 +181,8 @@ class PersonChartsDisplayConfigurationServiceTest {
         );
         dto.setProjectCountTotal(new ChartDisplaySettings(false, true));
         dto.setProjectCountByYear(new ChartDisplaySettings(true, false));
+        dto.setFundingTotal(new ChartDisplaySettings(false, false));
+        dto.setFundingByYear(new ChartDisplaySettings(true, true));
 
         // When
         service.savePersonDisplaySettings(INSTITUTION_ID, dto);
@@ -194,7 +196,9 @@ class PersonChartsDisplayConfigurationServiceTest {
                 settings.get("publicationCategoryRatio") ==
                     dto.getPublicationCategoryRatio() &&
                 settings.get("projectCountTotal") == dto.getProjectCountTotal() &&
-                settings.get("projectCountByYear") == dto.getProjectCountByYear();
+                settings.get("projectCountByYear") == dto.getProjectCountByYear() &&
+                settings.get("fundingTotal") == dto.getFundingTotal() &&
+                settings.get("fundingByYear") == dto.getFundingByYear();
         }));
     }
 }

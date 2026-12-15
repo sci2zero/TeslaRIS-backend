@@ -59,6 +59,7 @@ import rs.teslaris.core.util.reindex.ReindexResumeState;
 import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.core.util.visibility.PublicVisibility;
 import rs.teslaris.core.util.visibility.PublicVisibilityQueries;
+import rs.teslaris.core.util.visibility.VisibilityFilter;
 
 @Service
 @Slf4j
@@ -115,9 +116,10 @@ public class JournalServiceImpl extends PublicationSeriesServiceImpl implements 
 
     @Override
     public Page<JournalIndex> searchJournals(List<String> tokens, Pageable pageable,
-                                             Integer institutionId, Integer commissionId) {
-        return searchService.runQuery(PublicVisibilityQueries.restrictForAnonymous(
-                buildSimpleSearchQuery(tokens, institutionId, commissionId)),
+                                             Integer institutionId, Integer commissionId,
+                                             VisibilityFilter visibilityFilter) {
+        return searchService.runQuery(PublicVisibilityQueries.restrictForCurrentUser(
+                buildSimpleSearchQuery(tokens, institutionId, commissionId), visibilityFilter),
             pageable, JournalIndex.class, "journal");
     }
 

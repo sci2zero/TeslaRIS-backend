@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import rs.teslaris.core.annotation.Traceable;
 import rs.teslaris.core.converter.document.DocumentPublicationConverter;
 import rs.teslaris.core.dto.commontypes.DocumentExportRequestDTO;
+import rs.teslaris.core.dto.commontypes.PersonExportRequestDTO;
 import rs.teslaris.core.dto.commontypes.ExportFileType;
 import rs.teslaris.core.dto.commontypes.TableExportRequestDTO;
 import rs.teslaris.core.indexmodel.DocumentPublicationType;
@@ -119,7 +120,7 @@ public class TableExportServiceImpl implements TableExportService {
     }
 
     @Override
-    public InputStreamResource exportPersonsToCSV(TableExportRequestDTO request) {
+    public InputStreamResource exportPersonsToCSV(PersonExportRequestDTO request) {
         String personFieldsConfigurationFile = "personSearchFieldConfiguration.json";
         return exportData(
             request,
@@ -167,7 +168,7 @@ public class TableExportServiceImpl implements TableExportService {
                 PageRequest.of(request.getBulkExportOffset(), maximumExportAmount),
                 documentPublicationIndexRepository,
                 DocumentPublicationIndexRepository::findByIsPubliclyVisibleTrue,
-                documentSpecificFilters, onlyUnmanaged)
+                documentSpecificFilters, onlyUnmanaged, request)
                 .filter(PublicVisibility::isVisibleToCurrentUser)
                 .forEach(entity -> exportedEntities.add(
                     DocumentPublicationConverter.getBibliographicExportEntity(request,
@@ -203,7 +204,7 @@ public class TableExportServiceImpl implements TableExportService {
             returnBulkDataFromDefinedEndpoint(request.getEndpointType(),
                 request.getEndpointTokenParameters(),
                 PageRequest.of(request.getBulkExportOffset(), maximumExportAmount), repository,
-                findAllPubliclyVisible, documentSpecificFilters, onlyUnmanaged)
+                findAllPubliclyVisible, documentSpecificFilters, onlyUnmanaged, request)
                 .filter(PublicVisibility::isVisibleToCurrentUser)
                 .forEach(entity -> {
                     var rowData =
@@ -256,8 +257,13 @@ public class TableExportServiceImpl implements TableExportService {
         R repository,
         BiFunction<R, Pageable, Page<T>> findAllPubliclyVisible,
         Triple<ArrayList<DocumentPublicationType>, Integer, Integer> documentSpecificFilters,
-        Boolean onlyUnmanaged
+        Boolean onlyUnmanaged,
+        TableExportRequestDTO request
     ) {
+        var visibilityFilter = request.toVisibilityFilter();
+        var personFilters = request instanceof PersonExportRequestDTO personRequest ?
+            personRequest : new PersonExportRequestDTO();
+
         if (endpointType == null) {
             return SessionUtil.isUserLoggedIn() ? repository.findAll(pageable) :
                 findAllPubliclyVisible.apply(repository, pageable);
@@ -265,11 +271,12 @@ public class TableExportServiceImpl implements TableExportService {
 
         return switch (endpointType) {
             case PERSON_SEARCH -> (Page<T>) personService.findPeopleByNameAndEmployment(
-                endpointTokenParameters, pageable, false, null,
-                false, false, false
+                endpointTokenParameters, pageable, false, personFilters.getInstitutionId(),
+                false, Boolean.TRUE.equals(personFilters.getWithoutInvolvements()),
+                Boolean.TRUE.equals(personFilters.getWithoutContributions()), visibilityFilter
             );
             case PERSON_SEARCH_ADVANCED -> (Page<T>) personService.advancedSearch(
-                endpointTokenParameters, pageable);
+                endpointTokenParameters, pageable, visibilityFilter);
             case DOCUMENT_SEARCH, THESIS_SIMPLE_SEARCH ->
                 (Page<T>) documentPublicationService.searchDocumentPublications(
                     Arrays.stream(endpointTokenParameters.getLast().split("tokens="))
@@ -277,7 +284,7 @@ public class TableExportServiceImpl implements TableExportService {
                     SearchRequestType.SIMPLE, documentSpecificFilters.b, documentSpecificFilters.c,
                     false, onlyUnmanaged, documentSpecificFilters.a,
                     Boolean.parseBoolean(endpointTokenParameters.getFirst()),
-                    null, null, null, null);
+                    null, null, null, null, visibilityFilter);
             case AUTHOR_REPRINT_DOCUMENTS_SEARCH ->
                 (Page<T>) documentPublicationService.searchDocumentPublications(
                     Arrays.stream(endpointTokenParameters.getLast().split("tokens="))
@@ -285,7 +292,7 @@ public class TableExportServiceImpl implements TableExportService {
                     SearchRequestType.SIMPLE, documentSpecificFilters.b, documentSpecificFilters.c,
                     true, null, documentSpecificFilters.a,
                     Boolean.parseBoolean(endpointTokenParameters.getFirst()),
-                    null, null, null, null);
+                    null, null, null, null, visibilityFilter);
             case DOCUMENT_ADVANCED_SEARCH, THESIS_ADVANCED_SEARCH ->
                 (Page<T>) documentPublicationService.searchDocumentPublications(
                     Arrays.stream(endpointTokenParameters.getLast().split("tokens="))
@@ -294,20 +301,21 @@ public class TableExportServiceImpl implements TableExportService {
                     documentSpecificFilters.c, null, onlyUnmanaged,
                     documentSpecificFilters.a,
                     Boolean.parseBoolean(endpointTokenParameters.getFirst()),
-                    null, null, null, null);
+                    null, null, null, null, visibilityFilter);
             case ORGANISATION_UNIT_SEARCH ->
                 (Page<T>) organisationUnitService.searchOrganisationUnits(
                     Arrays.stream(endpointTokenParameters.getFirst().split("tokens="))
                         .filter(t -> !t.isBlank()).collect(Collectors.toList()), pageable,
                     SearchRequestType.SIMPLE, null,
                     Integer.parseInt(endpointTokenParameters.getLast()), null, null, null, null,
-                    null, null);
+                    null, null, visibilityFilter);
             case ORGANISATION_UNIT_SEARCH_ADVANCED ->
                 (Page<T>) organisationUnitService.searchOrganisationUnits(
                     Arrays.stream(endpointTokenParameters.getFirst().replace("&tokens=", "tokens=")
                             .split("tokens="))
                         .filter(t -> !t.isBlank()).collect(Collectors.toList()), pageable,
-                    SearchRequestType.ADVANCED, null, null, null, null, null, null, null, null);
+                    SearchRequestType.ADVANCED, null, null, null, null, null, null, null, null,
+                    visibilityFilter);
             case PERSON_OUTPUTS -> (Page<T>) documentPublicationService.findResearcherPublications(
                 Integer.parseInt(endpointTokenParameters.getFirst()), null,
                 Arrays.stream(endpointTokenParameters.getLast().split("tokens="))

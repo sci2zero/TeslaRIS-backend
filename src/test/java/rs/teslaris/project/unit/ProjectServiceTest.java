@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.anyInt;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -35,6 +36,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
+import rs.teslaris.core.applicationevent.FundingReindexRequestEvent;
 import rs.teslaris.core.applicationevent.RevisionCreateEvent;
 import rs.teslaris.core.applicationevent.RevisionType;
 import rs.teslaris.core.dto.commontypes.CrisContextInformationDTO;
@@ -63,6 +65,7 @@ import rs.teslaris.core.service.interfaces.commontypes.ResearchAreaService;
 import rs.teslaris.core.service.interfaces.commontypes.SearchService;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
 import rs.teslaris.core.service.interfaces.project.ProjectActivityLookup;
+import rs.teslaris.core.service.interfaces.project.ProjectCollaborationLookup;
 import rs.teslaris.core.util.exceptionhandling.exception.DateRangeException;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.core.util.migration.MigrationContext;
@@ -127,6 +130,9 @@ public class ProjectServiceTest {
 
     @Mock
     private ProjectActivityLookup projectActivityLookup;
+
+    @Mock
+    private ProjectCollaborationLookup projectCollaborationLookup;
 
     @InjectMocks
     private ProjectServiceImpl projectService;
@@ -722,6 +728,28 @@ public class ProjectServiceTest {
     }
 
     @Test
+    public void shouldRequestFundingReindexWhenProjectIsUpdated() {
+        // given
+        var projectId = 1;
+        var existingProject = minimalProject(projectId);
+        var projectDTO = minimalProjectDTO();
+
+        when(projectRepository.findById(projectId)).thenReturn(Optional.of(existingProject));
+        when(multilingualContentService.getMultilingualContent(anyList()))
+            .thenReturn(Set.of(new MultiLingualContent()));
+        when(researchAreaService.getResearchAreasByIds(anyList())).thenReturn(List.of());
+        when(projectIndexRepository.findProjectIndexByDatabaseId(projectId))
+            .thenReturn(Optional.empty());
+
+        // when
+        projectService.updateProject(projectId, projectDTO);
+
+        // then
+        verify(applicationEventPublisher).publishEvent(
+            FundingReindexRequestEvent.forProject(projectId));
+    }
+
+    @Test
     public void shouldPublishRevisionEventWhenProjectIsUpdated() {
         // given
         var projectId = 1;
@@ -739,10 +767,14 @@ public class ProjectServiceTest {
         projectService.updateProject(projectId, projectDTO);
 
         // then
-        var captor = ArgumentCaptor.forClass(RevisionCreateEvent.class);
-        verify(applicationEventPublisher).publishEvent(captor.capture());
+        var captor = ArgumentCaptor.forClass(Object.class);
+        verify(applicationEventPublisher, atLeastOnce()).publishEvent(captor.capture());
 
-        var event = captor.getValue();
+        var event = captor.getAllValues().stream()
+            .filter(RevisionCreateEvent.class::isInstance)
+            .map(RevisionCreateEvent.class::cast)
+            .findFirst()
+            .orElseThrow();
         assertEquals(EntityType.PROJECT.name(), event.entityType());
         assertEquals(projectId, event.entityId());
         assertEquals(RevisionType.UPDATE, event.revisionType());
@@ -960,6 +992,30 @@ public class ProjectServiceTest {
     }
 
     @Test
+    public void shouldRequestFundingReindexWhenProjectContributorsChange() {
+        // given
+        var projectId = 1;
+        var contributionId = 10;
+
+        var contribution = new PersonProjectContribution();
+        contribution.setId(contributionId);
+
+        var project = new Project();
+        project.setId(projectId);
+        project.getPersons().add(contribution);
+
+        when(projectRepository.findById(projectId)).thenReturn(Optional.of(project));
+        when(personProjectContributionService.findOne(contributionId)).thenReturn(contribution);
+
+        // when
+        projectService.removePerson(projectId, contributionId);
+
+        // then
+        verify(applicationEventPublisher).publishEvent(
+            FundingReindexRequestEvent.forProject(projectId));
+    }
+
+    @Test
     public void shouldAddOrganisationToProject() {
         // given
         var projectId = 1;
@@ -1105,6 +1161,39 @@ public class ProjectServiceTest {
 
         // when
         var result = projectService.findActiveProjectsForOrganisationUnit(1, 2022, pageable);
+
+        // then
+        assertTrue(result.isEmpty());
+        verify(searchService, never()).runQuery(any(Query.class), any(), eq(ProjectIndex.class),
+            eq("project"));
+    }
+
+    @Test
+    public void shouldFindSharedProjectsOfCollaborators() {
+        // given
+        var pageable = PageRequest.of(0, 10);
+        when(projectCollaborationLookup.findSharedProjectIds(1, 2, 2020, 2024))
+            .thenReturn(Set.of(10, 11));
+        var expectedPage = new PageImpl<>(List.of(new ProjectIndex()), pageable, 1);
+        when(searchService.runQuery(any(Query.class), eq(pageable), eq(ProjectIndex.class),
+            eq("project"))).thenReturn(expectedPage);
+
+        // when
+        var result = projectService.findSharedProjects(1, 2, 2020, 2024, pageable);
+
+        // then
+        assertEquals(expectedPage, result);
+    }
+
+    @Test
+    public void shouldReturnEmptyPageWhenCollaboratorsShareNoProjects() {
+        // given
+        var pageable = PageRequest.of(0, 10);
+        when(projectCollaborationLookup.findSharedProjectIds(1, 2, 2020, 2024))
+            .thenReturn(Set.of());
+
+        // when
+        var result = projectService.findSharedProjects(1, 2, 2020, 2024, pageable);
 
         // then
         assertTrue(result.isEmpty());
