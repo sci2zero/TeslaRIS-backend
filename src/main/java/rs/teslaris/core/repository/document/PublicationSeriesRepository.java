@@ -16,7 +16,9 @@ public interface PublicationSeriesRepository extends JpaRepository<PublicationSe
     boolean hasProceedings(Integer publicationSeriesId);
 
     @Modifying
-    @Query("UPDATE Proceedings p SET p.publicationSeries = null WHERE p.publicationSeries.id = :publicationSeriesId")
+    @Query("UPDATE Proceedings p SET p.publicationSeries = null, " +
+        "p.lastModification = CURRENT_TIMESTAMP " +
+        "WHERE p.publicationSeries.id = :publicationSeriesId")
     void unbindProceedings(Integer publicationSeriesId);
 
     @Query("SELECT CASE WHEN COUNT(p) > 0 THEN TRUE ELSE FALSE END " +

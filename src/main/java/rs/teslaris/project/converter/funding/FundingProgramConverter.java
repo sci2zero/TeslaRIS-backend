@@ -46,9 +46,11 @@ public class FundingProgramConverter {
         dto.setDateFrom(fundingProgram.getDateFrom());
         dto.setDateTo(fundingProgram.getDateTo());
 
-        dto.setFunderId(fundingProgram.getFunder().getId());
-        dto.setFunderName(MultilingualContentConverter.getMultilingualContentDTO(
-            fundingProgram.getFunder().getName()));
+        if (Objects.nonNull(fundingProgram.getFunder())) {
+            dto.setFunderId(fundingProgram.getFunder().getId());
+            dto.setFunderName(MultilingualContentConverter.getMultilingualContentDTO(
+                fundingProgram.getFunder().getName()));
+        }
 
         dto.setOaMandated(fundingProgram.getOaMandated());
         dto.setOaMandateUrl(fundingProgram.getOaMandateUrl());

@@ -23,19 +23,27 @@ public interface PublisherRepository extends JpaRepository<Publisher, Integer> {
     boolean hasPublishedThesis(Integer publisherId);
 
     @Modifying
-    @Query("UPDATE IntellectualProperty ip SET ip.publisher = null WHERE ip.publisher.id = :publisherId")
+    @Query("UPDATE IntellectualProperty ip SET ip.publisher = null, " +
+        "ip.lastModification = CURRENT_TIMESTAMP " +
+        "WHERE ip.publisher.id = :publisherId")
     void unbindIntellectualProperty(Integer publisherId);
 
     @Modifying
-    @Query("UPDATE Proceedings p SET p.publisher = null WHERE p.publisher.id = :publisherId")
+    @Query("UPDATE Proceedings p SET p.publisher = null, " +
+        "p.lastModification = CURRENT_TIMESTAMP " +
+        "WHERE p.publisher.id = :publisherId")
     void unbindProceedings(Integer publisherId);
 
     @Modifying
-    @Query("UPDATE IntangibleProduct s SET s.publisher = null WHERE s.publisher.id = :publisherId")
+    @Query("UPDATE IntangibleProduct s SET s.publisher = null, " +
+        "s.lastModification = CURRENT_TIMESTAMP " +
+        "WHERE s.publisher.id = :publisherId")
     void unbindIntangibleProduct(Integer publisherId);
 
     @Modifying
-    @Query("UPDATE Thesis t SET t.publisher = null WHERE t.publisher.id = :publisherId")
+    @Query("UPDATE Thesis t SET t.publisher = null, " +
+        "t.lastModification = CURRENT_TIMESTAMP " +
+        "WHERE t.publisher.id = :publisherId")
     void unbindThesis(Integer publisherId);
 
     @Query(value = "SELECT * FROM publishers p WHERE p.id = :publisherId", nativeQuery = true)

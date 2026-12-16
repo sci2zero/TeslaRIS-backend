@@ -1,6 +1,7 @@
 package rs.teslaris.core.export;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.Date;
 import java.util.List;
 import java.util.Set;
@@ -24,9 +25,11 @@ import rs.teslaris.core.model.project.ProjectStatus;
  */
 public interface ProjectExportSource {
 
-    Page<ProjectRecord> findAllModifiedProjects(Pageable pageable, boolean allTime);
+    Page<ProjectRecord> findAllModifiedProjects(Pageable pageable, boolean allTime, Date since,
+                                                Collection<Integer> failedIds);
 
-    Page<FundingRecord> findAllModifiedFundings(Pageable pageable, boolean allTime);
+    Page<FundingRecord> findAllModifiedFundings(Pageable pageable, boolean allTime, Date since,
+                                                Collection<Integer> failedIds);
 
     /**
      * Marks the projects of a person as changed, so the next export takes them and their

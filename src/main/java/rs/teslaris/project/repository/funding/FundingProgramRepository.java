@@ -1,5 +1,6 @@
 package rs.teslaris.project.repository.funding;
 
+import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
@@ -15,4 +16,6 @@ public interface FundingProgramRepository extends JpaRepository<FundingProgram, 
     @Query("SELECT COUNT(fp) > 0 FROM FundingProgram fp " +
         "WHERE fp.totalAmount.currency.id = :currencyId")
     boolean isCurrencyInUse(Integer currencyId);
+
+    List<FundingProgram> findByFunderId(Integer funderId);
 }

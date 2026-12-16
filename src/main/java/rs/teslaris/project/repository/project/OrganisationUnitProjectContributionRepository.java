@@ -17,4 +17,7 @@ public interface OrganisationUnitProjectContributionRepository
     @Query("SELECT oupc FROM OrganisationUnitProjectContribution oupc " +
         "WHERE oupc.project.id = :projectId")
     List<OrganisationUnitProjectContribution> findByProjectId(Integer projectId);
+
+    List<OrganisationUnitProjectContribution> findByOrganisationUnitId(
+        Integer organisationUnitId);
 }

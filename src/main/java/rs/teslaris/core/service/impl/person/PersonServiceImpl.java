@@ -64,6 +64,7 @@ import rs.teslaris.core.dto.person.PersonUserResponseDTO;
 import rs.teslaris.core.dto.person.PersonalInfoDTO;
 import rs.teslaris.core.dto.person.PostalAddressDTO;
 import rs.teslaris.core.dto.person.involvement.InvolvementDTO;
+import rs.teslaris.core.export.ProjectExportSource;
 import rs.teslaris.core.indexmodel.DocumentPublicationType;
 import rs.teslaris.core.indexmodel.EntityType;
 import rs.teslaris.core.indexmodel.PersonIndex;
@@ -87,6 +88,7 @@ import rs.teslaris.core.model.person.PersonNameType;
 import rs.teslaris.core.model.person.PersonalInfo;
 import rs.teslaris.core.model.person.PostalAddress;
 import rs.teslaris.core.model.user.User;
+import rs.teslaris.core.repository.document.DocumentRepository;
 import rs.teslaris.core.repository.document.PersonContributionRepository;
 import rs.teslaris.core.repository.identifier.PersonIdentifierRepository;
 import rs.teslaris.core.repository.person.ExpertiseOrSkillRepository;
@@ -175,6 +177,10 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
     private final PersonNameService personNameService;
 
     private final PersonContributionRepository personContributionRepository;
+
+    private final DocumentRepository documentRepository;
+
+    private final ProjectExportSource projectExportSource;
 
     private final IndexBulkUpdateService indexBulkUpdateService;
 
@@ -1054,6 +1060,8 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
                 "This person is already in use.");
         }
 
+        markRecordsOfPersonChanged(personId);
+
         personContributionRepository.deletePersonEventContributions(personId);
         personContributionRepository.deletePersonPublicationsSeriesContributions(personId);
 
@@ -1074,6 +1082,8 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
             throw new PersonReferenceConstraintViolationException(
                 "This person is already in use.");
         }
+
+        markRecordsOfPersonChanged(personId);
 
         personContributionRepository.deleteInstitutionsForForPersonContributions(personId);
         personContributionRepository
@@ -1142,16 +1152,11 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
     }
 
     public void deletePersonPublications(Integer personId, boolean switchToUnmanaged) {
-        int pageNumber = 0;
-        int chunkSize = 100;
-        boolean hasNextPage = true;
+        var firstPage = fetchDocumentContributions(personId, 0);
 
-        while (hasNextPage) {
-
-            List<PersonDocumentContribution> chunk =
-                personContributionRepository.fetchAllPersonDocumentContributions(personId,
-                        PageRequest.of(pageNumber, chunkSize, Sort.by(Sort.Direction.ASC, "id")))
-                    .getContent();
+        for (int pageNumber = firstPage.getTotalPages() - 1; pageNumber >= 0; pageNumber--) {
+            var chunk = pageNumber == 0 ? firstPage :
+                fetchDocumentContributions(personId, pageNumber);
 
             chunk.forEach((contribution) -> {
                 var index =
@@ -1226,10 +1231,19 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
                     contribution.getDocument().setDeleted(true);
                 }
             });
-
-            pageNumber++;
-            hasNextPage = chunk.size() == chunkSize;
         }
+    }
+
+    private Page<PersonDocumentContribution> fetchDocumentContributions(Integer personId,
+                                                                        int pageNumber) {
+        return personContributionRepository.fetchAllPersonDocumentContributions(personId,
+            PageRequest.of(pageNumber, 100, Sort.by(Sort.Direction.ASC, "id")));
+    }
+
+    private void markRecordsOfPersonChanged(Integer personId) {
+        documentRepository.markContributionsOfPersonChanged(personId);
+        personContributionRepository.markPublicationSeriesOfPersonChanged(personId);
+        projectExportSource.markProjectsOfPersonChanged(personId);
     }
 
     public void deleteOrUnbindPersonRelatedIndexes(Integer personId) {

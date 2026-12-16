@@ -1,5 +1,7 @@
 package rs.teslaris.core.repository.document;
 
+import java.util.Collection;
+import java.util.Date;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -12,9 +14,11 @@ import rs.teslaris.core.model.document.Conference;
 public interface ConferenceRepository extends JpaRepository<Conference, Integer> {
 
     @Query(value = "SELECT * FROM conferences c WHERE " +
-        "(:allTime = TRUE OR c.last_modification >= CURRENT_TIMESTAMP - INTERVAL '1 DAY') " +
+        "(:allTime = TRUE OR c.last_modification >= :since " +
+        "OR c.id IN (:failedIds)) " +
         "ORDER BY c.id", nativeQuery = true)
-    Page<Conference> findAllModified(Pageable pageable, boolean allTime);
+    Page<Conference> findAllModified(Pageable pageable, boolean allTime, Date since,
+                                     Collection<Integer> failedIds);
 
     @Query("SELECT c FROM Conference c WHERE c.confId = :confId")
     Optional<Conference> findConferenceByConfId(String confId);

@@ -1,6 +1,7 @@
 package rs.teslaris.exporter.service.impl;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
@@ -15,9 +16,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataAccessResourceFailureException;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
@@ -26,14 +25,20 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import rs.teslaris.exporter.model.common.BaseExportEntity;
+import rs.teslaris.exporter.model.common.CommonExportState;
 import rs.teslaris.exporter.model.common.ExportFunding;
 import rs.teslaris.exporter.model.common.ExportProject;
 import rs.teslaris.exporter.model.common.ExportPublicationType;
+import rs.teslaris.exporter.util.ModifiedEntitySource;
 
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class CommonExportWorkerImpl {
+
+    private static final Duration RUN_OVERLAP = Duration.ofHours(1);
+
+    private static final List<Integer> NO_IDS = List.of(-1);
 
     private final MongoTemplate mongoTemplate;
 
@@ -47,48 +52,89 @@ public class CommonExportWorkerImpl {
     @Value("${mongo.unavailable-retry-after-seconds:300}")
     private long mongoUnavailableRetryAfterSeconds;
 
+    @Value("${export-to-common.failed-run-threshold:10}")
+    private int failedRunThreshold;
+
 
     @Transactional(propagation = Propagation.REQUIRED, readOnly = true)
     public <T, E> void exportEntities(
-        BiFunction<Pageable, Boolean, Page<T>> repositoryFunction,
+        ModifiedEntitySource<T> repositoryFunction,
         BiFunction<T, Boolean, E> converter,
         Class<E> exportClass,
         Function<T, Integer> idGetter,
         boolean allTime,
-        ExportPublicationType exportPublicationType
+        ExportPublicationType exportPublicationType,
+        String entityType
     ) {
+        var runStart = new Date();
+        var state = mongoTemplate.findById(entityType, CommonExportState.class);
+        var exportAll = allTime || Objects.isNull(state);
+        var since = exportAll ? new Date(0) :
+            Date.from(state.getLastSuccessfulRun().toInstant().minus(RUN_OVERLAP));
+        var retriedIds = exportAll || state.getFailedIds().isEmpty() ? NO_IDS :
+            state.getFailedIds();
+        var failedIds = new TreeSet<Integer>();
+
         int pageNumber = 0;
         int chunkSize = 100;
         boolean hasNextPage = true;
 
         while (hasNextPage) {
             List<T> chunk =
-                repositoryFunction.apply(PageRequest.of(pageNumber, chunkSize), allTime)
-                    .getContent();
+                repositoryFunction.findAllModified(PageRequest.of(pageNumber, chunkSize),
+                    exportAll, since, retriedIds).getContent();
 
             for (T entity : chunk) {
-                var query = new Query();
-                query.addCriteria(Criteria.where("database_id").is(idGetter.apply(entity)));
+                var databaseId = idGetter.apply(entity);
 
-                if (Objects.nonNull(exportPublicationType)) {
-                    query.addCriteria(Criteria.where("type").is(exportPublicationType.name()));
+                try {
+                    var query = new Query();
+                    query.addCriteria(Criteria.where("database_id").is(databaseId));
+
+                    if (Objects.nonNull(exportPublicationType)) {
+                        query.addCriteria(
+                            Criteria.where("type").is(exportPublicationType.name()));
+                    }
+
+                    var exportEntry = converter.apply(entity, true);
+
+                    if (isTombstone(exportEntry) &&
+                        markExistingRecordDeleted(query, exportClass)) {
+                        continue;
+                    }
+
+                    var removalQuery = Query.of(query).limit(1);
+                    mongoTemplate.remove(removalQuery, exportClass);
+                    mongoTemplate.save(exportEntry);
+                } catch (DataAccessResourceFailureException e) {
+                    throw e;
+                } catch (Exception e) {
+                    failedIds.add(databaseId);
+                    log.warn("Skipped {} with ID {}{} in common export. Reason: {}",
+                        exportClass.getSimpleName(), databaseId,
+                        Objects.nonNull(exportPublicationType) ?
+                            " (" + exportPublicationType.name() + ")" : "",
+                        e.getMessage(), e);
                 }
-
-                var exportEntry = converter.apply(entity, true);
-
-                if (isTombstone(exportEntry) &&
-                    markExistingRecordDeleted(query, exportClass)) {
-                    continue;
-                }
-
-                var removalQuery = Query.of(query).limit(1);
-                mongoTemplate.remove(removalQuery, exportClass);
-                mongoTemplate.save(exportEntry);
             }
 
             pageNumber++;
             hasNextPage = chunk.size() == chunkSize;
         }
+
+        saveState(entityType, runStart, failedIds);
+    }
+
+    private void saveState(String entityType, Date runStart, Set<Integer> failedIds) {
+        if (failedIds.size() >= Math.max(failedRunThreshold, 1)) {
+            log.error("Common export of {} failed, because {} records were skipped and the limit " +
+                    "is {}. The next run covers the same period again. Skipped IDs: {}", entityType,
+                failedIds.size(), failedRunThreshold, failedIds);
+            return;
+        }
+
+        mongoTemplate.save(
+            new CommonExportState(entityType, runStart, new ArrayList<>(failedIds)));
     }
 
     public long linkProjectFundings() {

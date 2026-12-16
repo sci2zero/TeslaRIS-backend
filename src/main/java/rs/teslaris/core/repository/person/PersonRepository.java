@@ -1,5 +1,7 @@
 package rs.teslaris.core.repository.person;
 
+import java.util.Collection;
+import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
@@ -106,10 +108,12 @@ public interface PersonRepository extends JpaRepository<Person, Integer> {
     boolean existsByWebOfScienceId(String webOfScienceResearcherId, Integer id);
 
     @Query(value = "SELECT * FROM persons p WHERE " +
-        "(:allTime = TRUE OR p.last_modification >= CURRENT_TIMESTAMP - INTERVAL '1 DAY') AND " +
+        "(:allTime = TRUE OR p.last_modification >= :since " +
+        "OR p.id IN (:failedIds)) AND " +
         "p.approve_status = 1 " +
         "ORDER BY p.id", nativeQuery = true)
-    Page<Person> findAllModified(Pageable pageable, boolean allTime);
+    Page<Person> findAllModified(Pageable pageable, boolean allTime, Date since,
+                                 Collection<Integer> failedIds);
 
     @Query("SELECT i.organisationUnit.id FROM Involvement i WHERE " +
         "i.personInvolved.id = :personId AND " +

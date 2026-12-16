@@ -16,12 +16,15 @@ public interface EventRepository extends JpaRepository<Event, Integer> {
     boolean hasProceedings(Integer eventId);
 
     @Modifying
-    @Query("UPDATE ProceedingsPublication pp SET pp.deleted = true " +
+    @Query("UPDATE ProceedingsPublication pp SET pp.deleted = true, " +
+        "pp.lastModification = CURRENT_TIMESTAMP " +
         "WHERE pp.proceedings.event.id = :eventId")
     void deleteAllPublicationsInEvent(Integer eventId);
 
     @Modifying
-    @Query("UPDATE Proceedings p SET p.deleted = true WHERE p.event.id = :eventId")
+    @Query("UPDATE Proceedings p SET p.deleted = true, " +
+        "p.lastModification = CURRENT_TIMESTAMP " +
+        "WHERE p.event.id = :eventId")
     void deleteAllProceedingsInEvent(Integer eventId);
 
     @Query(value = "SELECT *, 0 AS clazz_ FROM conferences WHERE " +

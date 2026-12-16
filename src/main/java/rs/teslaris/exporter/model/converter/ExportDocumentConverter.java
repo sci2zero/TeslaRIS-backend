@@ -64,6 +64,7 @@ import rs.teslaris.core.model.oaipmh.publication.Publication;
 import rs.teslaris.core.model.oaipmh.publication.PublishedIn;
 import rs.teslaris.core.repository.document.DocumentRepository;
 import rs.teslaris.core.repository.document.ThesisResearchOutputRepository;
+import rs.teslaris.core.util.exceptionhandling.exception.LoadingException;
 import rs.teslaris.core.util.functional.Triple;
 import rs.teslaris.core.util.persistence.IdentifierUtil;
 import rs.teslaris.core.util.search.CollectionOperations;
@@ -457,7 +458,7 @@ public class ExportDocumentConverter extends ExportConverterBase {
 
         commonExportDocument.setUris(new ArrayList<>(document.getUris().stream().toList()));
         document.getFileItems().forEach(fileItem -> {
-            if (fileItem.getIsVerifiedData() &&
+            if (Boolean.TRUE.equals(fileItem.getIsVerifiedData()) &&
                 fileItem.getAccessRights().equals(AccessRights.OPEN_ACCESS)) {
                 commonExportDocument.getUris()
                     .add(baseFrontendUrl + "api/file/" + fileItem.getServerFilename());
@@ -473,7 +474,7 @@ public class ExportDocumentConverter extends ExportConverterBase {
             }
         });
         document.getProofs().forEach(fileItem -> {
-            if (fileItem.getIsVerifiedData() &&
+            if (Boolean.TRUE.equals(fileItem.getIsVerifiedData()) &&
                 fileItem.getAccessRights().equals(AccessRights.OPEN_ACCESS)) {
                 commonExportDocument.getUris()
                     .add(baseFrontendUrl + "api/file/" + fileItem.getServerFilename());
@@ -586,25 +587,33 @@ public class ExportDocumentConverter extends ExportConverterBase {
         return exportContribution;
     }
 
+    private static String thesisDocumentDate(ExportDocument exportDocument) {
+        var documentDate = exportDocument.getDocumentDate();
+
+        return Objects.nonNull(documentDate) && documentDate.length() == 4 ?
+            documentDate + "-01-01" : documentDate;
+    }
+
     private static Triple<Set<Integer>, Set<Integer>, Set<Integer>> getRelatedInstitutions(
         Document document) {
         var relations = new HashSet<Integer>();
         var activeRelations = new HashSet<Integer>();
         var yearOfPublicationRelations = new HashSet<Integer>();
 
-        documentPublicationIndexRepository.findDocumentPublicationIndexByDatabaseId(
-                document.getId())
-            .ifPresent(documentIndex -> {
-                relations.addAll(documentIndex.getOrganisationUnitIds());
-                yearOfPublicationRelations.addAll(
-                    documentIndex.getOrganisationUnitIdsYearOfPublication());
+        var documentIndex = documentPublicationIndexRepository
+            .findDocumentPublicationIndexByDatabaseId(document.getId())
+            .orElseThrow(() -> new LoadingException(
+                "Document with ID " + document.getId() + " is not indexed."));
 
-                if (documentIndex.getType().equals(DocumentPublicationType.THESIS.name())) {
-                    activeRelations.addAll(documentIndex.getOrganisationUnitIdsActive());
-                } else {
-                    activeRelations.addAll(relations);
-                }
-            });
+        relations.addAll(documentIndex.getOrganisationUnitIds());
+        yearOfPublicationRelations.addAll(
+            documentIndex.getOrganisationUnitIdsYearOfPublication());
+
+        if (documentIndex.getType().equals(DocumentPublicationType.THESIS.name())) {
+            activeRelations.addAll(documentIndex.getOrganisationUnitIdsActive());
+        } else {
+            activeRelations.addAll(relations);
+        }
 
         if (document instanceof Proceedings) {
             relations.addAll(
@@ -1122,7 +1131,7 @@ public class ExportDocumentConverter extends ExportConverterBase {
             } else {
                 dimPublication.getFields()
                     .add(new DimField("dc", "date", "issued", null, null, null,
-                        exportDocument.getDocumentDate() + "-01-01"));
+                        thesisDocumentDate(exportDocument)));
             }
 
             if (StringUtil.valueExists(exportDocument.getOfficialFileName())) {
@@ -1297,7 +1306,7 @@ public class ExportDocumentConverter extends ExportConverterBase {
                     .add(exportDocument.getThesisDefenceDate()
                         .format(DateTimeFormatter.ISO_LOCAL_DATE));
             } else {
-                dcPublication.getDate().add(exportDocument.getDocumentDate() + "-01-01");
+                dcPublication.getDate().add(thesisDocumentDate(exportDocument));
             }
 
             if (StringUtil.valueExists(exportDocument.getOfficialFileName())) {

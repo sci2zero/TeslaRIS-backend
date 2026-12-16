@@ -38,6 +38,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import rs.teslaris.core.annotation.Traceable;
 import rs.teslaris.core.applicationevent.OrganisationUnitDeletedEvent;
+import rs.teslaris.core.applicationevent.OrganisationUnitForceDeletionEvent;
 import rs.teslaris.core.applicationevent.OrganisationUnitSignificantChangeEvent;
 import rs.teslaris.core.applicationevent.PublicVisibilityChangedEvent;
 import rs.teslaris.core.applicationevent.RevisionCreateEvent;
@@ -1272,11 +1273,17 @@ public class OrganisationUnitServiceImpl extends JPAServiceImpl<OrganisationUnit
     @Transactional
     @CacheEvict(cacheNames = CachingConfiguration.OU_HIERARCHY_CACHE, allEntries = true)
     public void forceDeleteOrganisationUnit(Integer organisationUnitId) {
+        organisationUnitRepository.markPersonsOfOrganisationUnitChanged(organisationUnitId);
+        organisationUnitRepository.markSubUnitsOfOrganisationUnitChanged(organisationUnitId);
+
         organisationUnitRepository.deleteInvolvementsForOrganisationUnit(organisationUnitId);
         organisationUnitRepository.deleteRelationsForOrganisationUnit(organisationUnitId);
 
         // Migrate to non-managed OU for theses
         migrateThesesToUnmanagedOU(organisationUnitId);
+
+        applicationEventPublisher.publishEvent(
+            new OrganisationUnitForceDeletionEvent(organisationUnitId));
 
         // Delete all institutional editors and their user account index
         organisationUnitRepository.fetchInstitutionalEditorsForOrganisationUnit(organisationUnitId)
@@ -1297,16 +1304,10 @@ public class OrganisationUnitServiceImpl extends JPAServiceImpl<OrganisationUnit
     }
 
     public void migrateThesesToUnmanagedOU(Integer organisationUnitId) {
-        int pageNumber = 0;
-        int chunkSize = 100;
-        boolean hasNextPage = true;
+        var firstPage = fetchTheses(organisationUnitId, 0);
 
-        while (hasNextPage) {
-
-            List<Thesis> chunk =
-                organisationUnitRepository.fetchAllThesesForOU(organisationUnitId,
-                        PageRequest.of(pageNumber, chunkSize, Sort.by(Sort.Direction.ASC, "id")))
-                    .getContent();
+        for (int pageNumber = firstPage.getTotalPages() - 1; pageNumber >= 0; pageNumber--) {
+            var chunk = pageNumber == 0 ? firstPage : fetchTheses(organisationUnitId, pageNumber);
 
             chunk.forEach((thesis) -> {
                 thesis.getOrganisationUnit().getName().forEach(mc -> {
@@ -1317,10 +1318,12 @@ public class OrganisationUnitServiceImpl extends JPAServiceImpl<OrganisationUnit
 
                 thesis.setOrganisationUnit(null);
             });
-
-            pageNumber++;
-            hasNextPage = chunk.size() == chunkSize;
         }
+    }
+
+    private Page<Thesis> fetchTheses(Integer organisationUnitId, int pageNumber) {
+        return organisationUnitRepository.fetchAllThesesForOU(organisationUnitId,
+            PageRequest.of(pageNumber, 100, Sort.by(Sort.Direction.ASC, "id")));
     }
 
     @Override

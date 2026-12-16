@@ -14,6 +14,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -52,6 +53,7 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.multipart.MultipartFile;
+import rs.teslaris.core.applicationevent.OrganisationUnitForceDeletionEvent;
 import rs.teslaris.core.applicationevent.PublicVisibilityChangedEvent;
 import rs.teslaris.core.dto.commontypes.CrisContextInformationDTO;
 import rs.teslaris.core.dto.commontypes.GeoLocationDTO;
@@ -74,6 +76,7 @@ import rs.teslaris.core.model.commontypes.ProfilePhotoOrLogo;
 import rs.teslaris.core.model.commontypes.ResearchArea;
 import rs.teslaris.core.model.document.DocumentFile;
 import rs.teslaris.core.model.document.License;
+import rs.teslaris.core.model.document.Thesis;
 import rs.teslaris.core.model.institution.OrganisationUnit;
 import rs.teslaris.core.model.institution.OrganisationUnitRelationType;
 import rs.teslaris.core.model.institution.OrganisationUnitsRelation;
@@ -937,10 +940,37 @@ public class OrganisationUnitServiceTest {
         organisationUnitService.forceDeleteOrganisationUnit(organisationUnitId);
 
         // Then
-        verify(organisationUnitRepository, times(1))
+        var order = inOrder(organisationUnitRepository);
+        order.verify(organisationUnitRepository)
+            .markPersonsOfOrganisationUnitChanged(organisationUnitId);
+        order.verify(organisationUnitRepository)
+            .markSubUnitsOfOrganisationUnitChanged(organisationUnitId);
+        order.verify(organisationUnitRepository)
             .deleteInvolvementsForOrganisationUnit(organisationUnitId);
-        verify(organisationUnitRepository, times(1))
+        order.verify(organisationUnitRepository)
             .deleteRelationsForOrganisationUnit(organisationUnitId);
+        verify(applicationEventPublisher).publishEvent(
+            new OrganisationUnitForceDeletionEvent(organisationUnitId));
+    }
+
+    @Test
+    void shouldMigrateThesesFromTheLastPageToTheFirst() {
+        // Given
+        var organisationUnitId = 1;
+        var requestedPages = new ArrayList<Integer>();
+
+        when(organisationUnitRepository.fetchAllThesesForOU(eq(organisationUnitId), any()))
+            .thenAnswer(invocation -> {
+                Pageable pageable = invocation.getArgument(1);
+                requestedPages.add(pageable.getPageNumber());
+                return new PageImpl<Thesis>(List.of(), pageable, 250);
+            });
+
+        // When
+        organisationUnitService.migrateThesesToUnmanagedOU(organisationUnitId);
+
+        // Then
+        assertEquals(List.of(0, 2, 1), requestedPages);
     }
 
     @Test

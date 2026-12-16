@@ -1,5 +1,7 @@
 package rs.teslaris.project.repository.project;
 
+import java.util.Collection;
+import java.util.Date;
 import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -28,9 +30,11 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
     boolean isCurrencyInUse(Integer currencyId);
 
     @Query(value = "SELECT * FROM projects p WHERE " +
-        "(:allTime = TRUE OR p.last_modification >= CURRENT_TIMESTAMP - INTERVAL '1 DAY') " +
+        "(:allTime = TRUE OR p.last_modification >= :since " +
+        "OR p.id IN (:failedIds)) " +
         "ORDER BY p.id", nativeQuery = true)
-    Page<Project> findAllModified(Pageable pageable, boolean allTime);
+    Page<Project> findAllModified(Pageable pageable, boolean allTime, Date since,
+                                  Collection<Integer> failedIds);
 
     @Query("SELECT p.id FROM Project p WHERE lower(p.nationalId) = lower(:nationalId) " +
         "ORDER BY p.id")

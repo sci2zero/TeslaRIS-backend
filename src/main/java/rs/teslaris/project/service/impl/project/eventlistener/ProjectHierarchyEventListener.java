@@ -15,6 +15,7 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
+import rs.teslaris.core.applicationevent.OrganisationUnitForceDeletionEvent;
 import rs.teslaris.core.applicationevent.OrganisationUnitSignificantChangeEvent;
 import rs.teslaris.core.applicationevent.PersonEmploymentOUHierarchyStructureChangedEvent;
 import rs.teslaris.core.configuration.CachingConfiguration;
@@ -44,13 +45,23 @@ public class ProjectHierarchyEventListener {
             return;
         }
 
+        refreshProjectsOfOrganisationUnit(event.getOrganisationUnitId());
+    }
+
+    @Async("taskExecutor")
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+    public void handleOrganisationUnitForceDeletion(OrganisationUnitForceDeletionEvent event) {
+        refreshProjectsOfOrganisationUnit(event.organisationUnitId());
+    }
+
+    private void refreshProjectsOfOrganisationUnit(Integer organisationUnitId) {
         var hierarchyCache = cacheManager.getCache(CachingConfiguration.OU_HIERARCHY_CACHE);
         if (Objects.nonNull(hierarchyCache)) {
             hierarchyCache.clear();
         }
 
         refreshProjects(pageable -> projectIndexRepository.findByOrganisationUnitId(
-            event.getOrganisationUnitId(), pageable));
+            organisationUnitId, pageable));
     }
 
     @Async("taskExecutor")

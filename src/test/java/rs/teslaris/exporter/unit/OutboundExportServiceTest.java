@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -32,6 +33,9 @@ import org.springframework.test.util.ReflectionTestUtils;
 import rs.teslaris.core.model.document.JournalPublicationType;
 import rs.teslaris.core.model.institution.OrganisationUnit;
 import rs.teslaris.core.model.oaipmh.common.OAIPMHResponse;
+import rs.teslaris.core.model.oaipmh.dspaceinternal.Dim;
+import rs.teslaris.core.model.oaipmh.dspaceinternal.DimField;
+import rs.teslaris.core.model.oaipmh.dublincore.DC;
 import rs.teslaris.core.model.oaipmh.dublincore.DCType;
 import rs.teslaris.core.model.oaipmh.etdms.ETDMSThesis;
 import rs.teslaris.core.model.oaipmh.etdms.ThesisType;
@@ -256,6 +260,124 @@ public class OutboundExportServiceTest {
         assertTrue(valuesOf(query, "type").toString().contains("JOURNAL"));
         assertFalse(valuesOf(query, "type").toString().contains("THESIS"));
         assertTrue(valuesOf(query, "database_id").contains(5));
+    }
+
+    @Test
+    void shouldRestrictASingleRecordToTheTypesAndFiltersOfItsSet() {
+        // Given
+        var thesis = new ExportDocument();
+        thesis.setDatabaseId(51336);
+        thesis.setLastUpdated(new Date());
+        thesis.setType(ExportPublicationType.THESIS);
+
+        when(mongoTemplate.findOne(any(Query.class), eq(ExportDocument.class)))
+            .thenReturn(thesis);
+        when(organisationUnitService.findOne(any())).thenReturn(new OrganisationUnit());
+
+        // When
+        outboundExportService.listRequestedRecord("filterHandler", "dim",
+            "oai:CRIS.UNS:Theses/(TESLARIS)51336", new OAIPMHResponse());
+
+        // Then
+        var captor = ArgumentCaptor.forClass(Query.class);
+        verify(mongoTemplate).findOne(captor.capture(), eq(ExportDocument.class));
+        var query = captor.getValue().getQueryObject();
+
+        assertTrue(valuesOf(query, "type").toString().contains("THESIS"));
+        assertFalse(valuesOf(query, "type").toString().contains("JOURNAL"));
+        assertTrue(valuesOf(query, "open_access").contains(true));
+        assertTrue(acceptsAMissingField(query, "is_archived"));
+        assertTrue(acceptsAMissingField(query, "thesis_type"));
+        assertTrue(valuesOf(query, "deleted").contains(true));
+    }
+
+    @Test
+    void shouldReadTheSuffixOnlyAfterTheIdOfAnIdentifier() {
+        // Given
+        var journal = new ExportDocument();
+        journal.setDatabaseId(5);
+        journal.setLastUpdated(new Date());
+        journal.setType(ExportPublicationType.JOURNAL);
+
+        when(mongoTemplate.findOne(any(Query.class), eq(ExportDocument.class)))
+            .thenReturn(journal);
+
+        // When
+        outboundExportService.listRequestedRecord("suffixHandler", "dim",
+            "oai:CRIS_UNS:Publications/(CRIS_UNS)5_ps", new OAIPMHResponse());
+        outboundExportService.listRequestedRecord("suffixHandler", "dim",
+            "oai:CRIS_UNS:Publications/(CRIS_UNS)5", new OAIPMHResponse());
+
+        // Then
+        var captor = ArgumentCaptor.forClass(Query.class);
+        verify(mongoTemplate, times(2)).findOne(captor.capture(), eq(ExportDocument.class));
+        var suffixed = captor.getAllValues().get(0).getQueryObject();
+        var plain = captor.getAllValues().get(1).getQueryObject();
+
+        assertTrue(valuesOf(suffixed, "database_id").contains(5));
+        assertTrue(valuesOf(suffixed, "type").toString().contains("JOURNAL"));
+        assertFalse(valuesOf(suffixed, "type").toString().contains("THESIS"));
+
+        assertTrue(valuesOf(plain, "database_id").contains(5));
+        assertTrue(valuesOf(plain, "type").toString().contains("THESIS"));
+        assertFalse(valuesOf(plain, "type").toString().contains("JOURNAL"));
+    }
+
+    @Test
+    void shouldLeaveSuffixedTypesOutOfAnIdentifierWithoutSuffix() {
+        // Given
+        var thesis = new ExportDocument();
+        thesis.setDatabaseId(5);
+        thesis.setLastUpdated(new Date());
+        thesis.setType(ExportPublicationType.THESIS);
+
+        when(mongoTemplate.findOne(any(Query.class), eq(ExportDocument.class)))
+            .thenReturn(thesis);
+        when(organisationUnitService.findOne(any())).thenReturn(new OrganisationUnit());
+
+        // When
+        outboundExportService.listRequestedRecord("suffixHandler", "dim",
+            "oai:CRIS.UNS:Publications/(TESLARIS)5", new OAIPMHResponse());
+
+        // Then
+        var captor = ArgumentCaptor.forClass(Query.class);
+        verify(mongoTemplate).findOne(captor.capture(), eq(ExportDocument.class));
+        var query = captor.getValue().getQueryObject();
+
+        assertTrue(valuesOf(query, "type").toString().contains("THESIS"));
+        assertFalse(valuesOf(query, "type").toString().contains("JOURNAL"));
+    }
+
+    @Test
+    void shouldDropTheDayFromTheHandlerFormatForAPartialDate() {
+        // Given
+        var handler = new ExportHandlersConfigurationLoader.Handler("datedHandler", "1",
+            "name", "description", "sr",
+            true, "dd.MM.yyyy.", null, List.of(), List.of("oai_dc", "dim"), null, false, null,
+            Map.of("PROCEEDINGS_PUBLICATION", "(DEFAULT)Conference Paper@en"));
+
+        var dc = new DC();
+        dc.getType().add(new DCType("PROCEEDINGS_PUBLICATION", null, null));
+        dc.getDate().addAll(List.of("2022", "2022-11", "2022-11-05"));
+
+        var dim = new Dim();
+        dim.getFields().add(
+            new DimField("dc", "type", null, null, null, null, "PROCEEDINGS_PUBLICATION"));
+        dim.getFields().add(new DimField("dc", "date", "issued", null, null, null, "2022-11"));
+        dim.getFields().add(
+            new DimField("dc", "date", "available", null, null, null, "2022-11-05"));
+
+        // When
+        ExportConverterBase.applyCustomMappings(dc, ExportDataFormat.DUBLIN_CORE,
+            organisationUnitService, handler);
+        ExportConverterBase.applyCustomMappings(dim, ExportDataFormat.DSPACE_INTERNAL_MODEL,
+            organisationUnitService, handler);
+
+        // Then
+        assertEquals(List.of("2022", "11.2022.", "05.11.2022."), dc.getDate());
+        assertEquals(List.of("11.2022.", "05.11.2022."), dim.getFields().stream()
+            .filter(field -> field.getElement().equals("date"))
+            .map(DimField::getValue).toList());
     }
 
     @Test

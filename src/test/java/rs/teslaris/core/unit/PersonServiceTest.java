@@ -16,6 +16,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -63,6 +64,7 @@ import rs.teslaris.core.dto.person.PersonResponseDTO;
 import rs.teslaris.core.dto.person.PersonSnapshotDTO;
 import rs.teslaris.core.dto.person.PersonalInfoDTO;
 import rs.teslaris.core.dto.person.PostalAddressDTO;
+import rs.teslaris.core.export.ProjectExportSource;
 import rs.teslaris.core.indexmodel.PersonIndex;
 import rs.teslaris.core.indexrepository.DocumentPublicationIndexRepository;
 import rs.teslaris.core.indexrepository.PersonIndexRepository;
@@ -72,6 +74,7 @@ import rs.teslaris.core.model.commontypes.LanguageTag;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.commontypes.ProfilePhotoOrLogo;
 import rs.teslaris.core.model.document.License;
+import rs.teslaris.core.model.document.PersonDocumentContribution;
 import rs.teslaris.core.model.identifier.Identifier;
 import rs.teslaris.core.model.identifier.PersonIdentifier;
 import rs.teslaris.core.model.institution.OrganisationUnit;
@@ -86,6 +89,7 @@ import rs.teslaris.core.model.person.PersonNameType;
 import rs.teslaris.core.model.person.PersonalInfo;
 import rs.teslaris.core.model.person.PostalAddress;
 import rs.teslaris.core.model.person.Sex;
+import rs.teslaris.core.repository.document.DocumentRepository;
 import rs.teslaris.core.repository.document.PersonContributionRepository;
 import rs.teslaris.core.repository.identifier.PersonIdentifierRepository;
 import rs.teslaris.core.repository.person.InvolvementRepository;
@@ -180,6 +184,12 @@ public class PersonServiceTest {
 
     @Mock
     private CrisContextInformationService crisContextInformationService;
+    @Mock
+    private DocumentRepository documentRepository;
+
+    @Mock
+    private ProjectExportSource projectExportSource;
+
     @InjectMocks
     private PersonServiceImpl personService;
 
@@ -1046,6 +1056,32 @@ public class PersonServiceTest {
         verify(personIndexRepository, times(1)).delete(any(PersonIndex.class));
         verify(documentPublicationIndexRepository, times(6)).deleteByAuthorIdsAndType(anyInt(),
             anyString());
+
+        var order = inOrder(documentRepository, personContributionRepository, projectExportSource);
+        order.verify(documentRepository).markContributionsOfPersonChanged(personId);
+        order.verify(personContributionRepository).markPublicationSeriesOfPersonChanged(personId);
+        order.verify(projectExportSource).markProjectsOfPersonChanged(personId);
+        order.verify(personContributionRepository).deletePersonEventContributions(personId);
+    }
+
+    @Test
+    void shouldUnbindPublicationsFromTheLastPageToTheFirst() {
+        // Given
+        var personId = 1;
+        var requestedPages = new ArrayList<Integer>();
+
+        when(personContributionRepository.fetchAllPersonDocumentContributions(eq(personId), any()))
+            .thenAnswer(invocation -> {
+                Pageable pageable = invocation.getArgument(1);
+                requestedPages.add(pageable.getPageNumber());
+                return new PageImpl<PersonDocumentContribution>(List.of(), pageable, 250);
+            });
+
+        // When
+        personService.deletePersonPublications(personId, true);
+
+        // Then
+        assertEquals(List.of(0, 2, 1), requestedPages);
     }
 
     @Test
@@ -1097,6 +1133,10 @@ public class PersonServiceTest {
             times(1)).makePersonPublicationsSeriesContributionsPointToExternalContributor(personId);
         verify(personIndexRepository, times(1)).findByDatabaseId(personId);
         verifyNoInteractions(documentPublicationIndexRepository);
+
+        verify(documentRepository).markContributionsOfPersonChanged(personId);
+        verify(personContributionRepository).markPublicationSeriesOfPersonChanged(personId);
+        verify(projectExportSource).markProjectsOfPersonChanged(personId);
     }
 
     @Test

@@ -10,8 +10,6 @@ import java.util.function.Function;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -76,6 +74,7 @@ import rs.teslaris.exporter.model.converter.ExportProjectConverter;
 import rs.teslaris.exporter.model.converter.ExportPublicationSeriesConverter;
 import rs.teslaris.exporter.model.converter.ExportResearchAreaConverter;
 import rs.teslaris.exporter.service.interfaces.CommonExportService;
+import rs.teslaris.exporter.util.ModifiedEntitySource;
 
 @Service
 @RequiredArgsConstructor
@@ -162,7 +161,8 @@ public class CommonExportServiceImpl implements CommonExportService {
                 ExportOrganisationUnit.class,
                 OrganisationUnit::getId,
                 allTime,
-                null
+                null,
+                "ORGANISATION_UNIT"
             );
         } catch (Exception e) {
             log.error("Organisation Unit export set not completed due to an error.", e);
@@ -186,7 +186,8 @@ public class CommonExportServiceImpl implements CommonExportService {
                 ExportPerson.class,
                 Person::getId,
                 allTime,
-                null
+                null,
+                "PERSON"
             );
         } catch (Exception e) {
             log.error("Person export set not completed due to an error.", e);
@@ -210,7 +211,8 @@ public class CommonExportServiceImpl implements CommonExportService {
                 ExportEvent.class,
                 Conference::getId,
                 allTime,
-                null
+                null,
+                "CONFERENCE"
             );
 
             commonExportWorker.exportEntities(
@@ -219,7 +221,8 @@ public class CommonExportServiceImpl implements CommonExportService {
                 ExportEvent.class,
                 Exhibition::getId,
                 allTime,
-                null
+                null,
+                "EXHIBITION"
             );
 
             commonExportWorker.exportEntities(
@@ -228,7 +231,8 @@ public class CommonExportServiceImpl implements CommonExportService {
                 ExportEvent.class,
                 Course::getId,
                 allTime,
-                null
+                null,
+                "COURSE"
             );
 
             commonExportWorker.exportEntities(
@@ -237,7 +241,8 @@ public class CommonExportServiceImpl implements CommonExportService {
                 ExportEvent.class,
                 OtherEvent::getId,
                 allTime,
-                null
+                null,
+                "OTHER_EVENT"
             );
         } catch (Exception e) {
             log.error("Event export set not completed due to an error.", e);
@@ -294,7 +299,8 @@ public class CommonExportServiceImpl implements CommonExportService {
                 ExportProject.class,
                 ProjectExportSource.ProjectRecord::id,
                 allTime,
-                null
+                null,
+                "PROJECT"
             );
             linkFundings();
         } catch (Exception e) {
@@ -319,7 +325,8 @@ public class CommonExportServiceImpl implements CommonExportService {
                 ExportFunding.class,
                 ProjectExportSource.FundingRecord::id,
                 allTime,
-                null
+                null,
+                "FUNDING"
             );
             linkFundings();
         } catch (Exception e) {
@@ -344,7 +351,8 @@ public class CommonExportServiceImpl implements CommonExportService {
                 ExportResearchArea.class,
                 ResearchArea::getId,
                 allTime,
-                null
+                null,
+                "RESEARCH_AREA"
             );
         } catch (Exception e) {
             log.error("Research area export set not completed due to an error.", e);
@@ -569,7 +577,7 @@ public class CommonExportServiceImpl implements CommonExportService {
 
     @Async("taskExecutor")
     public <T, E> CompletableFuture<Void> exportEntitiesAsync(
-        BiFunction<Pageable, Boolean, Page<T>> repositoryFunction,
+        ModifiedEntitySource<T> repositoryFunction,
         BiFunction<T, Boolean, E> converter,
         Class<E> exportClass,
         Function<T, Integer> idGetter,
@@ -578,7 +586,7 @@ public class CommonExportServiceImpl implements CommonExportService {
     ) {
         try {
             commonExportWorker.exportEntities(repositoryFunction, converter, exportClass, idGetter,
-                allTime, exportPublicationType);
+                allTime, exportPublicationType, exportPublicationType.name());
         } catch (Exception e) {
             log.error("{} export set not completed in async thread due to an error. Reason: {}",
                 exportClass.getName(), e.getMessage(), e);

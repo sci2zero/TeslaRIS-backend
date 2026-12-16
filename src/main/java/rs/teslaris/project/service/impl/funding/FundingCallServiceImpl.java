@@ -325,7 +325,8 @@ public class FundingCallServiceImpl extends JPAServiceImpl<FundingCall>
             index.setProgramNameOtherSortable("");
         }
 
-        index.setFunderId(fundingCall.getFunder().getId());
+        index.setFunderId(Objects.nonNull(fundingCall.getFunder()) ?
+            fundingCall.getFunder().getId() : null);
 
         index.setDatabaseId(fundingCall.getId());
         index.setDateFrom(fundingCall.getDateFrom());

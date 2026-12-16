@@ -266,6 +266,7 @@ public class FundingProgramServiceImpl extends JPAServiceImpl<FundingProgram>
         if (Objects.nonNull(fundingProgram.getFunder())) {
             indexFunderFields(fundingProgram, index);
         } else {
+            index.setFunderId(null);
             index.setFunderNameSrSortable("");
             index.setFunderNameOtherSortable("");
         }

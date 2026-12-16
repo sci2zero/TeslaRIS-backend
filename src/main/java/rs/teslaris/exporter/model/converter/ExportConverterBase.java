@@ -3,7 +3,9 @@ package rs.teslaris.exporter.model.converter;
 import jakarta.annotation.PostConstruct;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
+import java.time.DateTimeException;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -13,6 +15,8 @@ import java.util.Objects;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.regex.Pattern;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
@@ -39,7 +43,12 @@ import rs.teslaris.exporter.util.ExportDataFormat;
 import rs.teslaris.exporter.util.ExportHandlersConfigurationLoader;
 
 @Component
+@Slf4j
 public class ExportConverterBase {
+
+    private static final Pattern FULL_ISO_DATE = Pattern.compile("\\d{4}-\\d{2}-\\d{2}");
+
+    private static final Pattern ISO_YEAR_MONTH = Pattern.compile("\\d{4}-\\d{2}");
 
     // Inherited classes should include
     // these static methods:
@@ -253,15 +262,8 @@ public class ExportConverterBase {
             }
 
             if (Objects.nonNull(handler.dateFormat())) {
-                var formatter = DateTimeFormatter.ofPattern(handler.dateFormat());
-                dublinCoreTarget.getDate().replaceAll(dateString -> {
-                    if (Objects.isNull(dateString) || !dateString.contains("-")) {
-                        return dateString;
-                    }
-
-                    return LocalDate.parse(dateString, DateTimeFormatter.ISO_LOCAL_DATE)
-                        .format(formatter);
-                });
+                dublinCoreTarget.getDate().replaceAll(
+                    dateString -> formatHandlerDate(dateString, handler.dateFormat()));
             }
         } else if (format.equals(ExportDataFormat.DSPACE_INTERNAL_MODEL)) {
             var typeField = ((Dim) convertedEntity).getFields().stream()
@@ -293,21 +295,40 @@ public class ExportConverterBase {
             }
 
             if (Objects.nonNull(handler.dateFormat())) {
-                var formatter = DateTimeFormatter.ofPattern(handler.dateFormat());
                 ((Dim) convertedEntity).getFields().stream()
                     .filter(field -> field.getElement().equals("date"))
-                    .forEach(dateField -> {
-                        if (Objects.isNull(dateField.getValue()) ||
-                            !dateField.getValue().contains("-")) {
-                            return;
-                        }
-
-                        dateField.setValue(
-                            LocalDate.parse(dateField.getValue(), DateTimeFormatter.ISO_LOCAL_DATE)
-                                .format(formatter));
-                    });
+                    .forEach(dateField -> dateField.setValue(
+                        formatHandlerDate(dateField.getValue(), handler.dateFormat())));
             }
         }
+    }
+
+    private static String formatHandlerDate(String dateString, String dateFormat) {
+        if (Objects.isNull(dateString)) {
+            return null;
+        }
+
+        try {
+            if (FULL_ISO_DATE.matcher(dateString).matches()) {
+                return LocalDate.parse(dateString).format(DateTimeFormatter.ofPattern(dateFormat));
+            }
+
+            if (ISO_YEAR_MONTH.matcher(dateString).matches()) {
+                return YearMonth.parse(dateString)
+                    .format(DateTimeFormatter.ofPattern(withoutDay(dateFormat)));
+            }
+
+            return dateString;
+        } catch (DateTimeException e) {
+            log.warn("Date '{}' could not be rendered in the handler format, kept as is. " +
+                "Reason: {}", dateString, e.getMessage());
+            return dateString;
+        }
+    }
+
+    private static String withoutDay(String dateFormat) {
+        return dateFormat.startsWith("d") ? dateFormat.replaceFirst("d+[^A-Za-z]*", "") :
+            dateFormat.replaceFirst("[^A-Za-z]*d+", "");
     }
 
     private static List<DCType> constructDCTypeFields(

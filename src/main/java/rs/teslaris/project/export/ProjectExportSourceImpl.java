@@ -3,6 +3,7 @@ package rs.teslaris.project.export;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -95,8 +96,10 @@ public class ProjectExportSourceImpl implements ProjectExportSource {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<ProjectRecord> findAllModifiedProjects(Pageable pageable, boolean allTime) {
-        var page = projectRepository.findAllModified(pageable, allTime);
+    public Page<ProjectRecord> findAllModifiedProjects(Pageable pageable, boolean allTime,
+                                                       Date since,
+                                                       Collection<Integer> failedIds) {
+        var page = projectRepository.findAllModified(pageable, allTime, since, failedIds);
         var pageData = loadPageData(page.getContent().stream()
             .filter(project -> !project.getDeleted()).map(Project::getId).toList());
         return page.map(project -> toRecord(project, pageData));
@@ -104,8 +107,10 @@ public class ProjectExportSourceImpl implements ProjectExportSource {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<FundingRecord> findAllModifiedFundings(Pageable pageable, boolean allTime) {
-        var page = fundingRepository.findAllModified(pageable, allTime);
+    public Page<FundingRecord> findAllModifiedFundings(Pageable pageable, boolean allTime,
+                                                       Date since,
+                                                       Collection<Integer> failedIds) {
+        var page = fundingRepository.findAllModified(pageable, allTime, since, failedIds);
         var pageData = loadPageData(page.getContent().stream()
             .filter(funding -> !funding.getDeleted() && Objects.nonNull(funding.getProject()))
             .map(funding -> funding.getProject().getId()).distinct().toList());

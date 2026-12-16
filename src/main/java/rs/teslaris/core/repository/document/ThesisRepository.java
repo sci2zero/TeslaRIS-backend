@@ -1,6 +1,8 @@
 package rs.teslaris.core.repository.document;
 
 import java.time.LocalDate;
+import java.util.Collection;
+import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
@@ -25,10 +27,12 @@ public interface ThesisRepository extends JpaRepository<Thesis, Integer> {
 
     @Query(value = "SELECT * FROM theses t WHERE " +
         "t.is_on_public_review = FALSE AND t.is_on_public_review_pause = FALSE AND " +
-        "(:allTime = TRUE OR t.last_modification >= CURRENT_TIMESTAMP - INTERVAL '1 DAY') AND " +
+        "(:allTime = TRUE OR t.last_modification >= :since " +
+        "OR t.id IN (:failedIds)) AND " +
         "t.approve_status = 1 " +
         "ORDER BY t.id", nativeQuery = true)
-    Page<Thesis> findAllModified(Pageable pageable, boolean allTime);
+    Page<Thesis> findAllModified(Pageable pageable, boolean allTime, Date since,
+                                 Collection<Integer> failedIds);
 
     @Query("SELECT t FROM Thesis t WHERE t.isOnPublicReview = TRUE")
     List<Thesis> findAllOnPublicReview();

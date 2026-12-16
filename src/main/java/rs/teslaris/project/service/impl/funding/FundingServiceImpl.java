@@ -448,6 +448,8 @@ public class FundingServiceImpl extends JPAServiceImpl<Funding> implements Fundi
 
         if (Objects.nonNull(funding.getFunder())) {
             indexFunderFields(funding, index);
+        } else {
+            index.setFunderId(null);
         }
 
         if (Objects.nonNull(funding.getProject())) {

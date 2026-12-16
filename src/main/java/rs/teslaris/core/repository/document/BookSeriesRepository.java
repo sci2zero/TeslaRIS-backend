@@ -1,5 +1,7 @@
 package rs.teslaris.core.repository.document;
 
+import java.util.Collection;
+import java.util.Date;
 import java.util.Optional;
 import java.util.Set;
 import org.springframework.data.domain.Page;
@@ -21,10 +23,12 @@ public interface BookSeriesRepository extends JpaRepository<BookSeries, Integer>
     Optional<BookSeries> findRaw(Integer bookSeriesId);
 
     @Query(value = "SELECT * FROM book_series bs WHERE " +
-        "(:allTime = TRUE OR bs.last_modification >= CURRENT_TIMESTAMP - INTERVAL '1 DAY') " +
+        "(:allTime = TRUE OR bs.last_modification >= :since " +
+        "OR bs.id IN (:failedIds)) " +
         "ORDER BY bs.id",
         nativeQuery = true)
-    Page<BookSeries> findAllModified(Pageable pageable, boolean allTime);
+    Page<BookSeries> findAllModified(Pageable pageable, boolean allTime, Date since,
+                                     Collection<Integer> failedIds);
 
     @Query("""
             SELECT DISTINCT inst.id
