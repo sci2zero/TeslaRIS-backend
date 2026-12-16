@@ -2,6 +2,7 @@ package rs.teslaris.researchinfrastructure.converter;
 
 import rs.teslaris.core.converter.commontypes.MultilingualContentConverter;
 import rs.teslaris.core.converter.commontypes.ResearchAreaConverter;
+import rs.teslaris.core.converter.document.DocumentFileConverter;
 import rs.teslaris.core.converter.person.PersonContributionConverter;
 import rs.teslaris.researchinfrastructure.dto.PersonResearchInfrastructureContributionDTO;
 import rs.teslaris.researchinfrastructure.model.PersonResearchInfrastructureContribution;
@@ -27,6 +28,8 @@ public class PersonResearchInfrastructureContributionConverter {
         dto.setUris(contribution.getUris());
         dto.setIsMainContributor(contribution.getIsMainContributor());
         dto.setIsInvitedContributor(contribution.getIsInvitedContributor());
+        dto.setProofs(contribution.getProofs().stream()
+            .map(DocumentFileConverter::toDTO).toList());
 
         return dto;
     }

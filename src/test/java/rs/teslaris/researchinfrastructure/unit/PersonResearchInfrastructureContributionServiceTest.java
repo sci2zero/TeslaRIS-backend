@@ -20,15 +20,18 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import rs.teslaris.core.dto.document.DocumentFileDTO;
 import rs.teslaris.core.dto.person.PersonNameDTO;
 import rs.teslaris.core.model.commontypes.ApproveStatus;
 import rs.teslaris.core.model.document.AffiliationStatement;
+import rs.teslaris.core.model.document.DocumentFile;
 import rs.teslaris.core.model.institution.OrganisationUnit;
 import rs.teslaris.core.model.person.Person;
 import rs.teslaris.core.model.person.PersonName;
 import rs.teslaris.core.model.person.PersonNameType;
 import rs.teslaris.core.service.interfaces.commontypes.MultilingualContentService;
 import rs.teslaris.core.service.interfaces.commontypes.ResearchAreaService;
+import rs.teslaris.core.service.interfaces.document.DocumentFileService;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
 import rs.teslaris.core.service.interfaces.person.PersonService;
 import rs.teslaris.core.util.exceptionhandling.exception.DateRangeException;
@@ -63,6 +66,9 @@ public class PersonResearchInfrastructureContributionServiceTest {
     @Mock
     private MultilingualContentService multilingualContentService;
 
+    @Mock
+    private DocumentFileService documentFileService;
+
     @InjectMocks
     private PersonResearchInfrastructureContributionServiceImpl contributionService;
 
@@ -80,7 +86,7 @@ public class PersonResearchInfrastructureContributionServiceTest {
         return person;
     }
 
-    // Contribution 10 of person 5 as OPERATOR on research infrastructure 1.
+    // Contribution 10 of person 5 as OPERATOR on research infrastructure 1, with proof 5.
     private static PersonResearchInfrastructureContribution contribution() {
         var affiliation = new AffiliationStatement();
         affiliation.setDisplayPersonName(
@@ -93,6 +99,11 @@ public class PersonResearchInfrastructureContributionServiceTest {
         contribution.setAffiliationStatement(affiliation);
         contribution.setContributionType(PersonResearchInfrastructureContributionType.OPERATOR);
         contribution.setResearchInfrastructure(researchInfrastructure(1));
+
+        var proof = new DocumentFile();
+        proof.setId(5);
+        proof.setServerFilename("file-5");
+        contribution.getProofs().add(proof);
         return contribution;
     }
 
@@ -121,6 +132,7 @@ public class PersonResearchInfrastructureContributionServiceTest {
         assertEquals(5, contributions.getFirst().getPersonId());
         assertEquals(PersonResearchInfrastructureContributionType.OPERATOR,
             contributions.getFirst().getContributionType());
+        assertEquals(5, contributions.getFirst().getProofs().getFirst().getId());
     }
 
     @Test
@@ -262,5 +274,57 @@ public class PersonResearchInfrastructureContributionServiceTest {
         // then
         assertEquals(1, contributions.size());
         assertEquals(LocalDate.of(2012, 1, 1), contributions.getFirst().getDateTo());
+    }
+
+    @Test
+    void shouldAddProofToContribution() {
+        // given
+        var contribution = contribution();
+        var proof = new DocumentFileDTO();
+        var documentFile = new DocumentFile();
+        documentFile.setId(6);
+        when(personResearchInfrastructureContributionRepository.findById(10))
+            .thenReturn(Optional.of(contribution));
+        when(documentFileService.saveNewDocument(proof, false)).thenReturn(documentFile);
+
+        // when
+        var added = contributionService.addProof(1, 10, proof);
+
+        // then
+        assertEquals(6, added.getId());
+        assertEquals(2, contribution.getProofs().size());
+        verify(personResearchInfrastructureContributionRepository).save(contribution);
+    }
+
+    @Test
+    void shouldDeleteProofOfContribution() {
+        // given
+        var contribution = contribution();
+        when(personResearchInfrastructureContributionRepository.findById(10))
+            .thenReturn(Optional.of(contribution));
+
+        // when
+        contributionService.deleteProof(1, 10, 5);
+
+        // then
+        assertTrue(contribution.getProofs().isEmpty());
+        verify(documentFileService).deleteDocumentFile("file-5");
+    }
+
+    @Test
+    void shouldRejectChangingProofOfAnotherContribution() {
+        // given
+        when(personResearchInfrastructureContributionRepository.findById(10))
+            .thenReturn(Optional.of(contribution()));
+        var proof = new DocumentFileDTO();
+        proof.setId(6);
+
+        // when / then
+        assertThrows(NotFoundException.class,
+            () -> contributionService.updateProof(1, 10, proof));
+        assertThrows(NotFoundException.class,
+            () -> contributionService.deleteProof(2, 10, 5));
+        verify(documentFileService, never()).editDocumentFile(any(), any());
+        verify(documentFileService, never()).deleteDocumentFile(any());
     }
 }
