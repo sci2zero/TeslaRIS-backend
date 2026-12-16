@@ -14,4 +14,8 @@ public interface PersonResearchInfrastructureContributionRepository
         "WHERE c.researchInfrastructure.id = :researchInfrastructureId " +
         "AND c.person IS NOT NULL")
     List<Integer> findContributorPersonIds(Integer researchInfrastructureId);
+
+    @Query("SELECT DISTINCT c.researchInfrastructure.id " +
+        "FROM PersonResearchInfrastructureContribution c WHERE c.person.id = :personId")
+    List<Integer> findResearchInfrastructureIdsByPersonId(Integer personId);
 }

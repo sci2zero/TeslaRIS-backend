@@ -272,6 +272,14 @@ public class ResearchInfrastructureServiceImpl extends JPAServiceImpl<ResearchIn
         return CompletableFuture.completedFuture(null);
     }
 
+    @Override
+    public void refreshResearchInfrastructureIndex(Integer researchInfrastructureId) {
+        indexResearchInfrastructure(findOne(researchInfrastructureId),
+            researchInfrastructureIndexRepository
+                .findResearchInfrastructureIndexByDatabaseId(researchInfrastructureId)
+                .orElse(new ResearchInfrastructureIndex()));
+    }
+
     private Query buildSimpleSearchQuery(List<String> tokens,
                                          List<ResearchInfrastructureKind> kinds,
                                          List<Integer> typeIds) {

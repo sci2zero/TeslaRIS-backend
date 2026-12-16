@@ -207,6 +207,22 @@ public class ResearchInfrastructureServiceTest {
     }
 
     @Test
+    void shouldRefreshExistingIndexOfResearchInfrastructure() {
+        var researchInfrastructure = new ResearchInfrastructure();
+        researchInfrastructure.setId(5);
+        var existingIndex = new ResearchInfrastructureIndex();
+        when(researchInfrastructureRepository.findById(5))
+            .thenReturn(Optional.of(researchInfrastructure));
+        when(researchInfrastructureIndexRepository.findResearchInfrastructureIndexByDatabaseId(5))
+            .thenReturn(Optional.of(existingIndex));
+
+        researchInfrastructureService.refreshResearchInfrastructureIndex(5);
+
+        verify(researchInfrastructureIndexRepository).save(existingIndex);
+        assertEquals(5, existingIndex.getDatabaseId());
+    }
+
+    @Test
     void shouldReindexAllResearchInfrastructures() {
         when(researchInfrastructureRepository.findAll(any(Pageable.class))).thenReturn(
             new PageImpl<>(List.of(new ResearchInfrastructure(), new ResearchInfrastructure())));

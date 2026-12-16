@@ -33,6 +33,8 @@ public interface ResearchInfrastructureService extends JPAService<ResearchInfras
 
     CompletableFuture<Void> reindexResearchInfrastructures();
 
+    void refreshResearchInfrastructureIndex(Integer researchInfrastructureId);
+
     DocumentFileResponseDTO addFile(Integer researchInfrastructureId, DocumentFileDTO file);
 
     DocumentFileResponseDTO updateFile(Integer researchInfrastructureId, DocumentFileDTO file);
