@@ -3,6 +3,9 @@ package rs.teslaris.project.annotation.aspect;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.function.Supplier;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
@@ -10,15 +13,14 @@ import org.aspectj.lang.annotation.Aspect;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import rs.teslaris.core.annotation.aspect.AspectUtil;
-import rs.teslaris.core.dto.project.OrganisationUnitProjectContributionDTO;
 import rs.teslaris.core.dto.project.PersonProjectContributionDTO;
 import rs.teslaris.core.dto.project.ProjectDTO;
 import rs.teslaris.core.model.user.UserRole;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
-import rs.teslaris.core.service.interfaces.person.PersonService;
 import rs.teslaris.core.service.interfaces.user.UserService;
 import rs.teslaris.core.util.exceptionhandling.exception.CantEditException;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
+import rs.teslaris.core.util.institution.OrganisationUnitAssociationCalculator.OrganisationUnitAssociation;
 import rs.teslaris.core.util.jwt.JwtUtil;
 import rs.teslaris.project.annotation.ProjectEditCheck;
 import rs.teslaris.project.dto.project.ProjectDocumentDTO;
@@ -26,6 +28,7 @@ import rs.teslaris.project.dto.project.ProjectEventDTO;
 import rs.teslaris.project.repository.project.ProjectDocumentRepository;
 import rs.teslaris.project.repository.project.ProjectEventRepository;
 import rs.teslaris.project.service.interfaces.project.ProjectService;
+import rs.teslaris.project.util.ProjectScopeCalculator;
 
 @Aspect
 @Component
@@ -41,7 +44,7 @@ public class ProjectEditCheckAspect {
 
     private final OrganisationUnitService organisationUnitService;
 
-    private final PersonService personService;
+    private final ProjectScopeCalculator projectScopeCalculator;
 
     private final UserService userService;
 
@@ -62,7 +65,7 @@ public class ProjectEditCheckAspect {
         int personId = userService.getPersonIdForUser(userId);
 
         List<Integer> contributorPersonIds;
-        List<Integer> contributingOrganisationUnitIds;
+        Supplier<OrganisationUnitAssociation> association;
 
         if (annotation.value().equalsIgnoreCase("CREATE")) {
             var projectDTO = getProjectFromDTO(joinPoint);
@@ -71,21 +74,15 @@ public class ProjectEditCheckAspect {
                 .map(PersonProjectContributionDTO::getPersonId)
                 .filter(Objects::nonNull)
                 .toList();
-
-            contributingOrganisationUnitIds = projectDTO.getOrganisations().stream()
-                .map(OrganisationUnitProjectContributionDTO::getOrganisationUnitId)
-                .filter(Objects::nonNull)
-                .toList();
+            association = () -> projectScopeCalculator.association(projectDTO);
         } else {
             var projectId = resolveProjectId(joinPoint, AspectUtil.getUriVariables(request));
 
             contributorPersonIds = projectService.getContributorIds(projectId);
-            contributingOrganisationUnitIds =
-                projectService.getContributingOrganisationUnitIds(projectId);
+            association = () -> projectService.calculateAssociation(projectId);
         }
 
-        checkPermission(role, personId, userId, contributorPersonIds,
-            contributingOrganisationUnitIds);
+        checkPermission(role, personId, userId, contributorPersonIds, association);
 
         return joinPoint.proceed();
     }
@@ -139,7 +136,7 @@ public class ProjectEditCheckAspect {
 
     private void checkPermission(String role, int personId, int userId,
                                  List<Integer> contributorPersonIds,
-                                 List<Integer> contributingOrganisationUnitIds) {
+                                 Supplier<OrganisationUnitAssociation> association) {
         UserRole userRole = UserRole.valueOf(role);
         switch (userRole) {
             case ADMIN:
@@ -150,8 +147,7 @@ public class ProjectEditCheckAspect {
                 }
                 break;
             case INSTITUTIONAL_EDITOR:
-                if (!isEditorLinkedToProject(contributorPersonIds,
-                    contributingOrganisationUnitIds, userId)) {
+                if (!isEditorLinkedToProject(association, userId)) {
                     handleUnauthorisedUser();
                 }
                 break;
@@ -164,8 +160,7 @@ public class ProjectEditCheckAspect {
         throw new CantEditException("unauthorizedProjectEditAttemptByEmployeeMessage");
     }
 
-    private boolean isEditorLinkedToProject(List<Integer> contributorPersonIds,
-                                            List<Integer> contributingOrganisationUnitIds,
+    private boolean isEditorLinkedToProject(Supplier<OrganisationUnitAssociation> association,
                                             Integer userId) {
         var editorInstitutionId = userService.findOrganisationUnitIdForUser(userId);
 
@@ -176,13 +171,12 @@ public class ProjectEditCheckAspect {
         var institutionSubUnitIds =
             organisationUnitService.getOrganisationUnitIdsFromSubHierarchy(editorInstitutionId);
 
-        if (contributingOrganisationUnitIds.stream().anyMatch(institutionSubUnitIds::contains)) {
-            return true;
-        }
+        var projectAssociation = association.get();
 
-        return contributorPersonIds.stream()
-            .filter(contributorId -> contributorId > 0) // filter out external affiliates
-            .anyMatch(contributorId -> personService.isPersonEmployedInOrganisationUnit(
-                contributorId, editorInstitutionId));
+        return Stream.of(projectAssociation.direct(), projectAssociation.specified(),
+                projectAssociation.employmentDuringContribution(),
+                projectAssociation.currentEmployment())
+            .flatMap(Set::stream)
+            .anyMatch(institutionSubUnitIds::contains);
     }
 }

@@ -18,7 +18,7 @@ import rs.teslaris.core.model.commontypes.BaseEntity;
 @AllArgsConstructor
 @Entity
 @Table(name = "organisation_unit_outputs")
-public class OrganisationUnitOutputConfiguration extends BaseEntity {
+public class OrganisationUnitAssociationConfiguration extends BaseEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "organisation_unit_id")
@@ -27,12 +27,18 @@ public class OrganisationUnitOutputConfiguration extends BaseEntity {
     @Column(name = "show_outputs")
     private Boolean showOutputs = true;
 
+    @Column(name = "show_projects")
+    private Boolean showProjects = true;
+
+    @Column(name = "show_research_infrastructure")
+    private Boolean showResearchInfrastructure = true;
+
     @Column(name = "show_by_specified_affiliation")
-    private Boolean showBySpecifiedAffiliation = true;
+    private Boolean includeBySpecifiedAffiliation = true;
 
     @Column(name = "show_by_publication_year_employments")
-    private Boolean showByPublicationYearEmployments = true;
+    private Boolean includeByEmploymentDuringContribution = true;
 
     @Column(name = "show_by_current_employments")
-    private Boolean showByCurrentEmployments = true;
+    private Boolean includeByCurrentEmployment = true;
 }

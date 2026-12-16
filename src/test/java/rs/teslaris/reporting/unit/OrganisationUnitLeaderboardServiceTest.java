@@ -56,7 +56,8 @@ public class OrganisationUnitLeaderboardServiceTest {
 
             queryUtilMock.when(() -> QueryUtil.constructYearRange(fromYear, toYear))
                 .thenReturn(new Pair<>(fromYear, toYear));
-            queryUtilMock.when(() -> QueryUtil.getOrganisationUnitOutputSearchFields(institutionId))
+            queryUtilMock.when(
+                    () -> QueryUtil.getOrganisationUnitAssociationSearchFields(institutionId))
                 .thenReturn(List.of("organisation_unit_ids"));
 
             var eligibleOUIds = List.of(1, 2, 3);
@@ -187,7 +188,8 @@ public class OrganisationUnitLeaderboardServiceTest {
 
             queryUtilMock.when(() -> QueryUtil.constructYearRange(fromYear, toYear))
                 .thenReturn(new Pair<>(fromYear, toYear));
-            queryUtilMock.when(() -> QueryUtil.getOrganisationUnitOutputSearchFields(institutionId))
+            queryUtilMock.when(
+                    () -> QueryUtil.getOrganisationUnitAssociationSearchFields(institutionId))
                 .thenReturn(List.of("organisation_unit_ids"));
             queryUtilMock.when(() -> QueryUtil.fetchCommissionsForOrganisationUnit(institutionId))
                 .thenReturn(Set.of(new Pair<>(5, new HashSet<MultiLingualContent>())));
@@ -246,7 +248,8 @@ public class OrganisationUnitLeaderboardServiceTest {
 
             queryUtilMock.when(() -> QueryUtil.constructYearRange(fromYear, toYear))
                 .thenReturn(new Pair<>(fromYear, toYear));
-            queryUtilMock.when(() -> QueryUtil.getOrganisationUnitOutputSearchFields(institutionId))
+            queryUtilMock.when(
+                    () -> QueryUtil.getOrganisationUnitAssociationSearchFields(institutionId))
                 .thenReturn(List.of("organisation_unit_ids"));
 
             var emptyResponse = mock(SearchResponse.class, RETURNS_DEEP_STUBS);
@@ -274,7 +277,8 @@ public class OrganisationUnitLeaderboardServiceTest {
 
             queryUtilMock.when(() -> QueryUtil.constructYearRange(fromYear, toYear))
                 .thenReturn(new Pair<>(fromYear, toYear));
-            queryUtilMock.when(() -> QueryUtil.getOrganisationUnitOutputSearchFields(institutionId))
+            queryUtilMock.when(
+                    () -> QueryUtil.getOrganisationUnitAssociationSearchFields(institutionId))
                 .thenReturn(List.of("organisation_unit_ids"));
 
             when(elasticsearchClient.search(any(Function.class), any()))
@@ -300,7 +304,8 @@ public class OrganisationUnitLeaderboardServiceTest {
 
             queryUtilMock.when(() -> QueryUtil.constructYearRange(fromYear, toYear))
                 .thenReturn(new Pair<>(fromYear, toYear));
-            queryUtilMock.when(() -> QueryUtil.getOrganisationUnitOutputSearchFields(institutionId))
+            queryUtilMock.when(
+                    () -> QueryUtil.getOrganisationUnitAssociationSearchFields(institutionId))
                 .thenReturn(List.of("organisation_unit_ids"));
 
             var ouResponse = mock(SearchResponse.class, RETURNS_DEEP_STUBS);

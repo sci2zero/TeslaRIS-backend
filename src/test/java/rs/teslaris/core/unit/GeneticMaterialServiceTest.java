@@ -58,7 +58,7 @@ import rs.teslaris.core.service.interfaces.document.CitationService;
 import rs.teslaris.core.service.interfaces.document.DocumentFileService;
 import rs.teslaris.core.service.interfaces.document.EventService;
 import rs.teslaris.core.service.interfaces.document.PublisherService;
-import rs.teslaris.core.service.interfaces.institution.OrganisationUnitOutputConfigurationService;
+import rs.teslaris.core.service.interfaces.institution.OrganisationUnitAssociationConfigurationService;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitTrustConfigurationService;
 import rs.teslaris.core.service.interfaces.person.PersonContributionService;
@@ -112,7 +112,7 @@ public class GeneticMaterialServiceTest {
     private InvolvementRepository involvementRepository;
 
     @Mock
-    private OrganisationUnitOutputConfigurationService organisationUnitOutputConfigurationService;
+    private OrganisationUnitAssociationConfigurationService associationConfigurationService;
 
     @Mock
     private ApplicationEventPublisher applicationEventPublisher;

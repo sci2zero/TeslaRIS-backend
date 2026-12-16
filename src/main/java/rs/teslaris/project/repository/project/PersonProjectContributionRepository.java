@@ -17,4 +17,8 @@ public interface PersonProjectContributionRepository
     @Query("SELECT ppc FROM PersonProjectContribution ppc " +
         "LEFT JOIN FETCH ppc.researchAreas WHERE ppc.project.id = :projectId")
     List<PersonProjectContribution> findByProjectId(Integer projectId);
+
+    @Query("SELECT DISTINCT ppc.project.id FROM PersonProjectContribution ppc " +
+        "WHERE ppc.person.id = :personId")
+    List<Integer> findProjectIdsByPersonId(Integer personId);
 }

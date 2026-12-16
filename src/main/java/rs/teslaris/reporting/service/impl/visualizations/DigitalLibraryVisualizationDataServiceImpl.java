@@ -57,7 +57,7 @@ public class DigitalLibraryVisualizationDataServiceImpl
             return Collections.emptyList();
         }
 
-        var searchFields = QueryUtil.getOrganisationUnitOutputSearchFields(organisationUnitId);
+        var searchFields = QueryUtil.getOrganisationUnitAssociationSearchFields(organisationUnitId);
         var institutionIds =
             organisationUnitService.getOrganisationUnitIdsFromSubHierarchy(organisationUnitId);
 

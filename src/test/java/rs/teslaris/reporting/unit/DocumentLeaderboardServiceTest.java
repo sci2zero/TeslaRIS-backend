@@ -84,7 +84,8 @@ public class DocumentLeaderboardServiceTest {
         try (var queryUtilMock = mockStatic(QueryUtil.class)) {
             queryUtilMock.when(() -> QueryUtil.constructYearRange(fromYear, toYear))
                 .thenReturn(new Pair<>(fromYear, toYear));
-            queryUtilMock.when(() -> QueryUtil.getOrganisationUnitOutputSearchFields(institutionId))
+            queryUtilMock.when(
+                    () -> QueryUtil.getOrganisationUnitAssociationSearchFields(institutionId))
                 .thenReturn(List.of("org_field1", "org_field2"));
             queryUtilMock.when(() -> QueryUtil.organisationUnitMatchQuery(any(), any()))
                 .thenReturn(mock(Query.class));
@@ -255,7 +256,8 @@ public class DocumentLeaderboardServiceTest {
             .thenReturn(Optional.of(mockDetailedDocument2));
 
         try (var queryUtilMock = mockStatic(QueryUtil.class)) {
-            queryUtilMock.when(() -> QueryUtil.getOrganisationUnitOutputSearchFields(institutionId))
+            queryUtilMock.when(
+                    () -> QueryUtil.getOrganisationUnitAssociationSearchFields(institutionId))
                 .thenReturn(List.of("org_field1", "org_field2"));
             queryUtilMock.when(() -> QueryUtil.getAllMergedOrganisationUnitIds(institutionId))
                 .thenReturn(List.of(123, 456));
@@ -335,7 +337,8 @@ public class DocumentLeaderboardServiceTest {
             .thenReturn(Optional.of(mockDetailedDocument));
 
         try (var queryUtilMock = mockStatic(QueryUtil.class)) {
-            queryUtilMock.when(() -> QueryUtil.getOrganisationUnitOutputSearchFields(institutionId))
+            queryUtilMock.when(
+                    () -> QueryUtil.getOrganisationUnitAssociationSearchFields(institutionId))
                 .thenReturn(List.of("org_field1"));
             queryUtilMock.when(() -> QueryUtil.getAllMergedOrganisationUnitIds(institutionId))
                 .thenReturn(List.of(123));

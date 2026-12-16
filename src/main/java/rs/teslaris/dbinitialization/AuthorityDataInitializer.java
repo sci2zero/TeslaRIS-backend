@@ -480,7 +480,7 @@ public class AuthorityDataInitializer {
                 p.changePublicationType(),
                 p.createExhibitions(), p.enrichDocumentMetadata(), p.enrichInstitutionMetadata(),
                 p.assessDataQuality(), p.readProjects(), p.editProjects(),
-                p.unbindEmployeesFromProject())));
+                p.unbindEmployeesFromProject(), p.editResearchInfrastructures())));
     }
 
     private Authority commissionAuthority(Privileges p) {

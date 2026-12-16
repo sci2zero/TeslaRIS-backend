@@ -89,7 +89,7 @@ import rs.teslaris.core.service.interfaces.document.DocumentFileService;
 import rs.teslaris.core.service.interfaces.document.DocumentLookupService;
 import rs.teslaris.core.service.interfaces.document.DocumentPublicationService;
 import rs.teslaris.core.service.interfaces.document.EventService;
-import rs.teslaris.core.service.interfaces.institution.OrganisationUnitOutputConfigurationService;
+import rs.teslaris.core.service.interfaces.institution.OrganisationUnitAssociationConfigurationService;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitTrustConfigurationService;
 import rs.teslaris.core.service.interfaces.person.PersonContributionService;
@@ -101,6 +101,7 @@ import rs.teslaris.core.util.exceptionhandling.exception.ProceedingsReferenceCon
 import rs.teslaris.core.util.exceptionhandling.exception.ThesisException;
 import rs.teslaris.core.util.functional.Pair;
 import rs.teslaris.core.util.functional.Triple;
+import rs.teslaris.core.util.institution.OrganisationUnitAssociationCalculator.Contribution;
 import rs.teslaris.core.util.language.LanguageAbbreviations;
 import rs.teslaris.core.util.language.SerbianTransliteration;
 import rs.teslaris.core.util.notificationhandling.NotificationFactory;
@@ -155,8 +156,8 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
 
     private final InvolvementRepository involvementRepository;
 
-    private final OrganisationUnitOutputConfigurationService
-        organisationUnitOutputConfigurationService;
+    private final OrganisationUnitAssociationConfigurationService
+        organisationUnitAssociationConfigurationService;
 
     private final DocumentLookupService documentLookupService;
 
@@ -339,20 +340,20 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
                 null, null,
                 null, null);
 
-        var outputConfiguration =
-            organisationUnitOutputConfigurationService.readOutputConfigurationForOrganisationUnit(
+        var associationConfiguration =
+            organisationUnitAssociationConfigurationService.readConfigurationForOrganisationUnit(
                 organisationUnitId);
 
-        if (!outputConfiguration.showOutputs() ||
-            (!outputConfiguration.showBySpecifiedAffiliation() &&
-                !outputConfiguration.showByPublicationYearEmployments() &&
-                !outputConfiguration.showByCurrentEmployments())) {
+        if (!associationConfiguration.showOutputs() ||
+            (!associationConfiguration.includeBySpecifiedAffiliation() &&
+                !associationConfiguration.includeByEmploymentDuringContribution() &&
+                !associationConfiguration.includeByCurrentEmployment())) {
             return Page.empty();
         }
 
         List<Query> orgUnitFilters = new ArrayList<>();
 
-        if (outputConfiguration.showBySpecifiedAffiliation()) {
+        if (associationConfiguration.includeBySpecifiedAffiliation()) {
             orgUnitFilters.add(TermsQuery.of(t -> t
                 .field("organisation_unit_ids_specified")
                 .terms(v -> v.value(
@@ -363,7 +364,7 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
             )._toQuery());
         }
 
-        if (outputConfiguration.showByPublicationYearEmployments()) {
+        if (associationConfiguration.includeByEmploymentDuringContribution()) {
             orgUnitFilters.add(TermsQuery.of(t -> t
                 .field("organisation_unit_ids_year_of_publication")
                 .terms(v -> v.value(
@@ -374,7 +375,7 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
             )._toQuery());
         }
 
-        if (outputConfiguration.showByCurrentEmployments()) {
+        if (associationConfiguration.includeByCurrentEmployment()) {
             orgUnitFilters.add(TermsQuery.of(t -> t
                 .field("organisation_unit_ids_active")
                 .terms(v -> v.value(
@@ -560,6 +561,20 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
     @Transactional
     public List<Integer> getContributorIds(Integer publicationId) {
         return documentRepository.findPersonIdsByDocumentId(publicationId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Contribution> getContributionsForAssociation(Integer publicationId) {
+        return findOne(publicationId).getContributors().stream()
+            .map(contribution -> new Contribution(
+                Objects.nonNull(contribution.getPerson()) ? contribution.getPerson().getId() :
+                    null,
+                contribution.getInstitutions().stream()
+                    .map(OrganisationUnit::getId)
+                    .collect(Collectors.toSet()),
+                null, null))
+            .toList();
     }
 
     @Override

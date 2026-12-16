@@ -120,7 +120,7 @@ public class SecurityConfiguration {
                 .requestMatchers(HttpMethod.GET, "/api/organisation-unit/simple-search").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/organisation-unit-relation/{leafId}")
                 .permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/organisation-unit/output-configuration/{organisationUnitId}").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/organisation-unit/association-configuration/{organisationUnitId}").permitAll()
 
                 // LANGUAGE
                 .requestMatchers(HttpMethod.GET, "/api/language").permitAll()
@@ -427,6 +427,9 @@ public class SecurityConfiguration {
                 .requestMatchers(HttpMethod.GET, "/api/research-infrastructure-type/{typeId:\\d+}")
                 .permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/research-infrastructure/simple-search")
+                .permitAll()
+                .requestMatchers(HttpMethod.GET,
+                    "/api/research-infrastructure/for-organisation-unit/{organisationUnitId}")
                 .permitAll()
                 .requestMatchers(HttpMethod.GET,
                     "/api/research-infrastructure/{researchInfrastructureId:\\d+}").permitAll()

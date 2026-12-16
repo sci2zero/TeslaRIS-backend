@@ -51,7 +51,7 @@ public class PersonLeaderboardServiceImpl implements PersonLeaderboardService {
             return Collections.emptyList();
         }
 
-        var searchFields = QueryUtil.getOrganisationUnitOutputSearchFields(institutionId);
+        var searchFields = QueryUtil.getOrganisationUnitAssociationSearchFields(institutionId);
         var allMergedOrganisationUnitIds =
             QueryUtil.getAllMergedOrganisationUnitIds(institutionId);
 
@@ -238,7 +238,7 @@ public class PersonLeaderboardServiceImpl implements PersonLeaderboardService {
             return Collections.emptyList();
         }
 
-        var searchFields = QueryUtil.getOrganisationUnitOutputSearchFields(institutionId);
+        var searchFields = QueryUtil.getOrganisationUnitAssociationSearchFields(institutionId);
         var allMergedOrganisationUnitIds = QueryUtil.getAllMergedOrganisationUnitIds(institutionId);
 
         var eligiblePersonIds = getEligiblePersonIds(institutionId);

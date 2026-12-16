@@ -71,7 +71,7 @@ public class PersonLeaderboardServiceTest {
             var toYear = 2023;
 
             queryUtilMock.when(
-                    () -> QueryUtil.getOrganisationUnitOutputSearchFields(institutionId))
+                    () -> QueryUtil.getOrganisationUnitAssociationSearchFields(institutionId))
                 .thenReturn(List.of("organisation_unit_ids", "organisation_unit_ids_active"));
 
             queryUtilMock.when(() -> QueryUtil.getAllMergedOrganisationUnitIds(institutionId))
@@ -167,7 +167,7 @@ public class PersonLeaderboardServiceTest {
             var toYear = 2023;
 
             queryUtilMock.when(
-                    () -> QueryUtil.getOrganisationUnitOutputSearchFields(institutionId))
+                    () -> QueryUtil.getOrganisationUnitAssociationSearchFields(institutionId))
                 .thenReturn(List.of("organisation_unit_ids", "organisation_unit_ids_active"));
 
             queryUtilMock.when(() -> QueryUtil.getAllMergedOrganisationUnitIds(institutionId))
@@ -203,7 +203,7 @@ public class PersonLeaderboardServiceTest {
             var toYear = 2023;
 
             queryUtilMock.when(
-                    () -> QueryUtil.getOrganisationUnitOutputSearchFields(institutionId))
+                    () -> QueryUtil.getOrganisationUnitAssociationSearchFields(institutionId))
                 .thenReturn(List.of("organisation_unit_ids", "organisation_unit_ids_active"));
 
             queryUtilMock.when(() -> QueryUtil.getAllMergedOrganisationUnitIds(institutionId))
@@ -261,7 +261,7 @@ public class PersonLeaderboardServiceTest {
             var toYear = 2023;
 
             queryUtilMock.when(
-                    () -> QueryUtil.getOrganisationUnitOutputSearchFields(institutionId))
+                    () -> QueryUtil.getOrganisationUnitAssociationSearchFields(institutionId))
                 .thenReturn(List.of("organisation_unit_ids", "organisation_unit_ids_active"));
 
             queryUtilMock.when(() -> QueryUtil.getAllMergedOrganisationUnitIds(institutionId))
@@ -514,7 +514,8 @@ public class PersonLeaderboardServiceTest {
 
             queryUtilMock.when(() -> QueryUtil.constructYearRange(fromYear, toYear))
                 .thenReturn(new Pair<>(fromYear, toYear));
-            queryUtilMock.when(() -> QueryUtil.getOrganisationUnitOutputSearchFields(institutionId))
+            queryUtilMock.when(
+                    () -> QueryUtil.getOrganisationUnitAssociationSearchFields(institutionId))
                 .thenReturn(List.of("organisation_unit_ids"));
             queryUtilMock.when(() -> QueryUtil.getAllMergedOrganisationUnitIds(institutionId))
                 .thenReturn(List.of(123, 456));
@@ -546,7 +547,8 @@ public class PersonLeaderboardServiceTest {
 
             queryUtilMock.when(() -> QueryUtil.constructYearRange(fromYear, toYear))
                 .thenReturn(new Pair<>(fromYear, toYear));
-            queryUtilMock.when(() -> QueryUtil.getOrganisationUnitOutputSearchFields(institutionId))
+            queryUtilMock.when(
+                    () -> QueryUtil.getOrganisationUnitAssociationSearchFields(institutionId))
                 .thenReturn(List.of("organisation_unit_ids"));
             queryUtilMock.when(() -> QueryUtil.getAllMergedOrganisationUnitIds(institutionId))
                 .thenReturn(List.of(123, 456));
@@ -595,7 +597,8 @@ public class PersonLeaderboardServiceTest {
 
             queryUtilMock.when(() -> QueryUtil.constructYearRange(fromYear, toYear))
                 .thenReturn(new Pair<>(fromYear, toYear));
-            queryUtilMock.when(() -> QueryUtil.getOrganisationUnitOutputSearchFields(institutionId))
+            queryUtilMock.when(
+                    () -> QueryUtil.getOrganisationUnitAssociationSearchFields(institutionId))
                 .thenReturn(List.of("organisation_unit_ids"));
             queryUtilMock.when(() -> QueryUtil.getAllMergedOrganisationUnitIds(institutionId))
                 .thenReturn(List.of(123, 456));
@@ -625,7 +628,8 @@ public class PersonLeaderboardServiceTest {
 
             queryUtilMock.when(() -> QueryUtil.constructYearRange(fromYear, toYear))
                 .thenReturn(new Pair<>(fromYear, toYear));
-            queryUtilMock.when(() -> QueryUtil.getOrganisationUnitOutputSearchFields(institutionId))
+            queryUtilMock.when(
+                    () -> QueryUtil.getOrganisationUnitAssociationSearchFields(institutionId))
                 .thenReturn(List.of("organisation_unit_ids"));
             queryUtilMock.when(() -> QueryUtil.getAllMergedOrganisationUnitIds(institutionId))
                 .thenReturn(List.of(123, 456));

@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import rs.teslaris.core.dto.document.DocumentFileDTO;
 import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
 import rs.teslaris.core.service.interfaces.JPAService;
+import rs.teslaris.core.util.institution.OrganisationUnitAssociationCalculator.OrganisationUnitAssociation;
 import rs.teslaris.researchinfrastructure.dto.ResearchInfrastructureDTO;
 import rs.teslaris.researchinfrastructure.dto.ResearchInfrastructureResponseDTO;
 import rs.teslaris.researchinfrastructure.indexmodel.ResearchInfrastructureIndex;
@@ -29,9 +30,16 @@ public interface ResearchInfrastructureService extends JPAService<ResearchInfras
         List<String> tokens, List<ResearchInfrastructureKind> kinds, List<Integer> typeIds,
         Pageable pageable);
 
+    Page<ResearchInfrastructureIndex> findResearchInfrastructuresForOrganisationUnit(
+        Integer organisationUnitId, boolean includeIndirect, Pageable pageable);
+
     void deleteResearchInfrastructure(Integer researchInfrastructureId);
 
     CompletableFuture<Void> reindexResearchInfrastructures();
+
+    void refreshResearchInfrastructureIndex(Integer researchInfrastructureId);
+
+    OrganisationUnitAssociation calculateAssociation(Integer researchInfrastructureId);
 
     DocumentFileResponseDTO addFile(Integer researchInfrastructureId, DocumentFileDTO file);
 

@@ -3,10 +3,14 @@ package rs.teslaris.core.annotation.aspect;
 import jakarta.annotation.Nullable;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
@@ -21,6 +25,7 @@ import rs.teslaris.core.dto.document.MonographDTO;
 import rs.teslaris.core.dto.document.PersonContributionDTO;
 import rs.teslaris.core.dto.document.ProceedingsDTO;
 import rs.teslaris.core.dto.document.ThesisDTO;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.document.Thesis;
 import rs.teslaris.core.model.user.UserRole;
 import rs.teslaris.core.service.interfaces.document.DocumentLookupService;
@@ -29,6 +34,9 @@ import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
 import rs.teslaris.core.service.interfaces.person.PersonService;
 import rs.teslaris.core.service.interfaces.user.UserService;
 import rs.teslaris.core.util.exceptionhandling.exception.CantEditException;
+import rs.teslaris.core.util.institution.OrganisationUnitAssociationCalculator;
+import rs.teslaris.core.util.institution.OrganisationUnitAssociationCalculator.Contribution;
+import rs.teslaris.core.util.institution.OrganisationUnitAssociationCalculator.OrganisationUnitAssociation;
 import rs.teslaris.core.util.jwt.JwtUtil;
 
 @Aspect
@@ -44,6 +52,8 @@ public class PublicationEditCheckAspect {
     private final OrganisationUnitService organisationUnitService;
 
     private final PersonService personService;
+
+    private final OrganisationUnitAssociationCalculator organisationUnitAssociationCalculator;
 
     private final UserService userService;
 
@@ -87,8 +97,9 @@ public class PublicationEditCheckAspect {
 
                 var contributors = getContributorsFromDTO(joinPoint);
 
-                checkPermission(role, personId, userId, contributors, joinPoint,
-                    annotation, assessmentMode, documentId);
+                checkPermission(role, personId, userId, contributors,
+                    () -> getAssociationFromDTO(joinPoint), joinPoint, annotation,
+                    assessmentMode, documentId);
 
             } else {
                 var dbContributors =
@@ -97,12 +108,14 @@ public class PublicationEditCheckAspect {
                 var dtoContributors =
                     getContributorsFromDTO(joinPoint);
 
-                checkPermission(role, personId, userId, dbContributors, joinPoint,
-                    annotation, assessmentMode, documentId);
+                checkPermission(role, personId, userId, dbContributors,
+                    () -> getAssociationFromDatabase(documentId), joinPoint, annotation,
+                    assessmentMode, documentId);
 
                 if (Objects.nonNull(dtoContributors)) {
-                    checkPermission(role, personId, userId, dtoContributors, joinPoint,
-                        annotation, assessmentMode, documentId);
+                    checkPermission(role, personId, userId, dtoContributors,
+                        () -> getAssociationFromDTO(joinPoint), joinPoint, annotation,
+                        assessmentMode, documentId);
                 }
             }
         }
@@ -123,6 +136,36 @@ public class PublicationEditCheckAspect {
         }
 
         return null;
+    }
+
+    private OrganisationUnitAssociation getAssociationFromDTO(ProceedingJoinPoint joinPoint) {
+        for (Object arg : joinPoint.getArgs()) {
+            if (arg instanceof DocumentDTO publicationDTO) {
+                var contributions = publicationDTO.getContributions().stream()
+                    .map(contribution -> new Contribution(
+                        contribution.getPersonId(),
+                        new HashSet<>(Objects.requireNonNullElse(
+                            contribution.getInstitutionIds(), List.<Integer>of())),
+                        null, null))
+                    .toList();
+
+                var year = Objects.nonNull(publicationDTO.getDocumentDate()) ?
+                    publicationDTO.getDocumentDate().year() : null;
+
+                return organisationUnitAssociationCalculator.calculateForPublication(
+                    contributions, year);
+            }
+        }
+
+        return organisationUnitAssociationCalculator.calculateForPublication(List.of(), null);
+    }
+
+    private OrganisationUnitAssociation getAssociationFromDatabase(Integer documentId) {
+        var document = documentLookupService.fastDocumentLookup(documentId);
+
+        return organisationUnitAssociationCalculator.calculateForPublication(
+            documentPublicationService.getContributionsForAssociation(documentId),
+            FlexibleDate.getYearNumber(document.getDocumentDate()));
     }
 
     private boolean isDocumentNotAThesis(ProceedingJoinPoint joinPoint,
@@ -156,6 +199,7 @@ public class PublicationEditCheckAspect {
 
     private void checkPermission(String role, int personId, int userId,
                                  List<Integer> contributors,
+                                 Supplier<OrganisationUnitAssociation> association,
                                  ProceedingJoinPoint joinPoint,
                                  PublicationEditCheck annotation,
                                  boolean assessmentMode,
@@ -179,7 +223,7 @@ public class PublicationEditCheckAspect {
 
                 break;
             case INSTITUTIONAL_EDITOR:
-                if (assessmentMode || noResearchersFromUserInstitution(contributors, userId) &&
+                if (assessmentMode || isNotAssociatedWithUserInstitution(association, userId) &&
                     isDocumentNotAThesis(joinPoint, annotation, userId, documentId)) {
                     handleUnauthorisedUser();
                 }
@@ -203,6 +247,26 @@ public class PublicationEditCheckAspect {
 
     private void handleUnauthorisedUser() {
         throw new CantEditException("unauthorizedPublicationEditAttemptByEmployeeMessage");
+    }
+
+    private boolean isNotAssociatedWithUserInstitution(
+        Supplier<OrganisationUnitAssociation> association, Integer userId) {
+        var userInstitutionId = userService.findOrganisationUnitIdForUser(userId);
+
+        if (Objects.isNull(userInstitutionId)) {
+            return false; // Not bound to an institution, so not restricted to one either.
+        }
+
+        var institutionSubUnitIds =
+            organisationUnitService.getOrganisationUnitIdsFromSubHierarchy(userInstitutionId);
+
+        var publicationAssociation = association.get();
+
+        return Stream.of(publicationAssociation.specified(),
+                publicationAssociation.employmentDuringContribution(),
+                publicationAssociation.currentEmployment())
+            .flatMap(Set::stream)
+            .noneMatch(institutionSubUnitIds::contains);
     }
 
     private boolean noResearchersFromUserInstitution(List<Integer> contributors,

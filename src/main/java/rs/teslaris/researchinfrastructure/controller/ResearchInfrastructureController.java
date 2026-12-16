@@ -61,6 +61,15 @@ public class ResearchInfrastructureController {
             pageable);
     }
 
+    @GetMapping("/for-organisation-unit/{organisationUnitId}")
+    public Page<ResearchInfrastructureIndex> findResearchInfrastructuresForOrganisationUnit(
+        @PathVariable Integer organisationUnitId,
+        @RequestParam(required = false) boolean includeIndirect,
+        Pageable pageable) {
+        return researchInfrastructureService.findResearchInfrastructuresForOrganisationUnit(
+            organisationUnitId, includeIndirect, pageable);
+    }
+
     @GetMapping("/{researchInfrastructureId}")
     public ResearchInfrastructureResponseDTO readResearchInfrastructure(
         @PathVariable Integer researchInfrastructureId) {

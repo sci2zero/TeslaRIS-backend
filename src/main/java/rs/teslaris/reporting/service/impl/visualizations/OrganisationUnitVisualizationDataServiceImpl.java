@@ -58,7 +58,7 @@ public class OrganisationUnitVisualizationDataServiceImpl implements
     public List<YearlyCounts> getPublicationCountsForOrganisationUnit(Integer organisationUnitId,
                                                                       Integer startYear,
                                                                       Integer endYear) {
-        var searchFields = QueryUtil.getOrganisationUnitOutputSearchFields(organisationUnitId);
+        var searchFields = QueryUtil.getOrganisationUnitAssociationSearchFields(organisationUnitId);
         var institutionIds =
             organisationUnitService.getOrganisationUnitIdsFromSubHierarchy(organisationUnitId);
 
@@ -90,7 +90,7 @@ public class OrganisationUnitVisualizationDataServiceImpl implements
         Integer organisationUnitId, Integer startYear, Integer endYear) {
         var result = new ArrayList<MCategoryCounts>();
 
-        var searchFields = QueryUtil.getOrganisationUnitOutputSearchFields(organisationUnitId);
+        var searchFields = QueryUtil.getOrganisationUnitAssociationSearchFields(organisationUnitId);
         var commissions = QueryUtil.fetchCommissionsForOrganisationUnit(organisationUnitId);
 
         var institutionIds =
@@ -159,7 +159,7 @@ public class OrganisationUnitVisualizationDataServiceImpl implements
     @Override
     public List<CommissionYearlyCounts> getMCategoryCountsForOrganisationUnit(
         Integer organisationUnitId, Integer startYear, Integer endYear) {
-        var searchFields = QueryUtil.getOrganisationUnitOutputSearchFields(organisationUnitId);
+        var searchFields = QueryUtil.getOrganisationUnitAssociationSearchFields(organisationUnitId);
         var institutionIds =
             organisationUnitService.getOrganisationUnitIdsFromSubHierarchy(organisationUnitId);
 
@@ -335,7 +335,7 @@ public class OrganisationUnitVisualizationDataServiceImpl implements
     @Override
     public Map<Year, Long> getYearlyStatisticsCounts(Integer organisationUnitId, Integer startYear,
                                                      Integer endYear) {
-        var searchFields = QueryUtil.getOrganisationUnitOutputSearchFields(organisationUnitId);
+        var searchFields = QueryUtil.getOrganisationUnitAssociationSearchFields(organisationUnitId);
         var allMergedOrganisationUnitIds =
             QueryUtil.getAllMergedOrganisationUnitIds(organisationUnitId);
 

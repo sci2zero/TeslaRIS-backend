@@ -283,7 +283,8 @@ public class DocumentVisualizationDataServiceImpl implements DocumentVisualizati
             if (Objects.nonNull(personId) && personId > 0) {
                 b.must(q -> q.term(t -> t.field("author_ids").value(personId)));
             } else {
-                var searchFields = QueryUtil.getOrganisationUnitOutputSearchFields(institutionId);
+                var searchFields =
+                    QueryUtil.getOrganisationUnitAssociationSearchFields(institutionId);
                 b.must(QueryUtil.organisationUnitMatchQuery(
                     organisationUnitService.getOrganisationUnitIdsFromSubHierarchy(institutionId),
                     searchFields));

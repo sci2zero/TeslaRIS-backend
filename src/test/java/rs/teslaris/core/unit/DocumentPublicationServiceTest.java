@@ -77,6 +77,7 @@ import rs.teslaris.core.model.document.PersonDocumentContribution;
 import rs.teslaris.core.model.document.ProceedingsPublication;
 import rs.teslaris.core.model.document.ResourceType;
 import rs.teslaris.core.model.document.Thesis;
+import rs.teslaris.core.model.institution.OrganisationUnit;
 import rs.teslaris.core.model.person.Person;
 import rs.teslaris.core.model.person.PersonName;
 import rs.teslaris.core.model.person.PersonNameType;
@@ -98,6 +99,7 @@ import rs.teslaris.core.util.exceptionhandling.exception.MissingDataException;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.core.util.exceptionhandling.exception.ThesisException;
 import rs.teslaris.core.util.functional.Triple;
+import rs.teslaris.core.util.institution.OrganisationUnitAssociationCalculator.Contribution;
 import rs.teslaris.core.util.language.LanguageAbbreviations;
 import rs.teslaris.core.util.search.ExpressionTransformer;
 import rs.teslaris.core.util.search.SearchFieldsLoader;
@@ -1520,5 +1522,26 @@ public class DocumentPublicationServiceTest {
             () -> documentPublicationService.updateDocumentIdentifiers(documentId, dto));
 
         verify(documentRepository, never()).save(any());
+    }
+
+    @Test
+    public void shouldMapContributionsForAssociation() {
+        // given
+        var person = new Person();
+        person.setId(11);
+        var institution = new OrganisationUnit();
+        institution.setId(33);
+        var contribution = new PersonDocumentContribution();
+        contribution.setPerson(person);
+        contribution.getInstitutions().add(institution);
+        var publication = new JournalPublication();
+        publication.getContributors().add(contribution);
+        when(documentLookupService.fastDocumentLookup(7)).thenReturn(publication);
+
+        // when
+        var result = documentPublicationService.getContributionsForAssociation(7);
+
+        // then
+        assertEquals(List.of(new Contribution(11, Set.of(33), null, null)), result);
     }
 }
