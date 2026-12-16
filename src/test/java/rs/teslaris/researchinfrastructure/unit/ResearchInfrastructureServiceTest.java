@@ -1,7 +1,9 @@
 package rs.teslaris.researchinfrastructure.unit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
@@ -12,6 +14,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import co.elastic.clients.elasticsearch._types.query_dsl.Query;
 import jakarta.validation.ValidationException;
 import java.time.LocalDate;
 import java.util.Collection;
@@ -26,6 +29,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -36,6 +40,7 @@ import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.document.DocumentFileDTO;
 import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
 import rs.teslaris.core.model.commontypes.ApproveStatus;
+import rs.teslaris.core.dto.institution.OrganisationUnitAssociationConfigurationDTO;
 import rs.teslaris.core.model.document.DocumentFile;
 import rs.teslaris.core.model.institution.OrganisationUnit;
 import rs.teslaris.core.model.person.Person;
@@ -43,6 +48,8 @@ import rs.teslaris.core.service.interfaces.commontypes.MultilingualContentServic
 import rs.teslaris.core.service.interfaces.commontypes.ResearchAreaService;
 import rs.teslaris.core.service.interfaces.commontypes.SearchService;
 import rs.teslaris.core.service.interfaces.document.DocumentFileService;
+import rs.teslaris.core.service.interfaces.institution.OrganisationUnitAssociationConfigurationService;
+import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
 import rs.teslaris.core.util.exceptionhandling.exception.DateRangeException;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.core.util.institution.OrganisationUnitAssociationCalculator;
@@ -91,6 +98,12 @@ public class ResearchInfrastructureServiceTest {
 
     @Mock
     private OrganisationUnitAssociationCalculator organisationUnitAssociationCalculator;
+
+    @Mock
+    private OrganisationUnitAssociationConfigurationService associationConfigurationService;
+
+    @Mock
+    private OrganisationUnitService organisationUnitService;
 
     @InjectMocks
     private ResearchInfrastructureServiceImpl researchInfrastructureService;
@@ -244,6 +257,62 @@ public class ResearchInfrastructureServiceTest {
             PageRequest.of(0, 10));
 
         assertEquals(1L, result.getTotalElements());
+    }
+
+    private String findForOrganisationUnit(
+        OrganisationUnitAssociationConfigurationDTO configuration, boolean includeIndirect) {
+        var pageable = PageRequest.of(0, 10);
+        when(associationConfigurationService.readConfigurationForOrganisationUnit(3))
+            .thenReturn(configuration);
+        when(organisationUnitService.getOrganisationUnitIdsFromSubHierarchy(3))
+            .thenReturn(List.of(3, 4));
+        when(searchService.runQuery(any(), eq(pageable), eq(ResearchInfrastructureIndex.class),
+            eq("research_infrastructure"))).thenReturn(Page.empty());
+
+        researchInfrastructureService.findResearchInfrastructuresForOrganisationUnit(3,
+            includeIndirect, pageable);
+
+        var query = ArgumentCaptor.forClass(Query.class);
+        verify(searchService).runQuery(query.capture(), eq(pageable),
+            eq(ResearchInfrastructureIndex.class), eq("research_infrastructure"));
+        return query.getValue().toString();
+    }
+
+    @Test
+    void shouldReturnNoResearchInfrastructuresForOrganisationUnitWhenTheyAreHidden() {
+        when(associationConfigurationService.readConfigurationForOrganisationUnit(3))
+            .thenReturn(new OrganisationUnitAssociationConfigurationDTO(true, true, false, true,
+                true, true));
+
+        var result = researchInfrastructureService.findResearchInfrastructuresForOrganisationUnit(
+            3, true, PageRequest.of(0, 10));
+
+        assertTrue(result.isEmpty());
+        verify(searchService, never()).runQuery(any(), any(), any(), any());
+    }
+
+    @Test
+    void shouldSearchOnlyDirectAssociationsWithoutIndirectOption() {
+        var query = findForOrganisationUnit(
+            new OrganisationUnitAssociationConfigurationDTO(true, true, true, true, true, true),
+            false);
+
+        assertTrue(query.contains("organisation_unit_ids_direct"));
+        assertFalse(query.contains("organisation_unit_ids_specified"));
+        assertFalse(query.contains("organisation_unit_ids_employment_during_contribution"));
+        assertFalse(query.contains("organisation_unit_ids_active"));
+    }
+
+    @Test
+    void shouldAddEnabledCriteriaWithIndirectOption() {
+        var query = findForOrganisationUnit(
+            new OrganisationUnitAssociationConfigurationDTO(true, true, true, true, false, true),
+            true);
+
+        assertTrue(query.contains("organisation_unit_ids_direct"));
+        assertTrue(query.contains("organisation_unit_ids_specified"));
+        assertFalse(query.contains("organisation_unit_ids_employment_during_contribution"));
+        assertTrue(query.contains("organisation_unit_ids_active"));
     }
 
     @Test

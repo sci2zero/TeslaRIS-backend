@@ -29,6 +29,9 @@ public interface ResearchInfrastructureService extends JPAService<ResearchInfras
         List<String> tokens, List<ResearchInfrastructureKind> kinds, List<Integer> typeIds,
         Pageable pageable);
 
+    Page<ResearchInfrastructureIndex> findResearchInfrastructuresForOrganisationUnit(
+        Integer organisationUnitId, boolean includeIndirect, Pageable pageable);
+
     void deleteResearchInfrastructure(Integer researchInfrastructureId);
 
     CompletableFuture<Void> reindexResearchInfrastructures();

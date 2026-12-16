@@ -3,6 +3,7 @@ package rs.teslaris.researchinfrastructure.service.impl;
 import co.elastic.clients.elasticsearch._types.FieldValue;
 import co.elastic.clients.elasticsearch._types.query_dsl.BoolQuery;
 import co.elastic.clients.elasticsearch._types.query_dsl.Query;
+import co.elastic.clients.elasticsearch._types.query_dsl.TermsQuery;
 import jakarta.validation.ValidationException;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -36,6 +37,8 @@ import rs.teslaris.core.service.impl.JPAServiceImpl;
 import rs.teslaris.core.service.interfaces.commontypes.MultilingualContentService;
 import rs.teslaris.core.service.interfaces.commontypes.ResearchAreaService;
 import rs.teslaris.core.service.interfaces.commontypes.SearchService;
+import rs.teslaris.core.service.interfaces.institution.OrganisationUnitAssociationConfigurationService;
+import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
 import rs.teslaris.core.service.interfaces.document.DocumentFileService;
 import rs.teslaris.core.util.exceptionhandling.exception.DateRangeException;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
@@ -82,6 +85,10 @@ public class ResearchInfrastructureServiceImpl extends JPAServiceImpl<ResearchIn
     private final SearchService<ResearchInfrastructureIndex> searchService;
 
     private final OrganisationUnitAssociationCalculator organisationUnitAssociationCalculator;
+
+    private final OrganisationUnitAssociationConfigurationService associationConfigurationService;
+
+    private final OrganisationUnitService organisationUnitService;
 
 
     @Override
@@ -130,6 +137,53 @@ public class ResearchInfrastructureServiceImpl extends JPAServiceImpl<ResearchIn
         return searchService.runQuery(
             PublicVisibilityQueries.restrictForAnonymous(
                 buildSimpleSearchQuery(tokens, kinds, typeIds)),
+            pageable, ResearchInfrastructureIndex.class, "research_infrastructure");
+    }
+
+    @Override
+    public Page<ResearchInfrastructureIndex> findResearchInfrastructuresForOrganisationUnit(
+        Integer organisationUnitId, boolean includeIndirect, Pageable pageable) {
+        var configuration =
+            associationConfigurationService.readConfigurationForOrganisationUnit(
+                organisationUnitId);
+
+        if (!configuration.showResearchInfrastructure()) {
+            return Page.empty(pageable);
+        }
+
+        var associationFields = new ArrayList<>(List.of("organisation_unit_ids_direct"));
+
+        if (includeIndirect) {
+            if (configuration.includeBySpecifiedAffiliation()) {
+                associationFields.add("organisation_unit_ids_specified");
+            }
+
+            if (configuration.includeByEmploymentDuringContribution()) {
+                associationFields.add("organisation_unit_ids_employment_during_contribution");
+            }
+
+            if (configuration.includeByCurrentEmployment()) {
+                associationFields.add("organisation_unit_ids_active");
+            }
+        }
+
+        var organisationUnitIds =
+            organisationUnitService.getOrganisationUnitIdsFromSubHierarchy(organisationUnitId)
+                .stream()
+                .map(String::valueOf)
+                .map(FieldValue::of)
+                .toList();
+
+        var associationQuery = BoolQuery.of(bq -> {
+            associationFields.forEach(field -> bq.should(TermsQuery.of(t -> t
+                .field(field)
+                .terms(v -> v.value(organisationUnitIds))
+            )._toQuery()));
+            return bq.minimumShouldMatch("1");
+        })._toQuery();
+
+        return searchService.runQuery(
+            PublicVisibilityQueries.restrictForAnonymous(associationQuery),
             pageable, ResearchInfrastructureIndex.class, "research_infrastructure");
     }
 

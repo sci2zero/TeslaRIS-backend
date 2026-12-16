@@ -429,6 +429,9 @@ public class SecurityConfiguration {
                 .requestMatchers(HttpMethod.GET, "/api/research-infrastructure/simple-search")
                 .permitAll()
                 .requestMatchers(HttpMethod.GET,
+                    "/api/research-infrastructure/for-organisation-unit/{organisationUnitId}")
+                .permitAll()
+                .requestMatchers(HttpMethod.GET,
                     "/api/research-infrastructure/{researchInfrastructureId:\\d+}").permitAll()
                 .requestMatchers(HttpMethod.GET,
                     "/api/research-infrastructure/{researchInfrastructureId:\\d+}/operational-period")
