@@ -1,0 +1,118 @@
+package rs.teslaris.researchinfrastructure.unit;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+import rs.teslaris.core.model.commontypes.LanguageTag;
+import rs.teslaris.core.model.commontypes.MultiLingualContent;
+import rs.teslaris.core.model.commontypes.ResearchArea;
+import rs.teslaris.core.model.document.AffiliationStatement;
+import rs.teslaris.core.model.institution.OrganisationUnit;
+import rs.teslaris.core.model.person.Person;
+import rs.teslaris.core.model.person.PersonName;
+import rs.teslaris.core.model.person.PersonNameType;
+import rs.teslaris.researchinfrastructure.converter.PersonResearchInfrastructureContributionConverter;
+import rs.teslaris.researchinfrastructure.model.PersonResearchInfrastructureContribution;
+import rs.teslaris.researchinfrastructure.model.PersonResearchInfrastructureContributionType;
+
+public class PersonResearchInfrastructureContributionConverterTest {
+
+    private static MultiLingualContent content(String text) {
+        var language = new LanguageTag();
+        language.setLanguageTag("EN");
+
+        var multilingualContent = new MultiLingualContent();
+        multilingualContent.setLanguage(language);
+        multilingualContent.setContent(text);
+        multilingualContent.setPriority(1);
+        return multilingualContent;
+    }
+
+    @Test
+    void shouldConvertPersonResearchInfrastructureContributionToDTO() {
+        // given
+        var person = new Person();
+        person.setId(5);
+
+        var institution = new OrganisationUnit();
+        institution.setId(3);
+        institution.setName(Set.of(content("Faculty of Technical Sciences")));
+
+        var researchArea = new ResearchArea();
+        researchArea.setId(9);
+        researchArea.setName(Set.of(content("Computer science")));
+
+        var affiliation = new AffiliationStatement();
+        affiliation.setDisplayAffiliationStatement(Set.of(content("FTN, Novi Sad")));
+        affiliation.setDisplayPersonName(
+            new PersonName("Ivan", "", "Mrsulja", null, null, PersonNameType.CITATION_NAME));
+
+        var contribution = new PersonResearchInfrastructureContribution();
+        contribution.setId(1);
+        contribution.setPerson(person);
+        contribution.setOrderNumber(2);
+        contribution.setContributionDescription(Set.of(content("Runs the microscope")));
+        contribution.setAffiliationStatement(affiliation);
+        contribution.setInstitutions(Set.of(institution));
+        contribution.setResearchAreas(Set.of(researchArea));
+        contribution.setContributionType(PersonResearchInfrastructureContributionType.OPERATOR);
+        contribution.setDateFrom(LocalDate.of(2016, 1, 1));
+        contribution.setDateTo(LocalDate.of(2018, 12, 31));
+        contribution.setUris(Set.of("https://example.org/operator"));
+        contribution.setIsMainContributor(true);
+        contribution.setIsInvitedContributor(false);
+
+        // when
+        var dto = PersonResearchInfrastructureContributionConverter.toDTO(contribution);
+
+        // then
+        assertEquals(1, dto.getId());
+        assertEquals(5, dto.getPersonId());
+        assertEquals(2, dto.getOrderNumber());
+        assertEquals(PersonResearchInfrastructureContributionType.OPERATOR,
+            dto.getContributionType());
+        assertEquals("Runs the microscope", dto.getContributionDescription().getFirst()
+            .getContent());
+        assertEquals("FTN, Novi Sad", dto.getDisplayAffiliationStatement().getFirst()
+            .getContent());
+        assertEquals("Mrsulja", dto.getPersonName().getLastname());
+        assertEquals(List.of(3), dto.getInstitutionIds());
+        assertEquals(Set.of(9), dto.getResearchAreasId());
+        assertEquals(LocalDate.of(2016, 1, 1), dto.getDateFrom());
+        assertEquals(LocalDate.of(2018, 12, 31), dto.getDateTo());
+        assertEquals(Set.of("https://example.org/operator"), dto.getUris());
+        assertTrue(dto.getIsMainContributor());
+        assertFalse(dto.getIsInvitedContributor());
+    }
+
+    @Test
+    void shouldConvertExternalContributorWithoutPersonOrDates() {
+        // given
+        var affiliation = new AffiliationStatement();
+        affiliation.setDisplayPersonName(
+            new PersonName("Ana", "", "Anic", null, null, PersonNameType.CITATION_NAME));
+
+        var contribution = new PersonResearchInfrastructureContribution();
+        contribution.setOrderNumber(1);
+        contribution.setAffiliationStatement(affiliation);
+        contribution.setContributionType(PersonResearchInfrastructureContributionType.USER);
+
+        // when
+        var dto = PersonResearchInfrastructureContributionConverter.toDTO(contribution);
+
+        // then
+        assertNull(dto.getPersonId());
+        assertEquals("Anic", dto.getPersonName().getLastname());
+        assertEquals(PersonResearchInfrastructureContributionType.USER,
+            dto.getContributionType());
+        assertNull(dto.getDateFrom());
+        assertNull(dto.getDateTo());
+        assertTrue(dto.getInstitutionIds().isEmpty());
+    }
+}
