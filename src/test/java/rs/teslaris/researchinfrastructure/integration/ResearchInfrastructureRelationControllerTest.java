@@ -76,6 +76,7 @@ public class ResearchInfrastructureRelationControllerTest extends BaseTest {
     }
 
     @Test
+    @WithMockUser(username = "test.researcher@test.com", password = "testResearcher")
     public void testAddRelationWithoutResearchInfrastructureRole() throws Exception {
         addRelation(authenticateResearcherAndGetToken(), 1,
             getTestPayload(ResearchInfrastructureRelationType.RELATED_TO, 2),

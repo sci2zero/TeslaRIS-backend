@@ -74,6 +74,7 @@ public class PersonResearchInfrastructureContributionControllerTest extends Base
     }
 
     @Test
+    @WithMockUser(username = "test.researcher@test.com", password = "testResearcher")
     public void testAddContributionWithoutResearchInfrastructureRole() throws Exception {
         addContribution(authenticateResearcherAndGetToken(), 1,
             getTestPayload(PersonResearchInfrastructureContributionType.OPERATOR),

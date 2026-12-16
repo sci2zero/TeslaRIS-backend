@@ -56,6 +56,7 @@ public class ResearchInfrastructureControllerTest extends BaseTest {
     }
 
     @Test
+    @WithMockUser(username = "test.researcher@test.com", password = "testResearcher")
     public void testResearcherCanCreateResearchInfrastructure() throws Exception {
         String jwtToken = authenticateResearcherAndGetToken();
 

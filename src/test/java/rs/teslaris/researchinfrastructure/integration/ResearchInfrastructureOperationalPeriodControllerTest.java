@@ -67,6 +67,7 @@ public class ResearchInfrastructureOperationalPeriodControllerTest extends BaseT
     }
 
     @Test
+    @WithMockUser(username = "test.researcher@test.com", password = "testResearcher")
     public void testAddOperationalPeriodWithoutResearchInfrastructureRole() throws Exception {
         String jwtToken = authenticateResearcherAndGetToken();
 

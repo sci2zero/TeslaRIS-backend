@@ -45,6 +45,7 @@ public class ResearchInfrastructureDocumentControllerTest extends BaseTest {
     }
 
     @Test
+    @WithMockUser(username = "test.researcher@test.com", password = "testResearcher")
     public void testAddDocumentWithoutResearchInfrastructureRole() throws Exception {
         addDocument(authenticateResearcherAndGetToken(),
             getTestPayload(ResearchInfrastructureDocumentType.GENERATED),
