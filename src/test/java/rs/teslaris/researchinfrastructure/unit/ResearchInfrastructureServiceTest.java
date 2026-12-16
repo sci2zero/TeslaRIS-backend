@@ -1,0 +1,303 @@
+package rs.teslaris.researchinfrastructure.unit;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import jakarta.validation.ValidationException;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import rs.teslaris.core.applicationevent.ResearchInfrastructureDeletedEvent;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
+import rs.teslaris.core.dto.commontypes.GeoLocationDTO;
+import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
+import rs.teslaris.core.dto.document.DocumentFileDTO;
+import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
+import rs.teslaris.core.model.commontypes.ApproveStatus;
+import rs.teslaris.core.model.document.DocumentFile;
+import rs.teslaris.core.service.interfaces.commontypes.MultilingualContentService;
+import rs.teslaris.core.service.interfaces.commontypes.ResearchAreaService;
+import rs.teslaris.core.service.interfaces.commontypes.SearchService;
+import rs.teslaris.core.service.interfaces.document.DocumentFileService;
+import rs.teslaris.core.util.exceptionhandling.exception.DateRangeException;
+import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
+import rs.teslaris.researchinfrastructure.dto.ResearchInfrastructureDTO;
+import rs.teslaris.researchinfrastructure.indexmodel.ResearchInfrastructureIndex;
+import rs.teslaris.researchinfrastructure.indexrepository.ResearchInfrastructureIndexRepository;
+import rs.teslaris.researchinfrastructure.model.ResearchInfrastructure;
+import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureKind;
+import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureOperationalPeriod;
+import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureOperationalStatus;
+import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureType;
+import rs.teslaris.researchinfrastructure.repository.ResearchInfrastructureRepository;
+import rs.teslaris.researchinfrastructure.repository.ResearchInfrastructureTypeRepository;
+import rs.teslaris.researchinfrastructure.service.impl.ResearchInfrastructureServiceImpl;
+
+@ExtendWith(MockitoExtension.class)
+public class ResearchInfrastructureServiceTest {
+
+    @Mock
+    private ResearchInfrastructureRepository researchInfrastructureRepository;
+
+    @Mock
+    private ResearchInfrastructureTypeRepository researchInfrastructureTypeRepository;
+
+    @Mock
+    private ResearchInfrastructureIndexRepository researchInfrastructureIndexRepository;
+
+    @Mock
+    private MultilingualContentService multilingualContentService;
+
+    @Mock
+    private ResearchAreaService researchAreaService;
+
+    @Mock
+    private DocumentFileService documentFileService;
+
+    @Mock
+    private ApplicationEventPublisher applicationEventPublisher;
+
+    @Mock
+    private SearchService<ResearchInfrastructureIndex> searchService;
+
+    @InjectMocks
+    private ResearchInfrastructureServiceImpl researchInfrastructureService;
+
+    private static ResearchInfrastructureDTO dto(Set<Integer> typeIds) {
+        var dto = new ResearchInfrastructureDTO();
+        dto.setName(List.of(new MultilingualContentDTO(1, "EN", "Test microscope", 1)));
+        dto.setKind(ResearchInfrastructureKind.EQUIPMENT);
+        dto.setTypeIds(typeIds);
+        return dto;
+    }
+
+    private static ResearchInfrastructure withFile(Integer fileId) {
+        var file = new DocumentFile();
+        file.setId(fileId);
+        file.setServerFilename("file-" + fileId);
+        var researchInfrastructure = new ResearchInfrastructure();
+        researchInfrastructure.getFiles().add(file);
+        return researchInfrastructure;
+    }
+
+    private static ResearchInfrastructureType type(Integer id, ResearchInfrastructureKind kind) {
+        var type = new ResearchInfrastructureType();
+        type.setId(id);
+        type.setKind(kind);
+        return type;
+    }
+
+    @Test
+    void shouldCreateApprovedAndIndexedResearchInfrastructure() {
+        var researchInfrastructureDTO = dto(Set.of(7));
+        researchInfrastructureDTO.setUris(
+            Set.of("https://example.org/microscope", "ftp://example.org/microscope"));
+        when(researchInfrastructureTypeRepository.findAllById(Set.of(7)))
+            .thenReturn(List.of(type(7, ResearchInfrastructureKind.EQUIPMENT)));
+        when(researchAreaService.getResearchAreasByIds(anyList())).thenReturn(List.of());
+        when(researchInfrastructureRepository.save(any()))
+            .thenAnswer(invocation -> invocation.getArgument(0));
+
+        var created =
+            researchInfrastructureService.createResearchInfrastructure(researchInfrastructureDTO);
+
+        assertEquals(ApproveStatus.APPROVED, created.getApproveStatus());
+        assertEquals(Set.of("https://example.org/microscope"), created.getUris());
+        assertEquals(1, created.getTypes().size());
+        verify(researchInfrastructureIndexRepository).save(any(ResearchInfrastructureIndex.class));
+    }
+
+    @Test
+    void shouldIndexLocationAddresses() {
+        var researchInfrastructureDTO = dto(Set.of());
+        researchInfrastructureDTO.setLocations(List.of(
+            new GeoLocationDTO(19.85, 45.25, "Test Street 1, Test City"),
+            new GeoLocationDTO(19.84, 45.24, null)));
+        when(researchAreaService.getResearchAreasByIds(anyList())).thenReturn(List.of());
+        when(researchInfrastructureRepository.save(any()))
+            .thenAnswer(invocation -> invocation.getArgument(0));
+
+        researchInfrastructureService.createResearchInfrastructure(researchInfrastructureDTO);
+
+        var index = ArgumentCaptor.forClass(ResearchInfrastructureIndex.class);
+        verify(researchInfrastructureIndexRepository).save(index.capture());
+        assertEquals("Test Street 1, Test City", index.getValue().getLocation());
+    }
+
+    @Test
+    void shouldReindexAllResearchInfrastructures() {
+        when(researchInfrastructureRepository.findAll(any(Pageable.class))).thenReturn(
+            new PageImpl<>(List.of(new ResearchInfrastructure(), new ResearchInfrastructure())));
+
+        researchInfrastructureService.reindexResearchInfrastructures();
+
+        verify(researchInfrastructureIndexRepository).deleteAll();
+        verify(researchInfrastructureIndexRepository, times(2))
+            .save(any(ResearchInfrastructureIndex.class));
+    }
+
+    @Test
+    void shouldFindResearchInfrastructuresWhenSearchingWithSimpleQuery() {
+        when(searchService.runQuery(any(), any(), any(), any())).thenReturn(
+            new PageImpl<>(List.of(new ResearchInfrastructureIndex())));
+
+        var result = researchInfrastructureService.searchResearchInfrastructures(
+            List.of("microscope"), List.of(ResearchInfrastructureKind.EQUIPMENT), List.of(7),
+            PageRequest.of(0, 10));
+
+        assertEquals(1L, result.getTotalElements());
+    }
+
+    @Test
+    void shouldRejectTypeOfAnotherKind() {
+        when(researchInfrastructureTypeRepository.findAllById(Set.of(7)))
+            .thenReturn(List.of(type(7, ResearchInfrastructureKind.FACILITY)));
+
+        assertThrows(ValidationException.class,
+            () -> researchInfrastructureService.createResearchInfrastructure(dto(Set.of(7))));
+        verify(researchInfrastructureRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldRejectKindChangeIncompatibleWithOperationalPeriods() {
+        var researchInfrastructure = new ResearchInfrastructure();
+        researchInfrastructure.setKind(ResearchInfrastructureKind.EQUIPMENT);
+        var period = new ResearchInfrastructureOperationalPeriod();
+        period.setStatus(ResearchInfrastructureOperationalStatus.UNDER_MAINTENANCE);
+        researchInfrastructure.getOperationalPeriods().add(period);
+        var serviceDTO = dto(Set.of());
+        serviceDTO.setKind(ResearchInfrastructureKind.SERVICE);
+        when(researchInfrastructureRepository.findById(1))
+            .thenReturn(Optional.of(researchInfrastructure));
+
+        assertThrows(ValidationException.class,
+            () -> researchInfrastructureService.updateResearchInfrastructure(1, serviceDTO));
+    }
+
+    @Test
+    void shouldRejectMissingType() {
+        when(researchInfrastructureTypeRepository.findAllById(Set.of(7, 8)))
+            .thenReturn(List.of(type(7, ResearchInfrastructureKind.EQUIPMENT)));
+
+        assertThrows(NotFoundException.class,
+            () -> researchInfrastructureService.createResearchInfrastructure(dto(Set.of(7, 8))));
+    }
+
+    @Test
+    void shouldRejectDecommissioningBeforeCommissioning() {
+        var researchInfrastructureDTO = dto(Set.of());
+        researchInfrastructureDTO.setDateCommissioned(new FlexibleDateDTO(2020, 5, null, null));
+        researchInfrastructureDTO.setDateDecommissioned(new FlexibleDateDTO(2020, 3, null, null));
+
+        assertThrows(DateRangeException.class,
+            () -> researchInfrastructureService.createResearchInfrastructure(
+                researchInfrastructureDTO));
+    }
+
+    @Test
+    void shouldAcceptDecommissioningKnownOnlyByYear() {
+        var researchInfrastructureDTO = dto(Set.of());
+        researchInfrastructureDTO.setDateCommissioned(new FlexibleDateDTO(2020, 5, 10, null));
+        researchInfrastructureDTO.setDateDecommissioned(new FlexibleDateDTO(2020, null, null, null));
+        when(researchInfrastructureTypeRepository.findAllById(Set.of())).thenReturn(List.of());
+        when(researchAreaService.getResearchAreasByIds(anyList())).thenReturn(List.of());
+        when(researchInfrastructureRepository.save(any()))
+            .thenAnswer(invocation -> invocation.getArgument(0));
+
+        var created =
+            researchInfrastructureService.createResearchInfrastructure(researchInfrastructureDTO);
+
+        assertEquals(2020, created.getDateDecommissioned().getYear());
+    }
+
+    @Test
+    void shouldSoftDeleteResearchInfrastructureAndItsIndex() {
+        var researchInfrastructure = new ResearchInfrastructure();
+        var index = new ResearchInfrastructureIndex();
+        when(researchInfrastructureRepository.findById(1))
+            .thenReturn(Optional.of(researchInfrastructure));
+        when(researchInfrastructureIndexRepository.findResearchInfrastructureIndexByDatabaseId(1))
+            .thenReturn(Optional.of(index));
+
+        researchInfrastructureService.deleteResearchInfrastructure(1);
+
+        assertEquals(true, researchInfrastructure.getDeleted());
+        verify(researchInfrastructureIndexRepository).delete(index);
+        verify(applicationEventPublisher).publishEvent(new ResearchInfrastructureDeletedEvent(1));
+    }
+
+    @Test
+    void shouldAddFile() {
+        var file = new DocumentFileDTO();
+        var documentFile = new DocumentFile();
+        documentFile.setId(5);
+        var researchInfrastructure = new ResearchInfrastructure();
+        when(researchInfrastructureRepository.findById(1))
+            .thenReturn(Optional.of(researchInfrastructure));
+        when(documentFileService.saveNewDocument(file, false)).thenReturn(documentFile);
+
+        var response = researchInfrastructureService.addFile(1, file);
+
+        assertEquals(5, response.getId());
+        assertEquals(Set.of(documentFile), researchInfrastructure.getFiles());
+    }
+
+    @Test
+    void shouldUpdateOwnFile() {
+        var file = new DocumentFileDTO();
+        file.setId(5);
+        var response = new DocumentFileResponseDTO();
+        when(researchInfrastructureRepository.findById(1)).thenReturn(Optional.of(withFile(5)));
+        when(documentFileService.editDocumentFile(file, false)).thenReturn(response);
+
+        assertEquals(response, researchInfrastructureService.updateFile(1, file));
+    }
+
+    @Test
+    void shouldRejectUpdatingFileOfAnotherResearchInfrastructure() {
+        var file = new DocumentFileDTO();
+        file.setId(6);
+        when(researchInfrastructureRepository.findById(1)).thenReturn(Optional.of(withFile(5)));
+
+        assertThrows(NotFoundException.class,
+            () -> researchInfrastructureService.updateFile(1, file));
+        verify(documentFileService, never()).editDocumentFile(any(), any());
+    }
+
+    @Test
+    void shouldDeleteOwnFile() {
+        var researchInfrastructure = withFile(5);
+        when(researchInfrastructureRepository.findById(1))
+            .thenReturn(Optional.of(researchInfrastructure));
+
+        researchInfrastructureService.deleteFile(1, 5);
+
+        assertEquals(Set.of(), researchInfrastructure.getFiles());
+        verify(documentFileService).deleteDocumentFile("file-5");
+    }
+
+    @Test
+    void shouldRejectDeletingFileOfAnotherResearchInfrastructure() {
+        when(researchInfrastructureRepository.findById(1)).thenReturn(Optional.of(withFile(5)));
+
+        assertThrows(NotFoundException.class,
+            () -> researchInfrastructureService.deleteFile(1, 6));
+        verify(documentFileService, never()).deleteDocumentFile(any());
+    }
+}

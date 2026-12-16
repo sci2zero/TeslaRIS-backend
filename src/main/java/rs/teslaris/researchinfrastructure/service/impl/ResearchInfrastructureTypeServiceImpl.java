@@ -24,6 +24,7 @@ import rs.teslaris.researchinfrastructure.dto.ResearchInfrastructureTypeNodeDTO;
 import rs.teslaris.researchinfrastructure.dto.ResearchInfrastructureTypeResponseDTO;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureKind;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureType;
+import rs.teslaris.researchinfrastructure.repository.ResearchInfrastructureRepository;
 import rs.teslaris.researchinfrastructure.repository.ResearchInfrastructureTypeRepository;
 import rs.teslaris.researchinfrastructure.service.interfaces.ResearchInfrastructureTypeService;
 
@@ -36,6 +37,8 @@ public class ResearchInfrastructureTypeServiceImpl
     implements ResearchInfrastructureTypeService {
 
     private final ResearchInfrastructureTypeRepository researchInfrastructureTypeRepository;
+
+    private final ResearchInfrastructureRepository researchInfrastructureRepository;
 
     private final MultilingualContentService multilingualContentService;
 
@@ -97,6 +100,10 @@ public class ResearchInfrastructureTypeServiceImpl
     public void deleteType(Integer typeId) {
         if (researchInfrastructureTypeRepository.hasChildTypes(typeId)) {
             throw new ReferenceConstraintException("researchInfrastructureTypeHasChildrenMessage");
+        }
+
+        if (researchInfrastructureRepository.isTypeInUse(typeId)) {
+            throw new ReferenceConstraintException("researchInfrastructureTypeInUseMessage");
         }
 
         delete(typeId);

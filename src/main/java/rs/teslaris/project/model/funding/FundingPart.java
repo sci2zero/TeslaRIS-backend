@@ -23,6 +23,7 @@ import rs.teslaris.project.model.project.OrganisationUnitProjectContribution;
 import rs.teslaris.project.model.project.PersonProjectContribution;
 import rs.teslaris.project.model.project.ProjectDocument;
 import rs.teslaris.project.model.project.ProjectEvent;
+import rs.teslaris.project.model.project.ProjectResearchInfrastructure;
 
 @Getter
 @Setter
@@ -36,7 +37,8 @@ import rs.teslaris.project.model.project.ProjectEvent;
         @Index(name = "idx_funding_parts_project_document", columnList = "project_document_id"),
         @Index(name = "idx_funding_parts_funding", columnList = "funding_id"),
         @Index(name = "idx_funding_parts_person_cont", columnList = "person_contribution_id"),
-        @Index(name = "idx_funding_parts_ou_cont", columnList = "organisation_unit_contribution_id")
+        @Index(name = "idx_funding_parts_ou_cont", columnList = "organisation_unit_contribution_id"),
+        @Index(name = "idx_funding_parts_project_ri", columnList = "project_research_infrastructure_id")
     })
 @SQLRestriction("deleted=false")
 public class FundingPart extends BaseEntity {
@@ -70,5 +72,9 @@ public class FundingPart extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "organisation_unit_contribution_id")
     private OrganisationUnitProjectContribution organisationUnitContribution;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "project_research_infrastructure_id")
+    private ProjectResearchInfrastructure projectResearchInfrastructure;
 
 }
