@@ -58,4 +58,23 @@ public class OrganisationUnitAssociationConfigurationControllerTest extends Base
             .andExpect(jsonPath("$.includeByEmploymentDuringContribution").value("true"))
             .andExpect(jsonPath("$.includeByCurrentEmployment").value("true"));
     }
+
+    @Test
+    @WithMockUser(username = "test.editor@test.com", password = "testEditor")
+    public void testSaveConfigurationWithMissingValue() throws Exception {
+        String jwtToken = authenticateInstitutionalEditorAndGetToken();
+
+        var configurationDTO =
+            new OrganisationUnitAssociationConfigurationDTO(true, null, true, false, true, true);
+
+        String requestBody = objectMapper.writeValueAsString(configurationDTO);
+        mockMvc.perform(
+                MockMvcRequestBuilders.patch(
+                        "http://localhost:8081/api/organisation-unit/association-configuration/{organisationUnitId}",
+                        1)
+                    .content(requestBody)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + jwtToken))
+            .andExpect(status().isBadRequest());
+    }
 }
