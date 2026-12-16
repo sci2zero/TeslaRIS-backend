@@ -260,4 +260,82 @@ class OrganisationUnitAssociationCalculatorTest {
         assertThat(result.employmentDuringContribution()).isEmpty();
         verify(involvementRepository, never()).findEmploymentsForPerson(anyInt());
     }
+
+    @Test
+    void shouldAssociatePublicationThroughEndedEmploymentCoveringPublicationYear() {
+        // given
+        when(involvementRepository.findEmploymentsForPerson(PERSON_ID))
+            .thenReturn(List.of(employment(30, "2018-03-01", "2020-02-28")));
+        when(organisationUnitService.getSuperOUsHierarchyRecursive(30)).thenReturn(List.of(3));
+        var contributions = List.of(new Contribution(PERSON_ID, Set.of(), null, null));
+
+        // when
+        var result = calculator.calculateForPublication(contributions, 2020);
+
+        // then
+        assertThat(result.employmentDuringContribution()).containsExactlyInAnyOrder(30, 3);
+        assertThat(result.currentEmployment()).isEmpty();
+        assertThat(result.direct()).isEmpty();
+    }
+
+    @Test
+    void shouldNotAssociatePublicationThroughEmploymentOutsidePublicationYear() {
+        // given
+        when(involvementRepository.findEmploymentsForPerson(PERSON_ID))
+            .thenReturn(List.of(employment(30, "2010-01-01", "2012-12-31")));
+        var contributions = List.of(new Contribution(PERSON_ID, Set.of(), null, null));
+
+        // when
+        var result = calculator.calculateForPublication(contributions, 2020);
+
+        // then
+        assertThat(result.employmentDuringContribution()).isEmpty();
+        assertThat(result.currentEmployment()).isEmpty();
+    }
+
+    @Test
+    void shouldAssociatePublicationThroughOngoingEmploymentWithoutStartDate() {
+        // given
+        when(involvementRepository.findEmploymentsForPerson(PERSON_ID))
+            .thenReturn(List.of(employment(40, null, null)));
+        var contributions = List.of(new Contribution(PERSON_ID, Set.of(), null, null));
+
+        // when
+        var result = calculator.calculateForPublication(contributions, 2015);
+
+        // then
+        assertThat(result.employmentDuringContribution()).containsExactly(40);
+        assertThat(result.currentEmployment()).containsExactly(40);
+    }
+
+    @Test
+    void shouldNotAssociatePublicationThroughOngoingEmploymentStartedAfterPublicationYear() {
+        // given
+        when(involvementRepository.findEmploymentsForPerson(PERSON_ID))
+            .thenReturn(List.of(employment(40, "2022-01-01", null)));
+        var contributions = List.of(new Contribution(PERSON_ID, Set.of(), null, null));
+
+        // when
+        var result = calculator.calculateForPublication(contributions, 2020);
+
+        // then
+        assertThat(result.employmentDuringContribution()).isEmpty();
+        assertThat(result.currentEmployment()).containsExactly(40);
+    }
+
+    @Test
+    void shouldNotAssociatePublicationByYearWhenPublicationYearIsUnknown() {
+        // given
+        when(involvementRepository.findEmploymentsForPerson(PERSON_ID))
+            .thenReturn(List.of(employment(40, null, null)));
+        var contributions = List.of(new Contribution(PERSON_ID, Set.of(50), null, null));
+
+        // when
+        var result = calculator.calculateForPublication(contributions, -1);
+
+        // then
+        assertThat(result.employmentDuringContribution()).isEmpty();
+        assertThat(result.currentEmployment()).containsExactly(40);
+        assertThat(result.specified()).containsExactly(50);
+    }
 }

@@ -68,6 +68,59 @@ public class OrganisationUnitAssociationCalculator {
             currentEmployment);
     }
 
+    /**
+     * Publications are associated through employment in the publication year, as in the
+     * publication index.
+     */
+    public OrganisationUnitAssociation calculateForPublication(
+        Collection<Contribution> contributions, Integer publicationYear) {
+        var specified = new HashSet<Integer>();
+        var employmentInPublicationYear = new HashSet<Integer>();
+        var currentEmployment = new HashSet<Integer>();
+
+        var today = LocalDate.now();
+        for (var contribution : contributions) {
+            contribution.institutionIds().stream()
+                .filter(Objects::nonNull)
+                .forEach(specified::add);
+
+            if (Objects.isNull(contribution.personId()) || contribution.personId() <= 0) {
+                continue;
+            }
+
+            for (var employment : involvementRepository.findEmploymentsForPerson(
+                contribution.personId())) {
+                var organisationUnitId = employment.getOrganisationUnit().getId();
+
+                if (isCurrent(employment, today)) {
+                    addWithSuperHierarchy(currentEmployment, organisationUnitId);
+                }
+
+                if (isEmployedInYear(employment, publicationYear, today)) {
+                    addWithSuperHierarchy(employmentInPublicationYear, organisationUnitId);
+                }
+            }
+        }
+
+        return new OrganisationUnitAssociation(new HashSet<>(), specified,
+            employmentInPublicationYear, currentEmployment);
+    }
+
+    private boolean isEmployedInYear(Employment employment, Integer year, LocalDate today) {
+        if (Objects.isNull(year) || year <= 0) {
+            return false;
+        }
+
+        if (isCurrent(employment, today)) {
+            return Objects.isNull(employment.getDateFrom()) ||
+                year >= employment.getDateFrom().getYear();
+        }
+
+        return Objects.nonNull(employment.getDateFrom()) &&
+            year >= employment.getDateFrom().getYear() &&
+            year <= employment.getDateTo().getYear();
+    }
+
     private Collection<Employment> findEmployments(Integer personId) {
         return involvementRepository.findEmploymentsForPerson(personId).stream()
             .filter(employment -> InvolvementType.EMPLOYED_AT.equals(
