@@ -1536,7 +1536,7 @@ public class DocumentPublicationServiceTest {
         contribution.getInstitutions().add(institution);
         var publication = new JournalPublication();
         publication.getContributors().add(contribution);
-        when(documentRepository.findById(7)).thenReturn(Optional.of(publication));
+        when(documentLookupService.fastDocumentLookup(7)).thenReturn(publication);
 
         // when
         var result = documentPublicationService.getContributionsForAssociation(7);
