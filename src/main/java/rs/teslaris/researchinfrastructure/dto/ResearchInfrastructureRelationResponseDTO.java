@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
+import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureKind;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureRelationType;
 
@@ -34,4 +35,6 @@ public class ResearchInfrastructureRelationResponseDTO {
     private FlexibleDateDTO dateTo;
 
     private List<MultilingualContentDTO> relationDescription;
+
+    private List<DocumentFileResponseDTO> proofs;
 }

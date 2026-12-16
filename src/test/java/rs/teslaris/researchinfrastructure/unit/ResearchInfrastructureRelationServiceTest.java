@@ -21,8 +21,11 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
+import rs.teslaris.core.dto.document.DocumentFileDTO;
 import rs.teslaris.core.model.commontypes.ApproveStatus;
+import rs.teslaris.core.model.document.DocumentFile;
 import rs.teslaris.core.service.interfaces.commontypes.MultilingualContentService;
+import rs.teslaris.core.service.interfaces.document.DocumentFileService;
 import rs.teslaris.core.util.exceptionhandling.exception.DateRangeException;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.researchinfrastructure.dto.ResearchInfrastructureRelationDTO;
@@ -58,6 +61,9 @@ public class ResearchInfrastructureRelationServiceTest {
     @Mock
     private MultilingualContentService multilingualContentService;
 
+    @Mock
+    private DocumentFileService documentFileService;
+
     @InjectMocks
     private ResearchInfrastructureRelationServiceImpl researchInfrastructureRelationService;
 
@@ -85,6 +91,13 @@ public class ResearchInfrastructureRelationServiceTest {
         relation.setSourceResearchInfrastructure(source);
         relation.setTargetResearchInfrastructure(target);
         return relation;
+    }
+
+    private static DocumentFile file(Integer id) {
+        var file = new DocumentFile();
+        file.setId(id);
+        file.setServerFilename("file-" + id);
+        return file;
     }
 
     private void mockFindOne(ResearchInfrastructure... researchInfrastructures) {
@@ -214,6 +227,61 @@ public class ResearchInfrastructureRelationServiceTest {
         assertEquals(2, fromSource.getRelatedResearchInfrastructureId());
         assertTrue(fromTarget.isIncoming());
         assertEquals(1, fromTarget.getRelatedResearchInfrastructureId());
+    }
+
+    @Test
+    void shouldAddProof() {
+        var relation = partOf(10, microscope, detector);
+        var proof = new DocumentFileDTO();
+        var documentFile = file(5);
+        when(researchInfrastructureRelationRepository.findById(10))
+            .thenReturn(Optional.of(relation));
+        when(documentFileService.saveNewDocument(proof, false)).thenReturn(documentFile);
+
+        var response = researchInfrastructureRelationService.addProof(1, 10, proof);
+
+        assertEquals(5, response.getId());
+        assertEquals(Set.of(documentFile), relation.getProofs());
+    }
+
+    @Test
+    void shouldDeleteProof() {
+        var relation = partOf(10, microscope, detector);
+        relation.getProofs().add(file(5));
+        when(researchInfrastructureRelationRepository.findById(10))
+            .thenReturn(Optional.of(relation));
+
+        researchInfrastructureRelationService.deleteProof(1, 10, 5);
+
+        assertEquals(Set.of(), relation.getProofs());
+        verify(documentFileService).deleteDocumentFile("file-5");
+    }
+
+    @Test
+    void shouldRejectChangingProofOfAnotherRelation() {
+        var relation = partOf(10, microscope, detector);
+        relation.getProofs().add(file(5));
+        when(researchInfrastructureRelationRepository.findById(10))
+            .thenReturn(Optional.of(relation));
+        var proof = new DocumentFileDTO();
+        proof.setId(6);
+
+        assertThrows(NotFoundException.class,
+            () -> researchInfrastructureRelationService.updateProof(1, 10, proof));
+        assertThrows(NotFoundException.class,
+            () -> researchInfrastructureRelationService.deleteProof(1, 10, 6));
+        verify(documentFileService, never()).editDocumentFile(any(), any());
+        verify(documentFileService, never()).deleteDocumentFile(any());
+    }
+
+    @Test
+    void shouldRejectChangingProofsFromTargetSide() {
+        when(researchInfrastructureRelationRepository.findById(10))
+            .thenReturn(Optional.of(partOf(10, microscope, detector)));
+
+        assertThrows(NotFoundException.class, () -> researchInfrastructureRelationService
+            .addProof(2, 10, new DocumentFileDTO()));
+        verify(documentFileService, never()).saveNewDocument(any(), any());
     }
 
     @ParameterizedTest

@@ -11,10 +11,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import rs.teslaris.core.annotation.Traceable;
 import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
+import rs.teslaris.core.converter.document.DocumentFileConverter;
+import rs.teslaris.core.dto.document.DocumentFileDTO;
+import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
 import rs.teslaris.core.model.commontypes.ApproveStatus;
 import rs.teslaris.core.model.commontypes.FlexibleDate;
+import rs.teslaris.core.model.document.DocumentFile;
 import rs.teslaris.core.service.impl.JPAServiceImpl;
 import rs.teslaris.core.service.interfaces.commontypes.MultilingualContentService;
+import rs.teslaris.core.service.interfaces.document.DocumentFileService;
 import rs.teslaris.core.util.exceptionhandling.exception.DateRangeException;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.researchinfrastructure.converter.ResearchInfrastructureRelationConverter;
@@ -40,6 +45,8 @@ public class ResearchInfrastructureRelationServiceImpl
     private final ResearchInfrastructureService researchInfrastructureService;
 
     private final MultilingualContentService multilingualContentService;
+
+    private final DocumentFileService documentFileService;
 
 
     @Override
@@ -85,6 +92,43 @@ public class ResearchInfrastructureRelationServiceImpl
     public void deleteRelation(Integer researchInfrastructureId, Integer relationId) {
         findOwnRelation(researchInfrastructureId, relationId);
         delete(relationId);
+    }
+
+    @Override
+    public DocumentFileResponseDTO addProof(Integer researchInfrastructureId, Integer relationId,
+                                            DocumentFileDTO proof) {
+        var relation = findOwnRelation(researchInfrastructureId, relationId);
+        var documentFile = documentFileService.saveNewDocument(proof, false);
+        relation.getProofs().add(documentFile);
+        save(relation);
+
+        return DocumentFileConverter.toDTO(documentFile);
+    }
+
+    @Override
+    public DocumentFileResponseDTO updateProof(Integer researchInfrastructureId,
+                                               Integer relationId, DocumentFileDTO proof) {
+        findProof(findOwnRelation(researchInfrastructureId, relationId), proof.getId());
+        return documentFileService.editDocumentFile(proof, false);
+    }
+
+    @Override
+    public void deleteProof(Integer researchInfrastructureId, Integer relationId,
+                            Integer proofId) {
+        var relation = findOwnRelation(researchInfrastructureId, relationId);
+        var documentFile = findProof(relation, proofId);
+        relation.getProofs().remove(documentFile);
+        save(relation);
+
+        documentFileService.deleteDocumentFile(documentFile.getServerFilename());
+    }
+
+    private DocumentFile findProof(ResearchInfrastructureRelation relation, Integer proofId) {
+        return relation.getProofs().stream()
+            .filter(proof -> proof.getId().equals(proofId))
+            .findFirst()
+            .orElseThrow(() -> new NotFoundException(
+                "Research infrastructure relation proof does not exist."));
     }
 
     // Only the source owns the relation, the target just displays it.

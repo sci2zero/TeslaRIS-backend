@@ -2,6 +2,7 @@ package rs.teslaris.researchinfrastructure.converter;
 
 import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.commontypes.MultilingualContentConverter;
+import rs.teslaris.core.converter.document.DocumentFileConverter;
 import rs.teslaris.researchinfrastructure.dto.ResearchInfrastructureRelationResponseDTO;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureRelation;
 
@@ -24,6 +25,7 @@ public class ResearchInfrastructureRelationConverter {
             FlexibleDateConverter.toDTO(relation.getDateFrom()),
             FlexibleDateConverter.toDTO(relation.getDateTo()),
             MultilingualContentConverter.getMultilingualContentDTO(
-                relation.getRelationDescription()));
+                relation.getRelationDescription()),
+            relation.getProofs().stream().map(DocumentFileConverter::toDTO).toList());
     }
 }

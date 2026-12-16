@@ -2,6 +2,8 @@ package rs.teslaris.researchinfrastructure.service.interfaces;
 
 import java.util.List;
 import org.springframework.stereotype.Service;
+import rs.teslaris.core.dto.document.DocumentFileDTO;
+import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
 import rs.teslaris.core.service.interfaces.JPAService;
 import rs.teslaris.researchinfrastructure.dto.ResearchInfrastructureRelationDTO;
 import rs.teslaris.researchinfrastructure.dto.ResearchInfrastructureRelationResponseDTO;
@@ -21,4 +23,12 @@ public interface ResearchInfrastructureRelationService
                         ResearchInfrastructureRelationDTO dto);
 
     void deleteRelation(Integer researchInfrastructureId, Integer relationId);
+
+    DocumentFileResponseDTO addProof(Integer researchInfrastructureId, Integer relationId,
+                                     DocumentFileDTO proof);
+
+    DocumentFileResponseDTO updateProof(Integer researchInfrastructureId, Integer relationId,
+                                        DocumentFileDTO proof);
+
+    void deleteProof(Integer researchInfrastructureId, Integer relationId, Integer proofId);
 }
