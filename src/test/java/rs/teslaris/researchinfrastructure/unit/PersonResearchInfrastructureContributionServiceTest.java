@@ -1,0 +1,266 @@
+package rs.teslaris.researchinfrastructure.unit;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import jakarta.validation.ValidationException;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import rs.teslaris.core.dto.person.PersonNameDTO;
+import rs.teslaris.core.model.commontypes.ApproveStatus;
+import rs.teslaris.core.model.document.AffiliationStatement;
+import rs.teslaris.core.model.institution.OrganisationUnit;
+import rs.teslaris.core.model.person.Person;
+import rs.teslaris.core.model.person.PersonName;
+import rs.teslaris.core.model.person.PersonNameType;
+import rs.teslaris.core.service.interfaces.commontypes.MultilingualContentService;
+import rs.teslaris.core.service.interfaces.commontypes.ResearchAreaService;
+import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
+import rs.teslaris.core.service.interfaces.person.PersonService;
+import rs.teslaris.core.util.exceptionhandling.exception.DateRangeException;
+import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
+import rs.teslaris.researchinfrastructure.dto.PersonResearchInfrastructureContributionDTO;
+import rs.teslaris.researchinfrastructure.model.PersonResearchInfrastructureContribution;
+import rs.teslaris.researchinfrastructure.model.PersonResearchInfrastructureContributionType;
+import rs.teslaris.researchinfrastructure.model.ResearchInfrastructure;
+import rs.teslaris.researchinfrastructure.repository.PersonResearchInfrastructureContributionRepository;
+import rs.teslaris.researchinfrastructure.service.impl.PersonResearchInfrastructureContributionServiceImpl;
+import rs.teslaris.researchinfrastructure.service.interfaces.ResearchInfrastructureService;
+
+@ExtendWith(MockitoExtension.class)
+public class PersonResearchInfrastructureContributionServiceTest {
+
+    @Mock
+    private PersonResearchInfrastructureContributionRepository
+        personResearchInfrastructureContributionRepository;
+
+    @Mock
+    private ResearchInfrastructureService researchInfrastructureService;
+
+    @Mock
+    private PersonService personService;
+
+    @Mock
+    private OrganisationUnitService organisationUnitService;
+
+    @Mock
+    private ResearchAreaService researchAreaService;
+
+    @Mock
+    private MultilingualContentService multilingualContentService;
+
+    @InjectMocks
+    private PersonResearchInfrastructureContributionServiceImpl contributionService;
+
+    private static ResearchInfrastructure researchInfrastructure(Integer id) {
+        var researchInfrastructure = new ResearchInfrastructure();
+        researchInfrastructure.setId(id);
+        return researchInfrastructure;
+    }
+
+    private static Person person(Integer id) {
+        var person = new Person();
+        person.setId(id);
+        person.setName(
+            new PersonName("Ivan", "", "Mrsulja", null, null, PersonNameType.CITATION_NAME));
+        return person;
+    }
+
+    // Contribution 10 of person 5 as OPERATOR on research infrastructure 1.
+    private static PersonResearchInfrastructureContribution contribution() {
+        var affiliation = new AffiliationStatement();
+        affiliation.setDisplayPersonName(
+            new PersonName("Ivan", "", "Mrsulja", null, null, PersonNameType.CITATION_NAME));
+
+        var contribution = new PersonResearchInfrastructureContribution();
+        contribution.setId(10);
+        contribution.setPerson(person(5));
+        contribution.setOrderNumber(1);
+        contribution.setAffiliationStatement(affiliation);
+        contribution.setContributionType(PersonResearchInfrastructureContributionType.OPERATOR);
+        contribution.setResearchInfrastructure(researchInfrastructure(1));
+        return contribution;
+    }
+
+    private static PersonResearchInfrastructureContributionDTO dto(Integer personId) {
+        var dto = new PersonResearchInfrastructureContributionDTO();
+        dto.setPersonId(personId);
+        dto.setOrderNumber(1);
+        dto.setContributionType(PersonResearchInfrastructureContributionType.MAINTAINER);
+        dto.setContributionDescription(List.of());
+        dto.setDisplayAffiliationStatement(List.of());
+        return dto;
+    }
+
+    @Test
+    void shouldReadContributionsOfResearchInfrastructure() {
+        // given
+        when(personResearchInfrastructureContributionRepository
+            .findAllByResearchInfrastructureIdOrderByOrderNumberAsc(1))
+            .thenReturn(List.of(contribution()));
+
+        // when
+        var contributions = contributionService.readContributions(1);
+
+        // then
+        assertEquals(1, contributions.size());
+        assertEquals(5, contributions.getFirst().getPersonId());
+        assertEquals(PersonResearchInfrastructureContributionType.OPERATOR,
+            contributions.getFirst().getContributionType());
+    }
+
+    @Test
+    void shouldAddApprovedContributionAndReindexResearchInfrastructure() {
+        // given
+        var institution = new OrganisationUnit();
+        institution.setId(3);
+        var dto = dto(5);
+        dto.setInstitutionIds(List.of(3));
+        dto.setDateFrom(LocalDate.of(2016, 1, 1));
+        dto.setDateTo(LocalDate.of(2018, 12, 31));
+        when(researchInfrastructureService.findOne(1)).thenReturn(researchInfrastructure(1));
+        when(personService.findOne(5)).thenReturn(person(5));
+        when(organisationUnitService.findOne(3)).thenReturn(institution);
+        when(personResearchInfrastructureContributionRepository.save(any()))
+            .thenAnswer(invocation -> invocation.getArgument(0));
+
+        // when
+        var added = contributionService.addContribution(1, dto);
+
+        // then
+        assertEquals(5, added.getPersonId());
+        assertEquals(PersonResearchInfrastructureContributionType.MAINTAINER,
+            added.getContributionType());
+        assertEquals(List.of(3), added.getInstitutionIds());
+        assertEquals("Mrsulja", added.getPersonName().getLastname());
+        assertEquals(LocalDate.of(2016, 1, 1), added.getDateFrom());
+        var captor = ArgumentCaptor.forClass(PersonResearchInfrastructureContribution.class);
+        verify(personResearchInfrastructureContributionRepository).save(captor.capture());
+        assertEquals(ApproveStatus.APPROVED, captor.getValue().getApproveStatus());
+        assertEquals(1, captor.getValue().getResearchInfrastructure().getId());
+        verify(researchInfrastructureService).refreshResearchInfrastructureIndex(1);
+    }
+
+    @Test
+    void shouldAddExternalContributorByName() {
+        // given
+        var dto = dto(null);
+        dto.setPersonName(new PersonNameDTO(null, "Ana", "", "Anic", null, null, null));
+        when(researchInfrastructureService.findOne(1)).thenReturn(researchInfrastructure(1));
+        when(personResearchInfrastructureContributionRepository.save(any()))
+            .thenAnswer(invocation -> invocation.getArgument(0));
+
+        // when
+        var added = contributionService.addContribution(1, dto);
+
+        // then
+        assertNull(added.getPersonId());
+        assertEquals("Anic", added.getPersonName().getLastname());
+        verify(personService, never()).findOne(anyInt());
+    }
+
+    @Test
+    void shouldRejectContributionWithoutPersonOrName() {
+        // given
+        when(researchInfrastructureService.findOne(1)).thenReturn(researchInfrastructure(1));
+
+        // when / then
+        assertThrows(ValidationException.class,
+            () -> contributionService.addContribution(1, dto(null)));
+        verify(personResearchInfrastructureContributionRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldRejectContributionEndingBeforeItStarts() {
+        // given
+        var dto = dto(5);
+        dto.setDateFrom(LocalDate.of(2020, 1, 1));
+        dto.setDateTo(LocalDate.of(2019, 1, 1));
+        when(researchInfrastructureService.findOne(1)).thenReturn(researchInfrastructure(1));
+
+        // when / then
+        assertThrows(DateRangeException.class,
+            () -> contributionService.addContribution(1, dto));
+        verify(personResearchInfrastructureContributionRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldUpdateContributionAndReindexResearchInfrastructure() {
+        // given
+        var contribution = contribution();
+        when(personResearchInfrastructureContributionRepository.findById(10))
+            .thenReturn(Optional.of(contribution));
+        when(personService.findOne(5)).thenReturn(person(5));
+
+        // when
+        contributionService.updateContribution(1, 10, dto(5));
+
+        // then
+        assertEquals(PersonResearchInfrastructureContributionType.MAINTAINER,
+            contribution.getContributionType());
+        verify(personResearchInfrastructureContributionRepository).save(contribution);
+        verify(researchInfrastructureService).refreshResearchInfrastructureIndex(1);
+    }
+
+    @Test
+    void shouldDeleteContributionAndReindexResearchInfrastructure() {
+        // given
+        var contribution = contribution();
+        when(personResearchInfrastructureContributionRepository.findById(10))
+            .thenReturn(Optional.of(contribution));
+
+        // when
+        contributionService.deleteContribution(1, 10);
+
+        // then
+        assertTrue(contribution.getDeleted());
+        verify(researchInfrastructureService).refreshResearchInfrastructureIndex(1);
+    }
+
+    @Test
+    void shouldRejectChangingContributionOfAnotherResearchInfrastructure() {
+        // given
+        when(personResearchInfrastructureContributionRepository.findById(10))
+            .thenReturn(Optional.of(contribution()));
+
+        // when / then
+        assertThrows(NotFoundException.class,
+            () -> contributionService.updateContribution(2, 10, dto(5)));
+        assertThrows(NotFoundException.class,
+            () -> contributionService.deleteContribution(2, 10));
+        verify(personResearchInfrastructureContributionRepository, never()).save(any());
+        verify(researchInfrastructureService, never()).refreshResearchInfrastructureIndex(any());
+    }
+
+    @Test
+    void shouldReadEndedContributions() {
+        // given
+        var contribution = contribution();
+        contribution.setDateFrom(LocalDate.of(2010, 1, 1));
+        contribution.setDateTo(LocalDate.of(2012, 1, 1));
+        when(personResearchInfrastructureContributionRepository
+            .findAllByResearchInfrastructureIdOrderByOrderNumberAsc(1))
+            .thenReturn(List.of(contribution));
+
+        // when
+        var contributions = contributionService.readContributions(1);
+
+        // then
+        assertEquals(1, contributions.size());
+        assertEquals(LocalDate.of(2012, 1, 1), contributions.getFirst().getDateTo());
+    }
+}

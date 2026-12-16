@@ -18,4 +18,7 @@ public interface PersonResearchInfrastructureContributionRepository
     @Query("SELECT DISTINCT c.researchInfrastructure.id " +
         "FROM PersonResearchInfrastructureContribution c WHERE c.person.id = :personId")
     List<Integer> findResearchInfrastructureIdsByPersonId(Integer personId);
+
+    List<PersonResearchInfrastructureContribution>
+    findAllByResearchInfrastructureIdOrderByOrderNumberAsc(Integer researchInfrastructureId);
 }
