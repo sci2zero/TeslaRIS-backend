@@ -14,12 +14,15 @@ import jakarta.validation.ValidationException;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
+import rs.teslaris.core.applicationevent.PersonContributionsChangeEvent;
 import rs.teslaris.core.dto.document.DocumentFileDTO;
 import rs.teslaris.core.dto.person.PersonNameDTO;
 import rs.teslaris.core.model.commontypes.ApproveStatus;
@@ -69,6 +72,9 @@ public class PersonResearchInfrastructureContributionServiceTest {
     @Mock
     private DocumentFileService documentFileService;
 
+    @Mock
+    private ApplicationEventPublisher applicationEventPublisher;
+
     @InjectMocks
     private PersonResearchInfrastructureContributionServiceImpl contributionService;
 
@@ -115,6 +121,12 @@ public class PersonResearchInfrastructureContributionServiceTest {
         dto.setContributionDescription(List.of());
         dto.setDisplayAffiliationStatement(List.of());
         return dto;
+    }
+
+    private Set<Integer> publishedContributorIds() {
+        var captor = ArgumentCaptor.forClass(PersonContributionsChangeEvent.class);
+        verify(applicationEventPublisher).publishEvent(captor.capture());
+        return captor.getValue().getPersonIds();
     }
 
     @Test
@@ -165,6 +177,7 @@ public class PersonResearchInfrastructureContributionServiceTest {
         assertEquals(ApproveStatus.APPROVED, captor.getValue().getApproveStatus());
         assertEquals(1, captor.getValue().getResearchInfrastructure().getId());
         verify(researchInfrastructureService).refreshResearchInfrastructureIndex(1);
+        assertEquals(Set.of(5), publishedContributorIds());
     }
 
     @Test
@@ -183,6 +196,7 @@ public class PersonResearchInfrastructureContributionServiceTest {
         assertNull(added.getPersonId());
         assertEquals("Anic", added.getPersonName().getLastname());
         verify(personService, never()).findOne(anyInt());
+        verify(applicationEventPublisher, never()).publishEvent(any());
     }
 
     @Test
@@ -216,16 +230,18 @@ public class PersonResearchInfrastructureContributionServiceTest {
         var contribution = contribution();
         when(personResearchInfrastructureContributionRepository.findById(10))
             .thenReturn(Optional.of(contribution));
-        when(personService.findOne(5)).thenReturn(person(5));
+        when(personService.findOne(6)).thenReturn(person(6));
 
         // when
-        contributionService.updateContribution(1, 10, dto(5));
+        contributionService.updateContribution(1, 10, dto(6));
 
         // then
+        assertEquals(6, contribution.getPerson().getId());
         assertEquals(PersonResearchInfrastructureContributionType.MAINTAINER,
             contribution.getContributionType());
         verify(personResearchInfrastructureContributionRepository).save(contribution);
         verify(researchInfrastructureService).refreshResearchInfrastructureIndex(1);
+        assertEquals(Set.of(5, 6), publishedContributorIds());
     }
 
     @Test
@@ -241,6 +257,7 @@ public class PersonResearchInfrastructureContributionServiceTest {
         // then
         assertTrue(contribution.getDeleted());
         verify(researchInfrastructureService).refreshResearchInfrastructureIndex(1);
+        assertEquals(Set.of(5), publishedContributorIds());
     }
 
     @Test

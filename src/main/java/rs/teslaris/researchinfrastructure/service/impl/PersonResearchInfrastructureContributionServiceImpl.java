@@ -4,13 +4,16 @@ import jakarta.validation.ValidationException;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Stream;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import rs.teslaris.core.annotation.Traceable;
+import rs.teslaris.core.applicationevent.PersonContributionsChangeEvent;
 import rs.teslaris.core.converter.document.DocumentFileConverter;
 import rs.teslaris.core.dto.document.DocumentFileDTO;
 import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
@@ -58,6 +61,8 @@ public class PersonResearchInfrastructureContributionServiceImpl
 
     private final DocumentFileService documentFileService;
 
+    private final ApplicationEventPublisher applicationEventPublisher;
+
 
     @Override
     protected JpaRepository<PersonResearchInfrastructureContribution, Integer>
@@ -88,6 +93,7 @@ public class PersonResearchInfrastructureContributionServiceImpl
         var savedContribution = save(contribution);
         researchInfrastructureService.refreshResearchInfrastructureIndex(
             researchInfrastructureId);
+        publishContributorsChange(savedContribution.getPerson());
 
         return PersonResearchInfrastructureContributionConverter.toDTO(savedContribution);
     }
@@ -96,19 +102,22 @@ public class PersonResearchInfrastructureContributionServiceImpl
     public void updateContribution(Integer researchInfrastructureId, Integer contributionId,
                                    PersonResearchInfrastructureContributionDTO dto) {
         var contribution = findOwnContribution(researchInfrastructureId, contributionId);
+        var previousContributor = contribution.getPerson();
         setCommonFields(contribution, dto);
 
         save(contribution);
         researchInfrastructureService.refreshResearchInfrastructureIndex(
             researchInfrastructureId);
+        publishContributorsChange(previousContributor, contribution.getPerson());
     }
 
     @Override
     public void deleteContribution(Integer researchInfrastructureId, Integer contributionId) {
-        findOwnContribution(researchInfrastructureId, contributionId);
+        var contributor = findOwnContribution(researchInfrastructureId, contributionId).getPerson();
         delete(contributionId);
         researchInfrastructureService.refreshResearchInfrastructureIndex(
             researchInfrastructureId);
+        publishContributorsChange(contributor);
     }
 
     @Override
@@ -148,6 +157,17 @@ public class PersonResearchInfrastructureContributionServiceImpl
         }
 
         return contribution;
+    }
+
+    private void publishContributorsChange(Person... contributors) {
+        var personIds = Stream.of(contributors)
+            .filter(Objects::nonNull)
+            .map(Person::getId)
+            .collect(Collectors.toSet());
+
+        if (!personIds.isEmpty()) {
+            applicationEventPublisher.publishEvent(new PersonContributionsChangeEvent(personIds));
+        }
     }
 
     private DocumentFile findProof(PersonResearchInfrastructureContribution contribution,
