@@ -18,6 +18,7 @@ import rs.teslaris.core.model.document.DocumentContributionType;
 import rs.teslaris.core.service.interfaces.JPAService;
 import rs.teslaris.core.util.functional.Pair;
 import rs.teslaris.core.util.functional.Triple;
+import rs.teslaris.core.util.institution.OrganisationUnitAssociationCalculator.Contribution;
 import rs.teslaris.core.util.search.SearchRequestType;
 
 @Service
@@ -61,6 +62,8 @@ public interface DocumentPublicationService extends JPAService<Document> {
     void deleteDocumentPublication(Integer documentId);
 
     List<Integer> getContributorIds(Integer publicationId);
+
+    List<Contribution> getContributionsForAssociation(Integer publicationId);
 
     void indexContributionFields(Document document, DocumentPublicationIndex index);
 

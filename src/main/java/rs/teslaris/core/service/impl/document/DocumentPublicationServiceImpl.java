@@ -101,6 +101,7 @@ import rs.teslaris.core.util.exceptionhandling.exception.ProceedingsReferenceCon
 import rs.teslaris.core.util.exceptionhandling.exception.ThesisException;
 import rs.teslaris.core.util.functional.Pair;
 import rs.teslaris.core.util.functional.Triple;
+import rs.teslaris.core.util.institution.OrganisationUnitAssociationCalculator.Contribution;
 import rs.teslaris.core.util.language.LanguageAbbreviations;
 import rs.teslaris.core.util.language.SerbianTransliteration;
 import rs.teslaris.core.util.notificationhandling.NotificationFactory;
@@ -560,6 +561,20 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
     @Transactional
     public List<Integer> getContributorIds(Integer publicationId) {
         return documentRepository.findPersonIdsByDocumentId(publicationId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Contribution> getContributionsForAssociation(Integer publicationId) {
+        return findOne(publicationId).getContributors().stream()
+            .map(contribution -> new Contribution(
+                Objects.nonNull(contribution.getPerson()) ? contribution.getPerson().getId() :
+                    null,
+                contribution.getInstitutions().stream()
+                    .map(OrganisationUnit::getId)
+                    .collect(Collectors.toSet()),
+                null, null))
+            .toList();
     }
 
     @Override

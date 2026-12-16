@@ -47,6 +47,7 @@ import rs.teslaris.core.service.interfaces.project.ProjectActivityLookup;
 import rs.teslaris.core.util.exceptionhandling.exception.DateRangeException;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.core.util.functional.FunctionalUtil;
+import rs.teslaris.core.util.institution.OrganisationUnitAssociationCalculator.OrganisationUnitAssociation;
 import rs.teslaris.core.util.migration.MigrationContext;
 import rs.teslaris.core.util.persistence.IdentifierUtil;
 import rs.teslaris.core.util.project.ProjectActivityCalculator;
@@ -286,6 +287,12 @@ public class ProjectServiceImpl extends JPAServiceImpl<Project> implements Proje
     @Transactional(readOnly = true)
     public List<Integer> getContributorIds(Integer projectId) {
         return personProjectContributionRepository.findPersonIdsByProjectId(projectId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public OrganisationUnitAssociation calculateAssociation(Integer projectId) {
+        return projectScopeCalculator.association(findOne(projectId));
     }
 
     @Override

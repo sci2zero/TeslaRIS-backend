@@ -1,16 +1,13 @@
 package rs.teslaris.core.unit;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -20,7 +17,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -32,9 +28,6 @@ import rs.teslaris.core.annotation.aspect.AspectUtil;
 import rs.teslaris.core.annotation.aspect.PublicationEditCheckAspect;
 import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.document.JournalPublication;
-import rs.teslaris.core.model.document.PersonDocumentContribution;
-import rs.teslaris.core.model.institution.OrganisationUnit;
-import rs.teslaris.core.model.person.Person;
 import rs.teslaris.core.service.interfaces.document.DocumentLookupService;
 import rs.teslaris.core.service.interfaces.document.DocumentPublicationService;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
@@ -169,26 +162,17 @@ public class PublicationEditCheckAspectTest {
         // given
         loggedInAs("INSTITUTIONAL_EDITOR");
         associatedOnlyBy(0, Set.of(EDITOR_INSTITUTION_ID));
-
-        var person = new Person();
-        person.setId(CONTRIBUTOR_ID);
-        var institution = new OrganisationUnit();
-        institution.setId(33);
-        var contribution = new PersonDocumentContribution();
-        contribution.setPerson(person);
-        contribution.getInstitutions().add(institution);
-        publication.getContributors().add(contribution);
+        var contributions = List.of(new Contribution(CONTRIBUTOR_ID, Set.of(33), null, null));
+        when(documentPublicationService.getContributionsForAssociation(DOCUMENT_ID))
+            .thenReturn(contributions);
         publication.setDocumentDate(new FlexibleDate(2020, 5));
 
         // when
         checkEdit("edit");
 
         // then
-        var contributions = ArgumentCaptor.forClass(Collection.class);
-        verify(organisationUnitAssociationCalculator).calculateForPublication(
-            contributions.capture(), eq(2020));
-        assertEquals(List.of(new Contribution(CONTRIBUTOR_ID, Set.of(33), null, null)),
-            List.copyOf(contributions.getValue()));
+        verify(organisationUnitAssociationCalculator).calculateForPublication(contributions,
+            2020);
     }
 
     @Test

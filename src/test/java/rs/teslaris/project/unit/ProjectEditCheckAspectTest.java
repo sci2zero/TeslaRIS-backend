@@ -30,7 +30,6 @@ import rs.teslaris.core.util.institution.OrganisationUnitAssociationCalculator.O
 import rs.teslaris.core.util.jwt.JwtUtil;
 import rs.teslaris.project.annotation.ProjectEditCheck;
 import rs.teslaris.project.annotation.aspect.ProjectEditCheckAspect;
-import rs.teslaris.project.model.project.Project;
 import rs.teslaris.project.repository.project.ProjectDocumentRepository;
 import rs.teslaris.project.repository.project.ProjectEventRepository;
 import rs.teslaris.project.service.interfaces.project.ProjectService;
@@ -72,8 +71,6 @@ public class ProjectEditCheckAspectTest {
     @InjectMocks
     private ProjectEditCheckAspect projectEditCheckAspect;
 
-    private final Project project = new Project();
-
 
     @BeforeEach
     public void setUp() {
@@ -84,7 +81,6 @@ public class ProjectEditCheckAspectTest {
         when(organisationUnitService.getOrganisationUnitIdsFromSubHierarchy(
             EDITOR_INSTITUTION_ID)).thenReturn(List.of(EDITOR_INSTITUTION_ID, 6));
         when(projectService.getContributorIds(PROJECT_ID)).thenReturn(List.of(11));
-        when(projectService.findOne(PROJECT_ID)).thenReturn(project);
     }
 
     private void loggedInAs(String role) {
@@ -120,7 +116,7 @@ public class ProjectEditCheckAspectTest {
         int criterion) throws Throwable {
         // given
         loggedInAs("INSTITUTIONAL_EDITOR");
-        when(projectScopeCalculator.association(project)).thenReturn(
+        when(projectService.calculateAssociation(PROJECT_ID)).thenReturn(
             associatedOnlyBy(criterion, Set.of(6)));
 
         // when
@@ -136,7 +132,7 @@ public class ProjectEditCheckAspectTest {
         int criterion) throws Throwable {
         // given
         loggedInAs("INSTITUTIONAL_EDITOR");
-        when(projectScopeCalculator.association(project)).thenReturn(
+        when(projectService.calculateAssociation(PROJECT_ID)).thenReturn(
             associatedOnlyBy(criterion, Set.of(9)));
 
         // when
@@ -157,7 +153,7 @@ public class ProjectEditCheckAspectTest {
 
         // then
         verify(joinPoint).proceed();
-        verify(projectScopeCalculator, never()).association(any(Project.class));
+        verify(projectService, never()).calculateAssociation(any());
     }
 
     @Test
@@ -170,7 +166,7 @@ public class ProjectEditCheckAspectTest {
 
         // then
         verify(joinPoint).proceed();
-        verify(projectScopeCalculator, never()).association(any(Project.class));
+        verify(projectService, never()).calculateAssociation(any());
     }
 
     @Test
@@ -187,7 +183,7 @@ public class ProjectEditCheckAspectTest {
 
         // then
         verify(joinPoint).proceed();
-        verify(projectService, never()).findOne(any());
+        verify(projectService, never()).calculateAssociation(any());
     }
 
     private static class AnnotatedMethods {

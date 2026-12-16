@@ -12,6 +12,7 @@ import rs.teslaris.core.dto.project.ProjectDTO;
 import rs.teslaris.core.dto.project.ProjectsRelationDTO;
 import rs.teslaris.core.model.project.ProjectStatus;
 import rs.teslaris.core.service.interfaces.JPAService;
+import rs.teslaris.core.util.institution.OrganisationUnitAssociationCalculator.OrganisationUnitAssociation;
 import rs.teslaris.project.indexmodel.project.ProjectIndex;
 import rs.teslaris.project.model.project.Project;
 
@@ -54,6 +55,8 @@ public interface ProjectService extends JPAService<Project> {
     ProjectDTO readProject(Integer projectId);
 
     List<Integer> getContributorIds(Integer projectId);
+
+    OrganisationUnitAssociation calculateAssociation(Integer projectId);
 
     List<Integer> getContributingOrganisationUnitIds(Integer projectId);
 

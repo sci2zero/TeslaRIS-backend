@@ -79,8 +79,7 @@ public class ProjectEditCheckAspect {
             var projectId = resolveProjectId(joinPoint, AspectUtil.getUriVariables(request));
 
             contributorPersonIds = projectService.getContributorIds(projectId);
-            association =
-                () -> projectScopeCalculator.association(projectService.findOne(projectId));
+            association = () -> projectService.calculateAssociation(projectId);
         }
 
         checkPermission(role, personId, userId, contributorPersonIds, association);

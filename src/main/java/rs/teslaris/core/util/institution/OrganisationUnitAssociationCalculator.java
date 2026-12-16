@@ -48,8 +48,10 @@ public class OrganisationUnitAssociationCalculator {
                 continue;
             }
 
-            var periodFrom = Objects.requireNonNullElse(contribution.dateFrom(), fallbackDateFrom);
-            var periodTo = Objects.requireNonNullElse(contribution.dateTo(), fallbackDateTo);
+            var periodFrom = Objects.nonNull(contribution.dateFrom()) ? contribution.dateFrom() :
+                fallbackDateFrom;
+            var periodTo = Objects.nonNull(contribution.dateTo()) ? contribution.dateTo() :
+                fallbackDateTo;
 
             for (var employment : findEmployments(contribution.personId())) {
                 var organisationUnitId = employment.getOrganisationUnit().getId();

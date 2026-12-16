@@ -27,7 +27,6 @@ import rs.teslaris.core.dto.document.ProceedingsDTO;
 import rs.teslaris.core.dto.document.ThesisDTO;
 import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.document.Thesis;
-import rs.teslaris.core.model.institution.OrganisationUnit;
 import rs.teslaris.core.model.user.UserRole;
 import rs.teslaris.core.service.interfaces.document.DocumentLookupService;
 import rs.teslaris.core.service.interfaces.document.DocumentPublicationService;
@@ -164,17 +163,8 @@ public class PublicationEditCheckAspect {
     private OrganisationUnitAssociation getAssociationFromDatabase(Integer documentId) {
         var document = documentLookupService.fastDocumentLookup(documentId);
 
-        var contributions = document.getContributors().stream()
-            .map(contribution -> new Contribution(
-                Objects.nonNull(contribution.getPerson()) ? contribution.getPerson().getId() :
-                    null,
-                contribution.getInstitutions().stream()
-                    .map(OrganisationUnit::getId)
-                    .collect(Collectors.toSet()),
-                null, null))
-            .toList();
-
-        return organisationUnitAssociationCalculator.calculateForPublication(contributions,
+        return organisationUnitAssociationCalculator.calculateForPublication(
+            documentPublicationService.getContributionsForAssociation(documentId),
             FlexibleDate.getYearNumber(document.getDocumentDate()));
     }
 

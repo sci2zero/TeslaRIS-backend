@@ -1208,4 +1208,20 @@ public class ProjectServiceTest {
         verify(searchService, never()).runQuery(any(Query.class), any(), eq(ProjectIndex.class),
             eq("project"));
     }
+
+    @Test
+    public void shouldCalculateAssociationOfProject() {
+        // given
+        var project = new Project();
+        var association =
+            new OrganisationUnitAssociation(Set.of(1), Set.of(2), Set.of(3), Set.of(4));
+        when(projectRepository.findById(5)).thenReturn(Optional.of(project));
+        when(projectScopeCalculator.association(project)).thenReturn(association);
+
+        // when
+        var result = projectService.calculateAssociation(5);
+
+        // then
+        assertEquals(association, result);
+    }
 }
