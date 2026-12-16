@@ -50,6 +50,7 @@ import rs.teslaris.researchinfrastructure.indexrepository.ResearchInfrastructure
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructure;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureKind;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureType;
+import rs.teslaris.researchinfrastructure.repository.ResearchInfrastructureRelationRepository;
 import rs.teslaris.researchinfrastructure.repository.ResearchInfrastructureRepository;
 import rs.teslaris.researchinfrastructure.repository.ResearchInfrastructureTypeRepository;
 import rs.teslaris.researchinfrastructure.service.interfaces.ResearchInfrastructureService;
@@ -64,6 +65,9 @@ public class ResearchInfrastructureServiceImpl extends JPAServiceImpl<ResearchIn
     private final ResearchInfrastructureRepository researchInfrastructureRepository;
 
     private final ResearchInfrastructureTypeRepository researchInfrastructureTypeRepository;
+
+    private final ResearchInfrastructureRelationRepository
+        researchInfrastructureRelationRepository;
 
     private final ResearchInfrastructureIndexRepository researchInfrastructureIndexRepository;
 
@@ -107,6 +111,7 @@ public class ResearchInfrastructureServiceImpl extends JPAServiceImpl<ResearchIn
     public void updateResearchInfrastructure(Integer researchInfrastructureId,
                                              ResearchInfrastructureDTO researchInfrastructureDTO) {
         var researchInfrastructure = findOne(researchInfrastructureId);
+        checkRelationsAllowKind(researchInfrastructureId, researchInfrastructureDTO.getKind());
         clearCommonFields(researchInfrastructure);
         setCommonFields(researchInfrastructure, researchInfrastructureDTO);
 
@@ -173,6 +178,24 @@ public class ResearchInfrastructureServiceImpl extends JPAServiceImpl<ResearchIn
             .findFirst()
             .orElseThrow(() -> new NotFoundException(
                 "Research infrastructure file does not exist."));
+    }
+
+    private void checkRelationsAllowKind(Integer researchInfrastructureId,
+                                         ResearchInfrastructureKind kind) {
+        var relations = researchInfrastructureRelationRepository
+            .findAllByResearchInfrastructureId(researchInfrastructureId);
+        for (var relation : relations) {
+            var source = relation.getSourceResearchInfrastructure();
+            var target = relation.getTargetResearchInfrastructure();
+            var allowed = source.getId().equals(researchInfrastructureId) ?
+                relation.getRelationType().allows(kind, target.getKind()) :
+                relation.getRelationType().allows(source.getKind(), kind);
+
+            if (!allowed) {
+                throw new ValidationException(
+                    "researchInfrastructureKindIncompatibleWithRelationsMessage");
+            }
+        }
     }
 
     private void clearCommonFields(ResearchInfrastructure researchInfrastructure) {

@@ -44,7 +44,10 @@ import rs.teslaris.researchinfrastructure.model.ResearchInfrastructure;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureKind;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureOperationalPeriod;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureOperationalStatus;
+import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureRelation;
+import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureRelationType;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureType;
+import rs.teslaris.researchinfrastructure.repository.ResearchInfrastructureRelationRepository;
 import rs.teslaris.researchinfrastructure.repository.ResearchInfrastructureRepository;
 import rs.teslaris.researchinfrastructure.repository.ResearchInfrastructureTypeRepository;
 import rs.teslaris.researchinfrastructure.service.impl.ResearchInfrastructureServiceImpl;
@@ -57,6 +60,9 @@ public class ResearchInfrastructureServiceTest {
 
     @Mock
     private ResearchInfrastructureTypeRepository researchInfrastructureTypeRepository;
+
+    @Mock
+    private ResearchInfrastructureRelationRepository researchInfrastructureRelationRepository;
 
     @Mock
     private ResearchInfrastructureIndexRepository researchInfrastructureIndexRepository;
@@ -101,6 +107,28 @@ public class ResearchInfrastructureServiceTest {
         type.setId(id);
         type.setKind(kind);
         return type;
+    }
+
+    private static ResearchInfrastructure withKind(Integer id, ResearchInfrastructureKind kind) {
+        var researchInfrastructure = new ResearchInfrastructure();
+        researchInfrastructure.setId(id);
+        researchInfrastructure.setKind(kind);
+        return researchInfrastructure;
+    }
+
+    // Research infrastructure 1 (EQUIPMENT) is used to provide research infrastructure 2 (SERVICE).
+    private void mockUsedToProvideRelation(Integer updatedId) {
+        var relation = new ResearchInfrastructureRelation();
+        relation.setRelationType(ResearchInfrastructureRelationType.USED_TO_PROVIDE);
+        relation.setSourceResearchInfrastructure(
+            withKind(1, ResearchInfrastructureKind.EQUIPMENT));
+        relation.setTargetResearchInfrastructure(withKind(2, ResearchInfrastructureKind.SERVICE));
+
+        when(researchInfrastructureRelationRepository.findAllByResearchInfrastructureId(updatedId))
+            .thenReturn(List.of(relation));
+        when(researchInfrastructureRepository.findById(updatedId))
+            .thenReturn(Optional.of(updatedId == 1 ? relation.getSourceResearchInfrastructure() :
+                relation.getTargetResearchInfrastructure()));
     }
 
     @Test
@@ -188,6 +216,45 @@ public class ResearchInfrastructureServiceTest {
 
         assertThrows(ValidationException.class,
             () -> researchInfrastructureService.updateResearchInfrastructure(1, serviceDTO));
+    }
+
+    @Test
+    void shouldRejectKindChangeIncompatibleWithOutgoingRelation() {
+        mockUsedToProvideRelation(1);
+        var serviceDTO = dto(Set.of());
+        serviceDTO.setKind(ResearchInfrastructureKind.SERVICE);
+
+        var exception = assertThrows(ValidationException.class,
+            () -> researchInfrastructureService.updateResearchInfrastructure(1, serviceDTO));
+
+        assertEquals("researchInfrastructureKindIncompatibleWithRelationsMessage",
+            exception.getMessage());
+        verify(researchInfrastructureRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldRejectKindChangeIncompatibleWithIncomingRelation() {
+        mockUsedToProvideRelation(2);
+
+        var exception = assertThrows(ValidationException.class,
+            () -> researchInfrastructureService.updateResearchInfrastructure(2, dto(Set.of())));
+
+        assertEquals("researchInfrastructureKindIncompatibleWithRelationsMessage",
+            exception.getMessage());
+        verify(researchInfrastructureRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldAllowKindChangeCompatibleWithRelations() {
+        mockUsedToProvideRelation(1);
+        when(researchInfrastructureRepository.save(any()))
+            .thenAnswer(invocation -> invocation.getArgument(0));
+        var facilityDTO = dto(Set.of());
+        facilityDTO.setKind(ResearchInfrastructureKind.FACILITY);
+
+        researchInfrastructureService.updateResearchInfrastructure(1, facilityDTO);
+
+        verify(researchInfrastructureRepository).save(any());
     }
 
     @Test
