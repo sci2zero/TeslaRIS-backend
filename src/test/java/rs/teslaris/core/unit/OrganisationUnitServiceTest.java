@@ -98,6 +98,7 @@ import rs.teslaris.core.util.exceptionhandling.exception.OrganisationUnitReferen
 import rs.teslaris.core.util.exceptionhandling.exception.SelfRelationException;
 import rs.teslaris.core.util.files.ImageUtil;
 import rs.teslaris.core.util.functional.Triple;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 import rs.teslaris.core.util.search.SearchFieldsLoader;
 import rs.teslaris.core.util.search.SearchRequestType;
 
@@ -734,7 +735,7 @@ public class OrganisationUnitServiceTest {
         when(organisationUnitRepository.findAll(any(PageRequest.class))).thenReturn(page1, page2);
 
         // When
-        organisationUnitService.reindexOrganisationUnits();
+        organisationUnitService.reindexOrganisationUnits(ReindexResumeState.fresh());
 
         // Then
         verify(organisationUnitIndexRepository, times(1)).deleteAll();

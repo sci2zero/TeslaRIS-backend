@@ -43,6 +43,7 @@ import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.core.util.functional.FunctionalUtil;
 import rs.teslaris.core.util.migration.MigrationContext;
 import rs.teslaris.core.util.persistence.IdentifierUtil;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 import rs.teslaris.core.util.visibility.PublicVisibility;
 
 @Service
@@ -256,13 +257,19 @@ public class ConferenceServiceImpl extends EventServiceImpl implements Conferenc
     @Override
     @Async("reindexExecutor")
     @Transactional(readOnly = true)
-    public CompletableFuture<Void> reindexConferences() {
+    public CompletableFuture<Void> reindexConferences(ReindexResumeState resumeState) {
         // Super service does the initial deletion
 
         FunctionalUtil.performBulkOperation(
             conferenceJPAService::findAll,
             Sort.by(Sort.Direction.ASC, "id"),
-            (conference) -> indexConference(conference, new EventIndex())
+            (conference) -> {
+                if (resumeState.isIndexed(conference.getId())) {
+                    return;
+                }
+
+                indexConference(conference, new EventIndex());
+            }
         );
 
         return null;

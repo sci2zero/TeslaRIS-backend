@@ -43,6 +43,7 @@ import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.core.util.functional.FunctionalUtil;
 import rs.teslaris.core.util.language.LanguageAbbreviations;
 import rs.teslaris.core.util.migration.MigrationContext;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 import rs.teslaris.core.util.restoration.RestorationSupport;
 import rs.teslaris.core.util.search.ExpressionTransformer;
 import rs.teslaris.core.util.search.SearchFieldsLoader;
@@ -230,7 +231,7 @@ public class IntangibleProductServiceImpl extends DocumentPublicationServiceImpl
 
     @Override
     @Transactional(readOnly = true)
-    public void reindexIntangibleProduct() {
+    public void reindexIntangibleProduct(ReindexResumeState resumeState) {
         // Super service does the initial deletion
 
         FunctionalUtil.processAllPages(
@@ -238,6 +239,10 @@ public class IntangibleProductServiceImpl extends DocumentPublicationServiceImpl
             Sort.by(Sort.Direction.ASC, "id"),
             intangibleProductJPAService::findAll,
             intangibleProduct -> {
+                if (resumeState.isIndexed(intangibleProduct.getId())) {
+                    return;
+                }
+
                 var index =
                     indexIntangibleProduct(intangibleProduct, new DocumentPublicationIndex());
                 applicationEventPublisher.publishEvent(new ReindexExternalIndicatorsEvent(index));

@@ -57,6 +57,7 @@ import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.core.util.functional.FunctionalUtil;
 import rs.teslaris.core.util.language.LanguageAbbreviations;
 import rs.teslaris.core.util.migration.MigrationContext;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 import rs.teslaris.core.util.restoration.RestorationSupport;
 import rs.teslaris.core.util.search.ExpressionTransformer;
 import rs.teslaris.core.util.search.SearchFieldsLoader;
@@ -402,7 +403,7 @@ public class ProceedingsPublicationServiceImpl extends DocumentPublicationServic
 
     @Override
     @Transactional(readOnly = true)
-    public void reindexProceedingsPublications() {
+    public void reindexProceedingsPublications(ReindexResumeState resumeState) {
         // Super service does the initial deletion
 
         FunctionalUtil.processAllPages(
@@ -410,6 +411,10 @@ public class ProceedingsPublicationServiceImpl extends DocumentPublicationServic
             Sort.by(Sort.Direction.ASC, "id"),
             proceedingPublicationJPAService::findAll,
             proceedingsPublication -> {
+                if (resumeState.isIndexed(proceedingsPublication.getId())) {
+                    return;
+                }
+
                 var index = indexProceedingsPublication(proceedingsPublication,
                     new DocumentPublicationIndex());
                 applicationEventPublisher.publishEvent(new ReindexExternalIndicatorsEvent(index));

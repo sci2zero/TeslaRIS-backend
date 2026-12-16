@@ -10,6 +10,7 @@ import rs.teslaris.core.dto.document.DocumentFileDTO;
 import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
 import rs.teslaris.core.model.funding.FundingType;
 import rs.teslaris.core.service.interfaces.JPAService;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 import rs.teslaris.project.dto.funding.FundingCallDTO;
 import rs.teslaris.project.indexmodel.funding.FundingCallIndex;
 import rs.teslaris.project.model.funding.FundingCall;
@@ -39,7 +40,7 @@ public interface FundingCallService extends JPAService<FundingCall> {
 
     void deleteFundingCallDocument(Integer programFileId, Integer fundingCallId);
 
-    CompletableFuture<Void> reindexFundingCalls();
+    CompletableFuture<Void> reindexFundingCalls(ReindexResumeState resumeState);
 
     void indexFundingCall(FundingCall fundingCall, FundingCallIndex index);
 }

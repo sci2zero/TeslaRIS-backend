@@ -109,6 +109,7 @@ import rs.teslaris.core.util.functional.Triple;
 import rs.teslaris.core.util.language.LanguageAbbreviations;
 import rs.teslaris.core.util.migration.MigrationContext;
 import rs.teslaris.core.util.persistence.IdentifierUtil;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 import rs.teslaris.core.util.restoration.DegradationOutcome;
 import rs.teslaris.core.util.restoration.RestorationContext;
 import rs.teslaris.core.util.restoration.RestorationSupport;
@@ -392,7 +393,7 @@ public class ThesisServiceImpl extends DocumentPublicationServiceImpl implements
 
     @Override
     @Transactional(readOnly = true)
-    public void reindexTheses() {
+    public void reindexTheses(ReindexResumeState resumeState) {
         // Super service does the initial deletion
 
         FunctionalUtil.processAllPages(
@@ -400,6 +401,10 @@ public class ThesisServiceImpl extends DocumentPublicationServiceImpl implements
             Sort.by(Sort.Direction.ASC, "id"),
             thesisJPAService::findAll,
             thesis -> {
+                if (resumeState.isIndexed(thesis.getId())) {
+                    return;
+                }
+
                 var index = indexThesis(thesis, new DocumentPublicationIndex());
                 applicationEventPublisher.publishEvent(new ReindexExternalIndicatorsEvent(index));
             }

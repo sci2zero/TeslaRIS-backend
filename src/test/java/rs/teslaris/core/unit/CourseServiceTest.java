@@ -37,6 +37,7 @@ import rs.teslaris.core.service.interfaces.commontypes.MultilingualContentServic
 import rs.teslaris.core.service.interfaces.commontypes.SearchService;
 import rs.teslaris.core.service.interfaces.person.PersonContributionService;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 
 @SpringBootTest
 public class CourseServiceTest {
@@ -187,7 +188,7 @@ public class CourseServiceTest {
 
         when(courseJPAService.findAll(any(PageRequest.class))).thenReturn(page);
 
-        courseService.reindexCourses();
+        courseService.reindexCourses(ReindexResumeState.fresh());
 
         verify(courseJPAService, atLeastOnce()).findAll(any(PageRequest.class));
         verify(eventIndexRepository, atLeastOnce()).save(any());

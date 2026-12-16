@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import rs.teslaris.core.dto.document.MonographPublicationDTO;
 import rs.teslaris.core.indexmodel.DocumentPublicationIndex;
 import rs.teslaris.core.model.document.MonographPublication;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 
 @Service
 public interface MonographPublicationService {
@@ -29,7 +30,7 @@ public interface MonographPublicationService {
 
     void deleteMonographPublication(Integer monographPublicationId);
 
-    void reindexMonographPublications();
+    void reindexMonographPublications(ReindexResumeState resumeState);
 
     DocumentPublicationIndex indexMonographPublication(MonographPublication monographPublication,
                                                        DocumentPublicationIndex index);

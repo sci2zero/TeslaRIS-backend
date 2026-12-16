@@ -112,6 +112,7 @@ import rs.teslaris.core.util.exceptionhandling.exception.TakeOfRoleNotPermittedE
 import rs.teslaris.core.util.exceptionhandling.exception.UserAlreadyExistsException;
 import rs.teslaris.core.util.functional.FunctionalUtil;
 import rs.teslaris.core.util.jwt.JwtUtil;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.core.util.session.PasswordUtil;
 
@@ -1049,13 +1050,21 @@ public class UserServiceImpl extends JPAServiceImpl<User> implements UserService
     @Override
     @Async("reindexExecutor")
     @Transactional(readOnly = true)
-    public CompletableFuture<Void> reindexUsers() {
-        userAccountIndexRepository.deleteAll();
+    public CompletableFuture<Void> reindexUsers(ReindexResumeState resumeState) {
+        if (!resumeState.resume()) {
+            userAccountIndexRepository.deleteAll();
+        }
 
         FunctionalUtil.performBulkOperation(
             this::findAll,
             Sort.by(Sort.Direction.ASC, "id"),
-            (user) -> indexUser(user, new UserAccountIndex())
+            (user) -> {
+                if (resumeState.isIndexed(user.getId())) {
+                    return;
+                }
+
+                indexUser(user, new UserAccountIndex());
+            }
         );
 
         return null;

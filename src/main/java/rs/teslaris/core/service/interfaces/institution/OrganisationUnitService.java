@@ -23,6 +23,7 @@ import rs.teslaris.core.model.institution.OrganisationUnitsRelation;
 import rs.teslaris.core.service.interfaces.JPAService;
 import rs.teslaris.core.util.functional.Pair;
 import rs.teslaris.core.util.functional.Triple;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 import rs.teslaris.core.util.search.SearchRequestType;
 import rs.teslaris.core.util.visibility.VisibilityFilter;
 
@@ -118,7 +119,7 @@ public interface OrganisationUnitService extends JPAService<OrganisationUnit> {
 
     boolean checkIfInstitutionalAdminsExist(Integer organisationUnitId);
 
-    CompletableFuture<Void> reindexOrganisationUnits();
+    CompletableFuture<Void> reindexOrganisationUnits(ReindexResumeState resumeState);
 
     List<Integer> getSuperOUsHierarchyRecursive(Integer sourceOUId);
 

@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import rs.teslaris.core.dto.document.ExhibitionDTO;
 import rs.teslaris.core.indexmodel.EventIndex;
 import rs.teslaris.core.model.document.Exhibition;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 
 @Service
 public interface ExhibitionService {
@@ -37,7 +38,7 @@ public interface ExhibitionService {
 
     void forceDeleteExhibition(Integer exhibitionId);
 
-    CompletableFuture<Void> reindexExhibitions();
+    CompletableFuture<Void> reindexExhibitions(ReindexResumeState resumeState);
 
     void reindexExhibition(Integer exhibitionId);
 

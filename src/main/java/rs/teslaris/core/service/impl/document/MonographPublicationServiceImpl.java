@@ -51,6 +51,7 @@ import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.core.util.functional.FunctionalUtil;
 import rs.teslaris.core.util.language.LanguageAbbreviations;
 import rs.teslaris.core.util.migration.MigrationContext;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 import rs.teslaris.core.util.restoration.RestorationSupport;
 import rs.teslaris.core.util.search.ExpressionTransformer;
 import rs.teslaris.core.util.search.SearchFieldsLoader;
@@ -257,7 +258,7 @@ public class MonographPublicationServiceImpl extends DocumentPublicationServiceI
 
     @Override
     @Transactional(readOnly = true)
-    public void reindexMonographPublications() {
+    public void reindexMonographPublications(ReindexResumeState resumeState) {
         // Super service does the initial deletion
 
         FunctionalUtil.processAllPages(
@@ -265,6 +266,10 @@ public class MonographPublicationServiceImpl extends DocumentPublicationServiceI
             Sort.by(Sort.Direction.ASC, "id"),
             monographPublicationJPAService::findAll,
             monographPublication -> {
+                if (resumeState.isIndexed(monographPublication.getId())) {
+                    return;
+                }
+
                 var index =
                     indexMonographPublication(monographPublication, new DocumentPublicationIndex());
                 applicationEventPublisher.publishEvent(new ReindexExternalIndicatorsEvent(index));

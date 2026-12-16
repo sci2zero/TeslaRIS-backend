@@ -135,6 +135,7 @@ public class ScheduledTasksRestorer {
         var userId = (Integer) data.get("userId");
         var reharvestCitationIndicators =
             Boolean.parseBoolean((String) data.get("reharvestCitationIndicators"));
+        var resume = Boolean.parseBoolean((String) data.get("resume"));
 
         var timeToRun = metadata.getTimeToRun();
 
@@ -157,7 +158,7 @@ public class ScheduledTasksRestorer {
                     "") + "-" + UUID.randomUUID(),
             timeToRun,
             () -> reindexService.reindexDatabase(indexesToRepopulate, reharvestCitationIndicators,
-                concretePublicationType),
+                concretePublicationType, resume),
             userId, metadata.getRecurrenceType());
 
         taskManagerService.saveTaskMetadata(
@@ -166,6 +167,7 @@ public class ScheduledTasksRestorer {
                 put("indexesToRepopulate", indexesToRepopulate);
                 put("userId", userId);
                 put("reharvestCitationIndicators", String.valueOf(reharvestCitationIndicators));
+                put("resume", String.valueOf(resume));
 
                 if (Objects.nonNull(concretePublicationType)) {
                     put("concretePublicationType", concretePublicationType.name());

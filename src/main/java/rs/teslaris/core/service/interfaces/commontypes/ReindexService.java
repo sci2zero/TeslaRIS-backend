@@ -9,5 +9,5 @@ import rs.teslaris.core.indexmodel.EntityType;
 public interface ReindexService {
 
     void reindexDatabase(List<EntityType> indexesToRepopulate, Boolean reharvestCitationIndicators,
-                         DocumentPublicationType concreteTypeToReindex);
+                         DocumentPublicationType concreteTypeToReindex, boolean resume);
 }

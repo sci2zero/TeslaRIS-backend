@@ -49,6 +49,7 @@ public class ReindexController {
                                         @RequestParam(defaultValue = "ONCE")
                                         RecurrenceType recurrence,
                                         @RequestParam Boolean reharvestCitationIndicators,
+                                        @RequestParam(defaultValue = "false") Boolean resume,
                                         @RequestHeader("Authorization")
                                         String bearerToken,
                                         @RequestParam(required = false)
@@ -60,7 +61,7 @@ public class ReindexController {
                     "") + "-" + UUID.randomUUID(),
             timestamp,
             () -> reindexService.reindexDatabase(reindexRequest.getIndexesToRepopulate(),
-                reharvestCitationIndicators, concretePublicationType),
+                reharvestCitationIndicators, concretePublicationType, resume),
             tokenUtil.extractUserIdFromToken(bearerToken), recurrence);
 
         taskManagerService.saveTaskMetadata(
@@ -69,6 +70,7 @@ public class ReindexController {
                 put("indexesToRepopulate", reindexRequest.getIndexesToRepopulate());
                 put("userId", tokenUtil.extractUserIdFromToken(bearerToken));
                 put("reharvestCitationIndicators", String.valueOf(reharvestCitationIndicators));
+                put("resume", String.valueOf(resume));
 
                 if (Objects.nonNull(concretePublicationType)) {
                     put("concretePublicationType", concretePublicationType.name());
@@ -82,8 +84,9 @@ public class ReindexController {
     public void reindexDatabase(@RequestBody ReindexRequestDTO reindexRequest,
                                 @RequestParam Boolean reharvestCitationIndicators,
                                 @RequestParam(required = false)
-                                DocumentPublicationType concreteTypeToReindex) {
+                                DocumentPublicationType concreteTypeToReindex,
+                                @RequestParam(defaultValue = "false") Boolean resume) {
         reindexService.reindexDatabase(reindexRequest.getIndexesToRepopulate(),
-            reharvestCitationIndicators, concreteTypeToReindex);
+            reharvestCitationIndicators, concreteTypeToReindex, resume);
     }
 }

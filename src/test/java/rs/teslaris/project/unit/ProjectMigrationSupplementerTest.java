@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -35,6 +37,7 @@ import rs.teslaris.core.service.interfaces.commontypes.ResearchAreaService;
 import rs.teslaris.project.migration.ProjectMigrationSupplementerImpl;
 import rs.teslaris.project.model.project.PersonProjectContribution;
 import rs.teslaris.project.model.project.Project;
+import rs.teslaris.project.repository.project.PersonProjectContributionRepository;
 import rs.teslaris.project.repository.project.ProjectRepository;
 import rs.teslaris.project.service.interfaces.project.PersonProjectContributionService;
 import rs.teslaris.project.service.interfaces.project.ProjectService;
@@ -51,6 +54,9 @@ public class ProjectMigrationSupplementerTest {
 
     @Mock
     private PersonProjectContributionService personProjectContributionService;
+
+    @Mock
+    private PersonProjectContributionRepository personProjectContributionRepository;
 
     @Mock
     private MultilingualContentService multilingualContentService;
@@ -78,6 +84,47 @@ public class ProjectMigrationSupplementerTest {
         statement.setDisplayPersonName(new PersonName(null, null, name, null, null, null));
         contribution.setAffiliationStatement(statement);
         return contribution;
+    }
+
+    private static PersonProjectContributionRepository.DisplayPersonName displayName(
+        PersonProjectContribution contribution) {
+        var name = contribution.getAffiliationStatement().getDisplayPersonName();
+        return new PersonProjectContributionRepository.DisplayPersonName() {
+            public Integer getId() {
+                return contribution.getId();
+            }
+
+            public String getFirstname() {
+                return name.getFirstname();
+            }
+
+            public String getOtherName() {
+                return name.getOtherName();
+            }
+
+            public String getLastname() {
+                return name.getLastname();
+            }
+        };
+    }
+
+    // Stands in for the team queries, which read what is persisted
+    private void team(PersonProjectContribution... contributions) {
+        var members = List.of(contributions);
+        when(personProjectContributionRepository.findMaxOrderNumberByProjectId(9)).thenReturn(
+            members.stream().map(PersonProjectContribution::getOrderNumber)
+                .max(Integer::compare).orElse(null));
+        members.stream().filter(contribution -> contribution.getPerson() != null)
+            .forEach(contribution -> when(
+                personProjectContributionRepository.findByProjectIdAndPersonId(9,
+                    contribution.getPerson().getId())).thenReturn(List.of(contribution)));
+        when(personProjectContributionRepository.findDisplayNamesOfUnlinkedByProjectId(9))
+            .thenReturn(members.stream()
+                .filter(contribution -> contribution.getPerson() == null)
+                .map(ProjectMigrationSupplementerTest::displayName).toList());
+        members.forEach(contribution -> when(
+            personProjectContributionRepository.findById(contribution.getId()))
+            .thenReturn(Optional.of(contribution)));
     }
 
     private static PersonProjectContributionDTO member(Integer personId, String name) {
@@ -125,7 +172,7 @@ public class ProjectMigrationSupplementerTest {
         project.setNationalId("PTDC/XYZ/9999/2010");
         project.setInternalIdentifiers(new HashSet<>(Set.of("OLD-1")));
 
-        supplementer.supplement(9, source(), List.of());
+        supplementer.supplement(9, source(), List.of(), true);
 
         assertEquals(LocalDate.of(2010, 5, 5), project.getDateFrom());
         assertEquals(LocalDate.of(2021, 1, 1), project.getDateTo());
@@ -136,10 +183,18 @@ public class ProjectMigrationSupplementerTest {
     }
 
     @Test
+    void shouldNotRefreshIndexWhenIndexingIsOff() {
+        supplementer.supplement(9, source(), List.of(), false);
+
+        verify(projectRepository).save(project);
+        verify(projectService, never()).refreshProjectIndex(any());
+    }
+
+    @Test
     void shouldFillEmptyStringNationalId() {
         project.setNationalId("");
 
-        supplementer.supplement(9, source(), List.of());
+        supplementer.supplement(9, source(), List.of(), false);
 
         assertEquals("PTDC/ABC/1234/2020", project.getNationalId());
     }
@@ -148,7 +203,7 @@ public class ProjectMigrationSupplementerTest {
     void shouldNotTakeNationalIdOfAnotherProject() {
         when(projectRepository.existsByNationalId("PTDC/ABC/1234/2020", 9)).thenReturn(true);
 
-        supplementer.supplement(9, source(), List.of());
+        supplementer.supplement(9, source(), List.of(), false);
 
         assertNull(project.getNationalId());
     }
@@ -158,16 +213,18 @@ public class ProjectMigrationSupplementerTest {
         var existingOwner = contribution(5, "Test Owner", 1);
         existingOwner.setDateFrom(LocalDate.of(2015, 1, 1));
         var existingByName = contribution(null, "Jane Roe", 2);
-        project.setPersons(new HashSet<>(Set.of(existingOwner, existingByName)));
+        team(existingOwner, existingByName);
 
         var dropped = supplementer.supplement(9, source(), List.of(
-            member(5, null), member(8, "Test Person"), member(null, " jane roe ")));
+            member(5, null), member(8, "Test Person"), member(null, " jane roe ")), false);
 
         assertEquals(PersonProjectInvestigationRole.RESEARCHER,
             existingOwner.getInvestigationRole());
         assertEquals(LocalDate.of(2015, 1, 1), existingOwner.getDateFrom());
-        assertEquals(3, project.getPersons().size());
+        assertEquals(PersonProjectInvestigationRole.RESEARCHER,
+            existingByName.getInvestigationRole());
         assertTrue(dropped.isEmpty());
+        verify(personProjectContributionService, times(1)).createContribution(any(), any());
         verify(personProjectContributionService).createContribution(
             argThat(dto -> dto.getPersonId() == 8 && dto.getOrderNumber() == 3), eq(project));
     }
@@ -176,11 +233,11 @@ public class ProjectMigrationSupplementerTest {
     void shouldReportDifferingTypeAndRoleOfExistingMember() {
         var existing = contribution(5, "Test Owner", 1);
         existing.setInvestigationRole(PersonProjectInvestigationRole.SUPERVISOR);
-        project.setPersons(new HashSet<>(Set.of(existing)));
+        team(existing);
         var member = member(5, null);
         member.setContributionType(PersonProjectContributionType.PRINCIPLE_INVESTIGATOR);
 
-        var dropped = supplementer.supplement(9, source(), List.of(member));
+        var dropped = supplementer.supplement(9, source(), List.of(member), false);
 
         assertEquals(PersonProjectContributionType.TEAM_MEMBER, existing.getContributionType());
         assertEquals(PersonProjectInvestigationRole.SUPERVISOR, existing.getInvestigationRole());

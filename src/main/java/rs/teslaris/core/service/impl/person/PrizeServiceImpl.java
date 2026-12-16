@@ -46,6 +46,7 @@ import rs.teslaris.core.util.exceptionhandling.exception.PrizeAlreadyExistsExcep
 import rs.teslaris.core.util.functional.FunctionalUtil;
 import rs.teslaris.core.util.functional.Triple;
 import rs.teslaris.core.util.migration.MigrationContext;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 import rs.teslaris.core.util.search.StringUtil;
 
 @Service
@@ -168,13 +169,21 @@ public class PrizeServiceImpl extends JPAServiceImpl<Prize> implements PrizeServ
     @Override
     @Async("reindexExecutor")
     @Transactional(readOnly = true)
-    public CompletableFuture<Void> reindexPrizes() {
-        prizeIndexRepository.deleteAll();
+    public CompletableFuture<Void> reindexPrizes(ReindexResumeState resumeState) {
+        if (!resumeState.resume()) {
+            prizeIndexRepository.deleteAll();
+        }
 
         FunctionalUtil.performBulkOperation(
             this::findAll,
             Sort.by(Sort.Direction.ASC, "id"),
-            (prize) -> indexPrize(prize, new PrizeIndex(), true)
+            (prize) -> {
+                if (resumeState.isIndexed(prize.getId())) {
+                    return;
+                }
+
+                indexPrize(prize, new PrizeIndex(), true);
+            }
         );
 
         return null;

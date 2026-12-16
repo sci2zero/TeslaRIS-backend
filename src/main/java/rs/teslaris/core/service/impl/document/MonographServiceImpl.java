@@ -61,6 +61,7 @@ import rs.teslaris.core.util.functional.FunctionalUtil;
 import rs.teslaris.core.util.language.LanguageAbbreviations;
 import rs.teslaris.core.util.migration.MigrationContext;
 import rs.teslaris.core.util.persistence.IdentifierUtil;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 import rs.teslaris.core.util.restoration.RestorationSupport;
 import rs.teslaris.core.util.search.ExpressionTransformer;
 import rs.teslaris.core.util.search.SearchFieldsLoader;
@@ -339,7 +340,7 @@ public class MonographServiceImpl extends DocumentPublicationServiceImpl impleme
 
     @Override
     @Transactional(readOnly = true)
-    public void reindexMonographs() {
+    public void reindexMonographs(ReindexResumeState resumeState) {
         // Super service does the initial deletion
 
         FunctionalUtil.processAllPages(
@@ -347,6 +348,10 @@ public class MonographServiceImpl extends DocumentPublicationServiceImpl impleme
             Sort.by(Sort.Direction.ASC, "id"),
             monographJPAService::findAll,
             monograph -> {
+                if (resumeState.isIndexed(monograph.getId())) {
+                    return;
+                }
+
                 var index = indexMonograph(monograph, new DocumentPublicationIndex());
                 applicationEventPublisher.publishEvent(new ReindexExternalIndicatorsEvent(index));
             }

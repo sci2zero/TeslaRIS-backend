@@ -112,6 +112,7 @@ import rs.teslaris.core.service.interfaces.person.PersonContributionService;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.core.util.exceptionhandling.exception.ThesisException;
 import rs.teslaris.core.util.functional.Pair;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 import rs.teslaris.core.util.xmlutil.XMLUtil;
 
 @SpringBootTest
@@ -334,7 +335,7 @@ public class ThesisServiceTest {
         when(thesisJPAService.findAll(any(PageRequest.class))).thenReturn(page1);
 
         // When
-        thesisService.reindexTheses();
+        thesisService.reindexTheses(ReindexResumeState.fresh());
 
         // Then
         verify(documentPublicationIndexRepository, never()).deleteAll();

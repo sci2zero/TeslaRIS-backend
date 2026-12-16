@@ -53,6 +53,7 @@ import rs.teslaris.core.service.interfaces.person.PersonContributionService;
 import rs.teslaris.core.util.email.EmailUtil;
 import rs.teslaris.core.util.exceptionhandling.exception.MissingDataException;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 
 @SpringBootTest
 public class ExhibitionServiceTest {
@@ -310,7 +311,7 @@ public class ExhibitionServiceTest {
         when(exhibitionJPAService.findAll(any(PageRequest.class))).thenReturn(page1, page2);
 
         // When
-        exhibitionService.reindexExhibitions();
+        exhibitionService.reindexExhibitions(ReindexResumeState.fresh());
 
         // Then
         verify(eventIndexRepository, never()).deleteAll();

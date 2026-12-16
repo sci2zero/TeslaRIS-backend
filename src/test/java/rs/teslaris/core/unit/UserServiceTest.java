@@ -111,6 +111,7 @@ import rs.teslaris.core.util.exceptionhandling.exception.PersonReferenceConstrai
 import rs.teslaris.core.util.exceptionhandling.exception.UserAlreadyExistsException;
 import rs.teslaris.core.util.jwt.JwtUtil;
 import rs.teslaris.core.util.language.LanguageAbbreviations;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 
 @SpringBootTest
 public class UserServiceTest {
@@ -1250,12 +1251,35 @@ public class UserServiceTest {
         when(userRepository.findAll(any(PageRequest.class))).thenReturn(page1, page2);
 
         // When
-        userService.reindexUsers();
+        userService.reindexUsers(ReindexResumeState.fresh());
 
         // Then
         verify(userAccountIndexRepository, times(1)).deleteAll();
         verify(userRepository, atLeastOnce()).findAll(any(PageRequest.class));
         verify(userAccountIndexRepository, atLeastOnce()).save(any(UserAccountIndex.class));
+    }
+
+    @Test
+    public void shouldResumeReindexingUsersWithoutDroppingIndex() {
+        // Given
+        var indexedUser = new User();
+        indexedUser.setId(1);
+        indexedUser.setAuthority(new Authority("ADMIN", new HashSet<>()));
+        indexedUser.setLocked(false);
+        var missingUser = new User();
+        missingUser.setId(2);
+        missingUser.setAuthority(new Authority("RESEARCHER", new HashSet<>()));
+        missingUser.setLocked(false);
+
+        when(userRepository.findAll(any(PageRequest.class))).thenReturn(
+            new PageImpl<>(List.of(indexedUser, missingUser), PageRequest.of(0, 100), 2));
+
+        // When
+        userService.reindexUsers(new ReindexResumeState(true, Set.of(1)));
+
+        // Then
+        verify(userAccountIndexRepository, never()).deleteAll();
+        verify(userAccountIndexRepository, times(1)).save(any(UserAccountIndex.class));
     }
 
     @Test

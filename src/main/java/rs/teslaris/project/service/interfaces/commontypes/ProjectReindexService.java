@@ -8,7 +8,7 @@ import rs.teslaris.core.indexmodel.EntityType;
 @Service
 public interface ProjectReindexService {
 
-    void reindexDatabase(List<EntityType> indexesToRepopulate);
+    void reindexDatabase(List<EntityType> indexesToRepopulate, boolean resume);
 
     void handleProjectEventReindexingEvent(ProjectEventReindexingEvent event);
 }

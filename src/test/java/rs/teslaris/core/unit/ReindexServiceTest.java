@@ -13,6 +13,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationEventPublisher;
 import rs.teslaris.core.applicationevent.AllResearcherPointsReindexingEvent;
@@ -44,6 +45,7 @@ import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
 import rs.teslaris.core.service.interfaces.person.PersonService;
 import rs.teslaris.core.service.interfaces.user.UserService;
 import rs.teslaris.core.util.functional.Pair;
+import rs.teslaris.core.util.reindex.ReindexResumeSupport;
 
 @SpringBootTest
 public class ReindexServiceTest {
@@ -123,6 +125,9 @@ public class ReindexServiceTest {
     @Mock
     private PerformanceRelatedOutputService performanceRelatedOutputService;
 
+    @Spy
+    private ReindexResumeSupport reindexResumeSupport = new ReindexResumeSupport(null);
+
     @InjectMocks
     private ReindexServiceImpl reindexService;
 
@@ -157,89 +162,89 @@ public class ReindexServiceTest {
         var indexesToRepopulate = List.of(indexType.a);
 
         // Return completed futures for all mocked services
-        when(userService.reindexUsers()).thenReturn(CompletableFuture.completedFuture(null));
-        when(journalService.reindexJournals()).thenReturn(CompletableFuture.completedFuture(null));
-        when(publisherService.reindexPublishers()).thenReturn(
+        when(userService.reindexUsers(any())).thenReturn(CompletableFuture.completedFuture(null));
+        when(journalService.reindexJournals(any())).thenReturn(CompletableFuture.completedFuture(null));
+        when(publisherService.reindexPublishers(any())).thenReturn(
             CompletableFuture.completedFuture(null));
-        when(personService.reindexPersons()).thenReturn(CompletableFuture.completedFuture(null));
-        when(organisationUnitService.reindexOrganisationUnits()).thenReturn(
+        when(personService.reindexPersons(any())).thenReturn(CompletableFuture.completedFuture(null));
+        when(organisationUnitService.reindexOrganisationUnits(any())).thenReturn(
             CompletableFuture.completedFuture(null));
-        when(bookSeriesService.reindexBookSeries()).thenReturn(
+        when(bookSeriesService.reindexBookSeries(any())).thenReturn(
             CompletableFuture.completedFuture(null));
-        when(conferenceService.reindexConferences()).thenReturn(
+        when(conferenceService.reindexConferences(any())).thenReturn(
             CompletableFuture.completedFuture(null));
-        when(exhibitionService.reindexExhibitions()).thenReturn(
+        when(exhibitionService.reindexExhibitions(any())).thenReturn(
             CompletableFuture.completedFuture(null));
-        when(courseService.reindexCourses()).thenReturn(
+        when(courseService.reindexCourses(any())).thenReturn(
             CompletableFuture.completedFuture(null));
-        when(otherEventService.reindexOtherEvents()).thenReturn(
+        when(otherEventService.reindexOtherEvents(any())).thenReturn(
             CompletableFuture.completedFuture(null));
-        when(documentFileService.reindexDocumentFiles()).thenReturn(
+        when(documentFileService.reindexDocumentFiles(any())).thenReturn(
             CompletableFuture.completedFuture(null));
 
         // When
-        reindexService.reindexDatabase(indexesToRepopulate, indexType.b, null);
+        reindexService.reindexDatabase(indexesToRepopulate, indexType.b, null, false);
 
         // Then
         verify(userService,
-            indexType.a.equals(EntityType.USER_ACCOUNT) ? times(1) : never()).reindexUsers();
+            indexType.a.equals(EntityType.USER_ACCOUNT) ? times(1) : never()).reindexUsers(any());
         verify(publisherService,
-            indexType.a.equals(EntityType.PUBLISHER) ? times(1) : never()).reindexPublishers();
+            indexType.a.equals(EntityType.PUBLISHER) ? times(1) : never()).reindexPublishers(any());
         verify(personService,
-            indexType.a.equals(EntityType.PERSON) ? times(1) : never()).reindexPersons();
+            indexType.a.equals(EntityType.PERSON) ? times(1) : never()).reindexPersons(any());
         verify(organisationUnitService,
             indexType.a.equals(EntityType.ORGANISATION_UNIT) ? times(1) :
-                never()).reindexOrganisationUnits();
+                never()).reindexOrganisationUnits(any());
         verify(journalService,
-            indexType.a.equals(EntityType.JOURNAL) ? times(1) : never()).reindexJournals();
+            indexType.a.equals(EntityType.JOURNAL) ? times(1) : never()).reindexJournals(any());
         verify(bookSeriesService,
-            indexType.a.equals(EntityType.BOOK_SERIES) ? times(1) : never()).reindexBookSeries();
+            indexType.a.equals(EntityType.BOOK_SERIES) ? times(1) : never()).reindexBookSeries(any());
         verify(conferenceService,
-            indexType.a.equals(EntityType.EVENT) ? times(1) : never()).reindexConferences();
+            indexType.a.equals(EntityType.EVENT) ? times(1) : never()).reindexConferences(any());
         verify(exhibitionService,
-            indexType.a.equals(EntityType.EVENT) ? times(1) : never()).reindexExhibitions();
+            indexType.a.equals(EntityType.EVENT) ? times(1) : never()).reindexExhibitions(any());
         verify(courseService,
-            indexType.a.equals(EntityType.EVENT) ? times(1) : never()).reindexCourses();
+            indexType.a.equals(EntityType.EVENT) ? times(1) : never()).reindexCourses(any());
         verify(otherEventService,
-            indexType.a.equals(EntityType.EVENT) ? times(1) : never()).reindexOtherEvents();
+            indexType.a.equals(EntityType.EVENT) ? times(1) : never()).reindexOtherEvents(any());
         verify(eventService,
             indexType.a.equals(EntityType.EVENT) ? times(1) : never()).deleteIndexes();
         verify(documentFileService,
             indexType.a.equals(EntityType.DOCUMENT_FILE) ? times(1) :
-                never()).reindexDocumentFiles();
+                never()).reindexDocumentFiles(any());
 
         if (indexType.a.equals(EntityType.PUBLICATION)) {
             verify(documentPublicationService).deleteIndexes();
-            verify(journalPublicationService).reindexJournalPublications();
-            verify(proceedingsPublicationService).reindexProceedingsPublications();
-            verify(intellectualPropertyService).reindexIntellectualProperties();
-            verify(intangibleProductService).reindexIntangibleProduct();
-            verify(monographService).reindexMonographs();
-            verify(monographPublicationService).reindexMonographPublications();
-            verify(proceedingsService).reindexProceedings();
-            verify(thesisService).reindexTheses();
-            verify(geneticMaterialService).reindexGeneticMaterials();
-            verify(materialProductService).reindexMaterialProducts();
-            verify(performanceRelatedOutputService).reindexPerformanceRelatedOutputs();
+            verify(journalPublicationService).reindexJournalPublications(any());
+            verify(proceedingsPublicationService).reindexProceedingsPublications(any());
+            verify(intellectualPropertyService).reindexIntellectualProperties(any());
+            verify(intangibleProductService).reindexIntangibleProduct(any());
+            verify(monographService).reindexMonographs(any());
+            verify(monographPublicationService).reindexMonographPublications(any());
+            verify(proceedingsService).reindexProceedings(any());
+            verify(thesisService).reindexTheses(any());
+            verify(geneticMaterialService).reindexGeneticMaterials(any());
+            verify(materialProductService).reindexMaterialProducts(any());
+            verify(performanceRelatedOutputService).reindexPerformanceRelatedOutputs(any());
             verify(applicationEventPublisher).publishEvent(
                 any(AllResearcherPointsReindexingEvent.class));
         } else if (indexType.a.equals(EntityType.DOCUMENT_FILE)) {
             verify(documentFileService).deleteIndexes();
-            verify(documentFileService).reindexDocumentFiles();
+            verify(documentFileService).reindexDocumentFiles(any());
         } else if (indexType.a.equals(EntityType.PERSON)) {
             verify(applicationEventPublisher).publishEvent(
                 any(AllResearcherPointsReindexingEvent.class));
         } else {
             verify(documentFileService, never()).deleteIndexes();
             verify(documentPublicationService, never()).deleteIndexes();
-            verify(journalPublicationService, never()).reindexJournalPublications();
-            verify(proceedingsPublicationService, never()).reindexProceedingsPublications();
-            verify(intellectualPropertyService, never()).reindexIntellectualProperties();
-            verify(intangibleProductService, never()).reindexIntangibleProduct();
-            verify(monographService, never()).reindexMonographs();
-            verify(monographPublicationService, never()).reindexMonographPublications();
-            verify(proceedingsService, never()).reindexProceedings();
-            verify(thesisService, never()).reindexTheses();
+            verify(journalPublicationService, never()).reindexJournalPublications(any());
+            verify(proceedingsPublicationService, never()).reindexProceedingsPublications(any());
+            verify(intellectualPropertyService, never()).reindexIntellectualProperties(any());
+            verify(intangibleProductService, never()).reindexIntangibleProduct(any());
+            verify(monographService, never()).reindexMonographs(any());
+            verify(monographPublicationService, never()).reindexMonographPublications(any());
+            verify(proceedingsService, never()).reindexProceedings(any());
+            verify(thesisService, never()).reindexTheses(any());
         }
 
         if (indexType.b) {

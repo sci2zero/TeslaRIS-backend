@@ -24,6 +24,7 @@ import rs.teslaris.core.model.user.User;
 import rs.teslaris.core.service.interfaces.JPAService;
 import rs.teslaris.core.util.functional.Pair;
 import rs.teslaris.core.util.functional.Triple;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 import rs.teslaris.core.util.visibility.VisibilityFilter;
 
 @Service
@@ -103,7 +104,7 @@ public interface PersonService extends JPAService<Person> {
 
     InvolvementDTO getLatestResearcherInvolvement(Integer personId);
 
-    CompletableFuture<Void> reindexPersons();
+    CompletableFuture<Void> reindexPersons(ReindexResumeState resumeState);
 
     PersonIndex indexPerson(Person savedPerson);
 

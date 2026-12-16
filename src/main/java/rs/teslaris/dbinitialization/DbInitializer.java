@@ -143,7 +143,7 @@ public class DbInitializer implements ApplicationRunner {
 //                    researchAreaDataInitializer.loadResearchAreaTaxonomy();
                     reindexService
                         .reindexDatabase(Arrays.asList(EntityType.values()),
-                            false, null);
+                            false, null, false);
 
                     // Every entity gets a revision and a first assessment, so the data quality
                     // views have something to show right after a fresh start.
