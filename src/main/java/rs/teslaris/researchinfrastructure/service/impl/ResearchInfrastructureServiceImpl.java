@@ -4,6 +4,7 @@ import co.elastic.clients.elasticsearch._types.FieldValue;
 import co.elastic.clients.elasticsearch._types.query_dsl.BoolQuery;
 import co.elastic.clients.elasticsearch._types.query_dsl.Query;
 import jakarta.validation.ValidationException;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -30,6 +31,7 @@ import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.GeoLocation;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.document.DocumentFile;
+import rs.teslaris.core.model.institution.OrganisationUnit;
 import rs.teslaris.core.service.impl.JPAServiceImpl;
 import rs.teslaris.core.service.interfaces.commontypes.MultilingualContentService;
 import rs.teslaris.core.service.interfaces.commontypes.ResearchAreaService;
@@ -38,6 +40,8 @@ import rs.teslaris.core.service.interfaces.document.DocumentFileService;
 import rs.teslaris.core.util.exceptionhandling.exception.DateRangeException;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.core.util.functional.FunctionalUtil;
+import rs.teslaris.core.util.institution.OrganisationUnitAssociationCalculator;
+import rs.teslaris.core.util.institution.OrganisationUnitAssociationCalculator.Contribution;
 import rs.teslaris.core.util.persistence.IdentifierUtil;
 import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.core.util.visibility.PublicVisibility;
@@ -76,6 +80,8 @@ public class ResearchInfrastructureServiceImpl extends JPAServiceImpl<ResearchIn
     private final ApplicationEventPublisher applicationEventPublisher;
 
     private final SearchService<ResearchInfrastructureIndex> searchService;
+
+    private final OrganisationUnitAssociationCalculator organisationUnitAssociationCalculator;
 
 
     @Override
@@ -378,11 +384,36 @@ public class ResearchInfrastructureServiceImpl extends JPAServiceImpl<ResearchIn
             .map(contribution -> contribution.getOrganisationUnit().getId())
             .distinct().toList());
 
+        setAssociationIndexInformation(researchInfrastructure, index);
+
         index.setIsPubliclyVisible(PublicVisibility.isPubliclyVisible(
             researchInfrastructure.getApproveStatus(),
             researchInfrastructure.getPublicationCandidate()));
 
         researchInfrastructureIndexRepository.save(index);
+    }
+
+    private void setAssociationIndexInformation(ResearchInfrastructure researchInfrastructure,
+                                                ResearchInfrastructureIndex index) {
+        var contributions = researchInfrastructure.getPersons().stream()
+            .map(contribution -> new Contribution(
+                Objects.nonNull(contribution.getPerson()) ? contribution.getPerson().getId() :
+                    null,
+                contribution.getInstitutions().stream()
+                    .map(OrganisationUnit::getId)
+                    .collect(Collectors.toSet()),
+                contribution.getDateFrom(),
+                contribution.getDateTo()))
+            .toList();
+
+        var association = organisationUnitAssociationCalculator.calculate(
+            index.getOrganisationUnitIds(), contributions, null, null);
+
+        index.setOrganisationUnitIdsDirect(new ArrayList<>(association.direct()));
+        index.setOrganisationUnitIdsSpecified(new ArrayList<>(association.specified()));
+        index.setOrganisationUnitIdsEmploymentDuringContribution(
+            new ArrayList<>(association.employmentDuringContribution()));
+        index.setOrganisationUnitIdsActive(new ArrayList<>(association.currentEmployment()));
     }
 
     private void fillMissingLanguage(StringBuilder srContent, StringBuilder otherContent) {

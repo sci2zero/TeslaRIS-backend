@@ -4,15 +4,21 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import jakarta.validation.ValidationException;
+import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -31,15 +37,22 @@ import rs.teslaris.core.dto.document.DocumentFileDTO;
 import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
 import rs.teslaris.core.model.commontypes.ApproveStatus;
 import rs.teslaris.core.model.document.DocumentFile;
+import rs.teslaris.core.model.institution.OrganisationUnit;
+import rs.teslaris.core.model.person.Person;
 import rs.teslaris.core.service.interfaces.commontypes.MultilingualContentService;
 import rs.teslaris.core.service.interfaces.commontypes.ResearchAreaService;
 import rs.teslaris.core.service.interfaces.commontypes.SearchService;
 import rs.teslaris.core.service.interfaces.document.DocumentFileService;
 import rs.teslaris.core.util.exceptionhandling.exception.DateRangeException;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
+import rs.teslaris.core.util.institution.OrganisationUnitAssociationCalculator;
+import rs.teslaris.core.util.institution.OrganisationUnitAssociationCalculator.Contribution;
+import rs.teslaris.core.util.institution.OrganisationUnitAssociationCalculator.OrganisationUnitAssociation;
 import rs.teslaris.researchinfrastructure.dto.ResearchInfrastructureDTO;
 import rs.teslaris.researchinfrastructure.indexmodel.ResearchInfrastructureIndex;
 import rs.teslaris.researchinfrastructure.indexrepository.ResearchInfrastructureIndexRepository;
+import rs.teslaris.researchinfrastructure.model.OrganisationUnitResearchInfrastructureContribution;
+import rs.teslaris.researchinfrastructure.model.PersonResearchInfrastructureContribution;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructure;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureKind;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureOperationalPeriod;
@@ -76,8 +89,18 @@ public class ResearchInfrastructureServiceTest {
     @Mock
     private SearchService<ResearchInfrastructureIndex> searchService;
 
+    @Mock
+    private OrganisationUnitAssociationCalculator organisationUnitAssociationCalculator;
+
     @InjectMocks
     private ResearchInfrastructureServiceImpl researchInfrastructureService;
+
+
+    @BeforeEach
+    void setUp() {
+        lenient().when(organisationUnitAssociationCalculator.calculate(any(), any(), any(), any()))
+            .thenReturn(new OrganisationUnitAssociation(Set.of(), Set.of(), Set.of(), Set.of()));
+    }
 
     private static ResearchInfrastructureDTO dto(Set<Integer> typeIds) {
         var dto = new ResearchInfrastructureDTO();
@@ -138,6 +161,49 @@ public class ResearchInfrastructureServiceTest {
         var index = ArgumentCaptor.forClass(ResearchInfrastructureIndex.class);
         verify(researchInfrastructureIndexRepository).save(index.capture());
         assertEquals("Test Street 1, Test City", index.getValue().getLocation());
+    }
+
+    @Test
+    void shouldIndexAssociationsFromContributionPeriodsOnly() {
+        var person = new Person();
+        person.setId(11);
+        var institution = new OrganisationUnit();
+        institution.setId(33);
+        var personContribution = new PersonResearchInfrastructureContribution();
+        personContribution.setPerson(person);
+        personContribution.getInstitutions().add(institution);
+        personContribution.setDateFrom(LocalDate.of(2021, 1, 1));
+
+        var owner = new OrganisationUnit();
+        owner.setId(22);
+        var organisationContribution = new OrganisationUnitResearchInfrastructureContribution();
+        organisationContribution.setOrganisationUnit(owner);
+
+        var researchInfrastructure = new ResearchInfrastructure();
+        researchInfrastructure.getPersons().add(personContribution);
+        researchInfrastructure.getOrganisations().add(organisationContribution);
+
+        when(researchInfrastructureRepository.findAll(any(Pageable.class))).thenReturn(
+            new PageImpl<>(List.of(researchInfrastructure)));
+        when(organisationUnitAssociationCalculator.calculate(any(), any(), any(), any()))
+            .thenReturn(new OrganisationUnitAssociation(Set.of(22, 1), Set.of(33), Set.of(44),
+                Set.of(55)));
+
+        researchInfrastructureService.reindexResearchInfrastructures();
+
+        var contributions = ArgumentCaptor.forClass(Collection.class);
+        verify(organisationUnitAssociationCalculator).calculate(eq(List.of(22)),
+            contributions.capture(), isNull(), isNull());
+        assertEquals(List.of(new Contribution(11, Set.of(33), LocalDate.of(2021, 1, 1), null)),
+            List.copyOf(contributions.getValue()));
+
+        var index = ArgumentCaptor.forClass(ResearchInfrastructureIndex.class);
+        verify(researchInfrastructureIndexRepository).save(index.capture());
+        assertEquals(Set.of(22, 1), Set.copyOf(index.getValue().getOrganisationUnitIdsDirect()));
+        assertEquals(List.of(33), index.getValue().getOrganisationUnitIdsSpecified());
+        assertEquals(List.of(44),
+            index.getValue().getOrganisationUnitIdsEmploymentDuringContribution());
+        assertEquals(List.of(55), index.getValue().getOrganisationUnitIdsActive());
     }
 
     @Test

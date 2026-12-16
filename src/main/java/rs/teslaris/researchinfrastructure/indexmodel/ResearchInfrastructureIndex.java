@@ -80,6 +80,18 @@ public class ResearchInfrastructureIndex implements PubliclyVisibleIndex {
     @Field(type = FieldType.Integer, name = "person_contribution_institution_ids")
     private List<Integer> personContributionInstitutionIds = new ArrayList<>();
 
+    @Field(type = FieldType.Integer, name = "organisation_unit_ids_direct")
+    private List<Integer> organisationUnitIdsDirect = new ArrayList<>();
+
+    @Field(type = FieldType.Integer, name = "organisation_unit_ids_specified")
+    private List<Integer> organisationUnitIdsSpecified = new ArrayList<>();
+
+    @Field(type = FieldType.Integer, name = "organisation_unit_ids_employment_during_contribution")
+    private List<Integer> organisationUnitIdsEmploymentDuringContribution = new ArrayList<>();
+
+    @Field(type = FieldType.Integer, name = "organisation_unit_ids_active")
+    private List<Integer> organisationUnitIdsActive = new ArrayList<>();
+
     @Field(type = FieldType.Boolean, name = "is_publicly_visible", store = true)
     private Boolean isPubliclyVisible = true;
 }
