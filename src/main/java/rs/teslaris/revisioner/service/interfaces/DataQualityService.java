@@ -75,4 +75,14 @@ public interface DataQualityService {
 
     boolean reassessLatestRevision(String entityType, Integer entityId,
                                    String profileName);
+
+    /**
+     * Assesses the latest revision against the latest version of each requested profile that has
+     * not assessed it yet. Assessments made by earlier profile versions are kept.
+     *
+     * @param profileName the only profile to consider, or {@code null} for every configured one
+     * @return whether an assessment was scheduled
+     */
+    boolean assessLatestRevisionIfMissing(String entityType, Integer entityId,
+                                          @Nullable String profileName);
 }

@@ -26,6 +26,14 @@ public interface FundingRepository extends JpaRepository<Funding, Integer> {
         "FROM Funding f WHERE f.doi = :doi AND (:id IS NULL OR f.id <> :id)")
     boolean existsByDoi(String doi, Integer id);
 
+    // Deleting a project leaves its fundings linked to it. The subquery selects from Project, so
+    // that its SQLRestriction leaves the deleted projects out.
+    @Query("SELECT COUNT(f) > 0 FROM Funding f " +
+        "WHERE f.grantAgreementId = :grantAgreementId AND (:id IS NULL OR f.id <> :id) " +
+        "AND EXISTS (SELECT p.id FROM Project p WHERE p.id = f.project.id AND p.id <> :projectId)")
+    boolean existsByGrantAgreementIdForOtherProject(String grantAgreementId, Integer projectId,
+                                                    Integer id);
+
     @Query("SELECT COUNT(f) > 0 FROM Funding f WHERE f.amount.currency.id = :currencyId")
     boolean isCurrencyInUse(Integer currencyId);
 

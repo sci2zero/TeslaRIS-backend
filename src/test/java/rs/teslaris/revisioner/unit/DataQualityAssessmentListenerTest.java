@@ -194,4 +194,41 @@ public class DataQualityAssessmentListenerTest {
         // Then
         verify(assessmentChainTracker).complete("chain-2");
     }
+
+    @Test
+    void shouldAddAssessmentOfNewProfileVersionAndKeepTheOldOne() {
+        // Given
+        var revision = revision(100);
+        revision.addAssessment(assessment("0.9.0"));
+        profileDerivesVisibility(false);
+        assessAs(false);
+
+        // When
+        listener.handle(new DataQualityAssessmentEvent(revision, "{}", PROFILE, null, true));
+
+        // Then
+        assertEquals(List.of("0.9.0", VERSION), revision.getAssessments().stream()
+            .map(DataQualityAssessment::getProfileVersion).toList());
+    }
+
+    @Test
+    void shouldPassOverProfileVersionThatAlreadyAssessedWhenOnlyMissingIsRequested() {
+        // Given
+        var revision = revision(100);
+        revision.addAssessment(assessment(VERSION));
+
+        // When
+        listener.handle(new DataQualityAssessmentEvent(revision, "{}", null, null, true));
+
+        // Then
+        assertEquals(1, revision.getAssessments().size());
+        verify(calculator, never()).assessDataQuality(any(), any(), any(), any(), any());
+    }
+
+    private DataQualityAssessment assessment(String profileVersion) {
+        return DataQualityAssessment.builder()
+            .profileName(PROFILE)
+            .profileVersion(profileVersion)
+            .build();
+    }
 }

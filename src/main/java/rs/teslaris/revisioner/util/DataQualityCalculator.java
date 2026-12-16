@@ -420,7 +420,8 @@ public class DataQualityCalculator {
                 reportIssue(assessment, "invalidDoiFormat", doi);
             }
 
-            if (documentRepository.existsByDoi(doi, dto.getId())) {
+            if (noneReported(assessment, "doiTooShort", "doiTooLong", "invalidDoiFormat") &&
+                documentRepository.existsByDoi(doi, dto.getId())) {
                 reportIssue(assessment, "duplicateDoi", doi);
             }
 
@@ -449,7 +450,9 @@ public class DataQualityCalculator {
                 reportIssue(assessment, "invalidHandleFormat", handle);
             }
 
-            if (documentRepository.existsByHandleId(handle, dto.getId())) {
+            if (noneReported(assessment, "handleTooShort", "handleTooLong",
+                "invalidHandleFormat") &&
+                documentRepository.existsByHandleId(handle, dto.getId())) {
                 reportIssue(assessment, "duplicateHandle", handle);
             }
 
@@ -712,7 +715,8 @@ public class DataQualityCalculator {
                 reportIssue(assessment, "invalidOrcidFormat", personalInfoDTO.getOrcid());
             }
 
-            if (personRepository.existsByOrcid(personalInfoDTO.getOrcid(), dto.getId())) {
+            if (noneReported(assessment, "orcidTooShort", "orcidTooLong", "invalidOrcidFormat") &&
+                personRepository.existsByOrcid(personalInfoDTO.getOrcid(), dto.getId())) {
                 reportIssue(assessment, "duplicateOrcid", personalInfoDTO.getOrcid());
             }
         }
@@ -738,7 +742,9 @@ public class DataQualityCalculator {
                 reportIssue(assessment, "invalidWebOfScienceResearcherIdFormat", rid);
             }
 
-            if (personRepository.existsByWebOfScienceId(rid, dto.getId())) {
+            if (noneReported(assessment, "webOfScienceResearcherIdTooShort",
+                "webOfScienceResearcherIdTooLong", "invalidWebOfScienceResearcherIdFormat") &&
+                personRepository.existsByWebOfScienceId(rid, dto.getId())) {
                 reportIssue(assessment, "duplicateWebOfScienceResearcherId", rid);
             }
         }
@@ -755,7 +761,8 @@ public class DataQualityCalculator {
                 reportIssue(assessment, "invalidScopusAuthorIdFormat", id);
             }
 
-            if (personRepository.existsByScopusAuthorId(id, dto.getId())) {
+            if (noneReported(assessment, "scopusAuthorIdTooLong", "invalidScopusAuthorIdFormat") &&
+                personRepository.existsByScopusAuthorId(id, dto.getId())) {
                 reportIssue(assessment, "duplicateScopusAuthorId", id);
             }
         }
@@ -771,7 +778,9 @@ public class DataQualityCalculator {
                     personalInfoDTO.getOpenAlexId());
             }
 
-            if (personRepository.existsByOpenAlexId(personalInfoDTO.getOpenAlexId(), dto.getId())) {
+            if (noneReported(assessment, "personOpenAlexIdTooShort", "personOpenAlexIdTooLong",
+                "invalidOpenAlexIdFormat") &&
+                personRepository.existsByOpenAlexId(personalInfoDTO.getOpenAlexId(), dto.getId())) {
                 reportIssue(assessment, "duplicateOpenAlexId", personalInfoDTO.getOpenAlexId());
             }
         }
@@ -787,7 +796,9 @@ public class DataQualityCalculator {
                     personalInfoDTO.getScholarId());
             }
 
-            if (personRepository.existsByScholarId(personalInfoDTO.getScholarId(), dto.getId())) {
+            if (noneReported(assessment, "googleScholarIdTooShort", "googleScholarIdTooLong",
+                "invalidGoogleScholarIdFormat") &&
+                personRepository.existsByScholarId(personalInfoDTO.getScholarId(), dto.getId())) {
                 reportIssue(assessment, "duplicateGoogleScholarId",
                     personalInfoDTO.getScholarId());
             }
@@ -828,8 +839,10 @@ public class DataQualityCalculator {
             checkPattern(assessment, "invalidAuthenticusIdFormat",
                 personalInfoDTO.getAuthenticusId());
 
-            if (personRepository.existsByAuthenticusId(personalInfoDTO.getAuthenticusId(),
-                dto.getId())) {
+            if (noneReported(assessment, "authenticusIdTooShort", "authenticusIdTooLong",
+                "invalidAuthenticusIdFormat") &&
+                personRepository.existsByAuthenticusId(personalInfoDTO.getAuthenticusId(),
+                    dto.getId())) {
                 reportIssue(assessment, "duplicateAuthenticusId",
                     personalInfoDTO.getAuthenticusId());
             }
@@ -1029,7 +1042,8 @@ public class DataQualityCalculator {
                 reportIssue(assessment, "invalidRorFormat", dto.getRor());
             }
 
-            if (organisationUnitRepository.existsByROR(dto.getRor(), dto.getId())) {
+            if (noneReported(assessment, "rorTooShort", "rorTooLong", "invalidRorFormat") &&
+                organisationUnitRepository.existsByROR(dto.getRor(), dto.getId())) {
                 reportIssue(assessment, "duplicateRor", dto.getRor());
             }
         }
@@ -1044,7 +1058,8 @@ public class DataQualityCalculator {
                 reportIssue(assessment, "invalidIsniFormat", dto.getIsni());
             }
 
-            if (organisationUnitRepository.existsByIsni(dto.getIsni(), dto.getId())) {
+            if (noneReported(assessment, "isniTooShort", "isniTooLong", "invalidIsniFormat") &&
+                organisationUnitRepository.existsByIsni(dto.getIsni(), dto.getId())) {
                 reportIssue(assessment, "duplicateIsni", dto.getIsni());
             }
         }
@@ -1060,7 +1075,9 @@ public class DataQualityCalculator {
                 reportIssue(assessment, "invalidScopusAfidFormat", dto.getScopusAfid());
             }
 
-            if (organisationUnitRepository.existsByScopusAfid(dto.getScopusAfid(), dto.getId())) {
+            if (noneReported(assessment, "scopusAfidTooShort", "scopusAfidTooLong",
+                "invalidScopusAfidFormat") &&
+                organisationUnitRepository.existsByScopusAfid(dto.getScopusAfid(), dto.getId())) {
                 reportIssue(assessment, "duplicateScopusAfid", dto.getScopusAfid());
             }
         }
@@ -1074,7 +1091,8 @@ public class DataQualityCalculator {
                 reportIssue(assessment, "invalidGridFormat", dto.getGrid());
             }
 
-            if (organisationUnitRepository.existsByGrid(dto.getGrid(), dto.getId())) {
+            if (noneReported(assessment, "gridTooShort", "gridTooLong", "invalidGridFormat") &&
+                organisationUnitRepository.existsByGrid(dto.getGrid(), dto.getId())) {
                 reportIssue(assessment, "duplicateGrid", dto.getGrid());
             }
         }
@@ -1088,7 +1106,8 @@ public class DataQualityCalculator {
                 reportIssue(assessment, "invalidRinggoldFormat", dto.getRinggold());
             }
 
-            if (organisationUnitRepository.existsByRinggold(dto.getRinggold(), dto.getId())) {
+            if (noneReported(assessment, "ringgoldTooLong", "invalidRinggoldFormat") &&
+                organisationUnitRepository.existsByRinggold(dto.getRinggold(), dto.getId())) {
                 reportIssue(assessment, "duplicateRinggold", dto.getRinggold());
             }
         }
@@ -1848,6 +1867,10 @@ public class DataQualityCalculator {
         checkMultilingualValue(assessment, "projectNameMissing", "projectNameTooShort",
             "projectNameTooLong", "invalidProjectNameFormat", dto.getName());
 
+        if (!hasMultilingualValue(dto.getNameAbbreviation())) {
+            reportIssue(assessment, "projectNameAbbreviationMissing");
+        }
+
         if (!CollectionOperations.containsValues(dto.getDescription())) {
             reportIssue(assessment, "projectDescriptionMissing");
         }
@@ -1861,8 +1884,11 @@ public class DataQualityCalculator {
             checkMinLength(assessment, "projectDoiTooShort", dto.getDoi());
             checkMaxLength(assessment, "projectDoiTooLong", dto.getDoi());
             checkPattern(assessment, "invalidProjectDoiFormat", dto.getDoi());
-            checkUnique(assessment, "projectDoiDuplicate", QualityIdentifierField.DOI,
-                dto.getDoi(), dto.getId());
+            if (noneReported(assessment, "projectDoiTooShort", "projectDoiTooLong",
+                "invalidProjectDoiFormat")) {
+                checkUnique(assessment, "projectDoiDuplicate", QualityIdentifierField.DOI,
+                    dto.getDoi(), dto.getId());
+            }
 
             if (!isResolvableDoi(dto.getDoi())) {
                 reportIssue(assessment, "projectDoiNotResolvable", dto.getDoi());
@@ -1875,8 +1901,11 @@ public class DataQualityCalculator {
             checkMinLength(assessment, "projectRaidTooShort", dto.getRaid());
             checkMaxLength(assessment, "projectRaidTooLong", dto.getRaid());
             checkPattern(assessment, "invalidProjectRaidFormat", dto.getRaid());
-            checkUnique(assessment, "projectRaidDuplicate", QualityIdentifierField.RAID,
-                dto.getRaid(), dto.getId());
+            if (noneReported(assessment, "projectRaidTooShort", "projectRaidTooLong",
+                "invalidProjectRaidFormat")) {
+                checkUnique(assessment, "projectRaidDuplicate", QualityIdentifierField.RAID,
+                    dto.getRaid(), dto.getId());
+            }
         }
 
         if (!StringUtil.valueExists(dto.getNationalId())) {
@@ -1884,8 +1913,10 @@ public class DataQualityCalculator {
         } else {
             checkMinLength(assessment, "projectNationalIdTooShort", dto.getNationalId());
             checkMaxLength(assessment, "projectNationalIdTooLong", dto.getNationalId());
-            checkUnique(assessment, "projectNationalIdDuplicate",
-                QualityIdentifierField.NATIONAL_ID, dto.getNationalId(), dto.getId());
+            if (noneReported(assessment, "projectNationalIdTooShort", "projectNationalIdTooLong")) {
+                checkUnique(assessment, "projectNationalIdDuplicate",
+                    QualityIdentifierField.NATIONAL_ID, dto.getNationalId(), dto.getId());
+            }
         }
 
         if (!hasAnyIdentifier(dto.getInternalIdentifiers(), dto.getDoi(), dto.getRaid(),
@@ -1897,6 +1928,7 @@ public class DataQualityCalculator {
         reportIfMissing(assessment, "projectDateToMissing", dto.getDateTo());
 
         checkMinYear(assessment, "projectDateFromBefore", dto.getDateFrom());
+        checkMinYear(assessment, "projectDateToBefore", dto.getDateTo());
         checkMaxFutureYears(assessment, "projectDateFromTooFarInFuture", dto.getDateFrom());
 
         reportIfBefore(assessment, "projectDateToBeforeDateFrom", dto.getDateTo(),
@@ -1992,8 +2024,11 @@ public class DataQualityCalculator {
             checkMinLength(assessment, "fundingDoiTooShort", dto.getDoi());
             checkMaxLength(assessment, "fundingDoiTooLong", dto.getDoi());
             checkPattern(assessment, "invalidFundingDoiFormat", dto.getDoi());
-            checkUnique(assessment, "fundingDoiDuplicate", QualityIdentifierField.DOI,
-                dto.getDoi(), dto.getId());
+            if (noneReported(assessment, "fundingDoiTooShort", "fundingDoiTooLong",
+                "invalidFundingDoiFormat")) {
+                checkUnique(assessment, "fundingDoiDuplicate", QualityIdentifierField.DOI,
+                    dto.getDoi(), dto.getId());
+            }
 
             if (!isResolvableDoi(dto.getDoi())) {
                 reportIssue(assessment, "fundingDoiNotResolvable", dto.getDoi());
@@ -2004,6 +2039,8 @@ public class DataQualityCalculator {
             dto.getGrantAgreementId())) {
             reportIssue(assessment, "noFundingIdentifierPresent");
         }
+
+        checkGrantAgreementProject(assessment, dto);
 
         if (Objects.isNull(dto.getAmount())) {
             reportIssue(assessment, "fundingAmountMissing");
@@ -2192,6 +2229,17 @@ public class DataQualityCalculator {
         });
     }
 
+    /**
+     * Duplicate checks run only for identifiers that passed their own length and format rules -
+     * records that share a malformed value do not share an identifier.
+     */
+    private boolean noneReported(DataQualityAssessment assessment, String... issueKeys) {
+        var keys = Set.of(issueKeys);
+
+        return Objects.isNull(assessment.getIssues()) ||
+            assessment.getIssues().stream().noneMatch(issue -> keys.contains(issue.getKey()));
+    }
+
     private void checkUnique(DataQualityAssessment assessment, String issueKey,
                              QualityIdentifierField field, String value, Integer entityId) {
         if (!StringUtil.valueExists(value)) {
@@ -2204,6 +2252,29 @@ public class DataQualityCalculator {
             .findFirst()
             .filter(checker -> checker.isDuplicate(field, value, entityId))
             .ifPresent(checker -> reportIssue(assessment, issueKey, value));
+    }
+
+    /**
+     * A funding without a project pays for a person's position, so there is no project to compare.
+     */
+    private void checkGrantAgreementProject(DataQualityAssessment assessment,
+                                            FundingQualityViewDTO dto) {
+        var grantAgreementId = dto.getGrantAgreementId();
+
+        if (!StringUtil.valueExists(grantAgreementId) || Objects.isNull(dto.getProjectId())) {
+            return;
+        }
+
+        var linkedToOtherProject = uniquenessCheckers.stream()
+            .filter(checker ->
+                checker.entityType().equals(assessment.getRevision().getEntityType()))
+            .anyMatch(checker -> checker.isGrantAgreementLinkedToOtherProject(grantAgreementId,
+                dto.getProjectId(), dto.getId()));
+
+        if (linkedToOtherProject) {
+            reportIssue(assessment, "fundingGrantAgreementIdLinkedToMultipleProjects",
+                grantAgreementId);
+        }
     }
 
     private void checkMinYear(DataQualityAssessment assessment, String issueKey, LocalDate date) {

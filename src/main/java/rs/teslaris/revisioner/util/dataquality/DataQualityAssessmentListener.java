@@ -67,6 +67,9 @@ public class DataQualityAssessmentListener {
             .stream()
             .filter(profile -> Objects.isNull(event.profileName()) ||
                 profile.equalsIgnoreCase(event.profileName()))
+            .filter(profile -> !event.onlyMissing() || !event.entityRevision().hasAssessment(
+                profile,
+                DataQualityAssessmentConfigurationLoader.getLatestProfileVersion(profile)))
             .toList();
 
         profiles.forEach(profileName -> {

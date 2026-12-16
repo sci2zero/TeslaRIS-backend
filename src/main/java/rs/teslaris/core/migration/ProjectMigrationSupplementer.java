@@ -15,9 +15,9 @@ public interface ProjectMigrationSupplementer {
      * nothing the project already has is overwritten. A member already in the team gets a
      * missing role and dates. The consortium and the fundings are left as they are.
      *
-     * @param projectId the matched project
-     * @param source    the project as the source describes it
-     * @param team      team members as the source describes them, linked persons resolved
+     * @param projectId    the matched project
+     * @param source       the project as the source describes it
+     * @param team         team members as the source describes them, linked persons resolved
      * @param performIndex whether to refresh the project's index entry; a migration leaves it
      *                     off and reindexes afterwards
      * @return a reason per source value that was not taken over because the project already had a

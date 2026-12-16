@@ -413,6 +413,9 @@ public class SecurityConfiguration {
                     "/api/project/for-organisation-unit/{organisationUnitId}/active").permitAll()
                 .requestMatchers(HttpMethod.GET,
                     "/api/project/shared/{sourcePersonId}/{targetPersonId}").permitAll()
+                .requestMatchers(HttpMethod.GET,
+                    "/api/project/shared/organisation-unit/{sourceOrganisationUnitId}/{targetOrganisationUnitId}")
+                .permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/project/count").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/project/{projectId}").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/project/{projectId}/documents").permitAll()

@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static rs.teslaris.reporting.unit.ProjectParticipationSources.participation;
 import static rs.teslaris.reporting.unit.ProjectParticipationSources.project;
+import static rs.teslaris.reporting.unit.ProjectParticipationSources.unitParticipation;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.time.LocalDate;
@@ -144,5 +145,101 @@ class ProjectCollaborationQueriesTest {
 
         // then
         assertFalse(query.contains("is_publicly_visible"));
+    }
+
+    @Test
+    void shouldCountOrganisationUnitProjectOnlyWhenPeriodsOverlapInReportingPeriod() {
+        // given
+        var projects = List.of(project(10,
+            unitParticipation(1, "2022-01-01", "2023-12-31"),
+            unitParticipation(2, "2023-01-01", "2024-12-31")));
+
+        // when
+        var overlapping =
+            ProjectCollaborationQueries.sharedProjectsByOrganisationUnit(1, projects, 2023, 2023);
+        var separate =
+            ProjectCollaborationQueries.sharedProjectsByOrganisationUnit(1, projects, 2022, 2022);
+
+        // then
+        assertEquals(Map.of(2, Set.of(10)), overlapping);
+        assertTrue(separate.isEmpty());
+    }
+
+    @Test
+    void shouldCountProjectOnceWhenSeveralSubunitsCollaborateWithSamePartner() {
+        // given
+        var projects = List.of(project(10,
+            unitParticipation(1, "2022-01-01", null),
+            unitParticipation(11, "2022-01-01", null, 1),
+            unitParticipation(12, "2022-01-01", null, 1),
+            unitParticipation(2, "2022-01-01", null)));
+
+        // when
+        var result =
+            ProjectCollaborationQueries.sharedProjectsByOrganisationUnit(1, projects, 2022, 2024);
+
+        // then
+        assertEquals(Map.of(2, Set.of(10), 11, Set.of(10), 12, Set.of(10)), result);
+    }
+
+    @Test
+    void shouldNotLinkParentToItsOnlyParticipatingSubunit() {
+        // given
+        var projects = List.of(project(10,
+            unitParticipation(11, "2022-01-01", null, 1),
+            unitParticipation(2, "2022-01-01", null)));
+
+        // when
+        var result =
+            ProjectCollaborationQueries.sharedProjectsByOrganisationUnit(1, projects, 2022, 2024);
+
+        // then
+        assertEquals(Map.of(2, Set.of(10)), result);
+    }
+
+    @Test
+    void shouldLinkSubunitsThatCollaborateWithEachOther() {
+        // given
+        var projects = List.of(project(10,
+            unitParticipation(11, "2022-01-01", null, 1),
+            unitParticipation(12, "2022-01-01", null, 1)));
+
+        // when
+        var parent =
+            ProjectCollaborationQueries.sharedProjectsByOrganisationUnit(1, projects, 2022, 2024);
+        var subunit =
+            ProjectCollaborationQueries.sharedProjectsByOrganisationUnit(11, projects, 2022, 2024);
+
+        // then
+        assertEquals(Map.of(11, Set.of(10), 12, Set.of(10)), parent);
+        assertEquals(Map.of(12, Set.of(10)), subunit);
+    }
+
+    @Test
+    void shouldIgnoreResearcherAffiliationsForOrganisationUnits() {
+        // given
+        var affiliatedResearcher = participation(5, "2022-01-01", null);
+        affiliatedResearcher.putArray("organisation_unit_hierarchy_ids").add(1);
+        var projects = List.of(project(10,
+            affiliatedResearcher,
+            unitParticipation(2, "2022-01-01", null)));
+
+        // when
+        var result =
+            ProjectCollaborationQueries.sharedProjectsByOrganisationUnit(1, projects, 2022, 2024);
+
+        // then
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
+    void shouldSearchExplicitContributionsOfOrganisationUnitHierarchy() {
+        // when
+        var query = ProjectCollaborationQueries.projectsWithOrganisationUnitInYears(1, 2020, 2024)
+            .toString();
+
+        // then
+        assertTrue(query.contains("participations.organisation_unit_hierarchy_ids"));
+        assertTrue(query.contains("participations.organisation_unit_id"));
     }
 }

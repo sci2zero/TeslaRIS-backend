@@ -106,6 +106,17 @@ public class ProjectController {
             yearTo, pageable);
     }
 
+    @GetMapping("/shared/organisation-unit/{sourceOrganisationUnitId}/{targetOrganisationUnitId}")
+    public Page<ProjectIndex> findSharedProjectsOfOrganisationUnits(
+        @PathVariable Integer sourceOrganisationUnitId,
+        @PathVariable Integer targetOrganisationUnitId,
+        @RequestParam Integer yearFrom,
+        @RequestParam Integer yearTo,
+        Pageable pageable) {
+        return projectService.findSharedProjectsOfOrganisationUnits(sourceOrganisationUnitId,
+            targetOrganisationUnitId, yearFrom, yearTo, pageable);
+    }
+
     @GetMapping("/for-organisation-unit/{organisationUnitId}/active")
     public Page<ProjectIndex> findActiveProjectsForOrganisationUnit(
         @PathVariable Integer organisationUnitId,

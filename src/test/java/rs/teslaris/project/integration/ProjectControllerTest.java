@@ -186,6 +186,16 @@ public class ProjectControllerTest extends BaseTest {
     }
 
     @Test
+    public void testFindSharedProjectsOfOrganisationUnits() throws Exception {
+        mockMvc.perform(
+                MockMvcRequestBuilders.get(
+                        "http://localhost:8081/api/project/shared/organisation-unit/{sourceOrganisationUnitId}/{targetOrganisationUnitId}?yearFrom=2020&yearTo=2024&page=0&size=10",
+                        1, 2)
+                    .contentType(MediaType.APPLICATION_JSON))
+            .andExpect(status().isOk());
+    }
+
+    @Test
     public void testFindSharedProjects() throws Exception {
         mockMvc.perform(
                 MockMvcRequestBuilders.get(

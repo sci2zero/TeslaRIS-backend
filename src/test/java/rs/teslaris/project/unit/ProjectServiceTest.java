@@ -64,6 +64,7 @@ import rs.teslaris.core.service.interfaces.commontypes.MultilingualContentServic
 import rs.teslaris.core.service.interfaces.commontypes.ResearchAreaService;
 import rs.teslaris.core.service.interfaces.commontypes.SearchService;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
+import rs.teslaris.core.service.interfaces.project.OrganisationUnitCollaborationLookup;
 import rs.teslaris.core.service.interfaces.project.ProjectActivityLookup;
 import rs.teslaris.core.service.interfaces.project.ProjectCollaborationLookup;
 import rs.teslaris.core.util.exceptionhandling.exception.DateRangeException;
@@ -133,6 +134,9 @@ public class ProjectServiceTest {
 
     @Mock
     private ProjectCollaborationLookup projectCollaborationLookup;
+
+    @Mock
+    private OrganisationUnitCollaborationLookup organisationUnitCollaborationLookup;
 
     @InjectMocks
     private ProjectServiceImpl projectService;
@@ -1199,5 +1203,23 @@ public class ProjectServiceTest {
         assertTrue(result.isEmpty());
         verify(searchService, never()).runQuery(any(Query.class), any(), eq(ProjectIndex.class),
             eq("project"));
+    }
+
+    @Test
+    public void shouldFindSharedProjectsOfOrganisationUnits() {
+        // given
+        var pageable = PageRequest.of(0, 10);
+        when(organisationUnitCollaborationLookup.findSharedProjectIds(1, 2, 2020, 2024))
+            .thenReturn(Set.of(10, 11));
+        var expectedPage = new PageImpl<>(List.of(new ProjectIndex()), pageable, 1);
+        when(searchService.runQuery(any(Query.class), eq(pageable), eq(ProjectIndex.class),
+            eq("project"))).thenReturn(expectedPage);
+
+        // when
+        var result =
+            projectService.findSharedProjectsOfOrganisationUnits(1, 2, 2020, 2024, pageable);
+
+        // then
+        assertEquals(expectedPage, result);
     }
 }

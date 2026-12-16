@@ -89,6 +89,12 @@ public class EntityRevision extends BaseEntity {
     private List<DegradedReference> restorationWarnings = new ArrayList<>();
 
 
+    public boolean hasAssessment(String profileName, String profileVersion) {
+        return assessments.stream().anyMatch(assessment ->
+            profileName.equalsIgnoreCase(assessment.getProfileName()) &&
+                profileVersion.equals(assessment.getProfileVersion()));
+    }
+
     public void addAssessment(DataQualityAssessment assessment) {
         assessment.setRevision(this);
         assessments.add(assessment);

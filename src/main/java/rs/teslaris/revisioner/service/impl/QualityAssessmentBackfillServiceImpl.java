@@ -9,9 +9,11 @@ import co.elastic.clients.elasticsearch._types.query_dsl.TermsQuery;
 import co.elastic.clients.json.JsonData;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Function;
@@ -114,6 +116,8 @@ public class QualityAssessmentBackfillServiceImpl implements QualityAssessmentBa
             return;
         }
 
+        var outcomes = new EnumMap<BackfillOutcome, Integer>(BackfillOutcome.class);
+
         targets.forEach(target -> {
             log.info("Backfilling quality assessments for {} records.", target);
 
@@ -122,59 +126,64 @@ public class QualityAssessmentBackfillServiceImpl implements QualityAssessmentBa
                     List.of("databaseId"), List.of("employment_institutions_id"),
                     personIds, organisationUnitIds,
                     index -> new Pair<>(EntityType.PERSON.name(), index.getDatabaseId()),
-                    profileName, rewriteExistingAssessments);
+                    profileName, rewriteExistingAssessments, outcomes);
                 case ORGANISATION_UNIT -> scan("organisation_unit", OrganisationUnitIndex.class,
                     organisationUnitSearchService,
                     List.of(), List.of("databaseId"),
                     personIds, organisationUnitIds,
                     index -> new Pair<>(EntityType.ORGANISATION_UNIT.name(),
                         index.getDatabaseId()),
-                    profileName, rewriteExistingAssessments);
+                    profileName, rewriteExistingAssessments, outcomes);
                 case EVENT -> scan("events", EventIndex.class, eventSearchService,
                     List.of("related_person_ids"), List.of("related_institution_ids"),
                     personIds, organisationUnitIds,
                     index -> new Pair<>(
                         Objects.nonNull(index.getEventType()) ? index.getEventType().name() : null,
                         index.getDatabaseId()),
-                    profileName, rewriteExistingAssessments);
+                    profileName, rewriteExistingAssessments, outcomes);
                 case DOCUMENT -> scan("document_publication", DocumentPublicationIndex.class,
                     documentSearchService,
                     DOCUMENT_PERSON_FIELDS, List.of("organisation_unit_ids"),
                     personIds, organisationUnitIds,
                     index -> new Pair<>(index.getType(), index.getDatabaseId()),
-                    profileName, rewriteExistingAssessments);
+                    profileName, rewriteExistingAssessments, outcomes);
                 case JOURNAL -> scan("journal", JournalIndex.class, journalSearchService,
                     List.of(), List.of("related_institution_ids"),
                     personIds, organisationUnitIds,
                     index -> new Pair<>(EntityType.JOURNAL.name(), index.getDatabaseId()),
-                    profileName, rewriteExistingAssessments);
+                    profileName, rewriteExistingAssessments, outcomes);
                 case BOOK_SERIES -> scan("book_series", BookSeriesIndex.class,
                     bookSeriesSearchService,
                     List.of(), List.of(),
                     personIds, organisationUnitIds,
                     index -> new Pair<>(EntityType.BOOK_SERIES.name(), index.getDatabaseId()),
-                    profileName, rewriteExistingAssessments);
+                    profileName, rewriteExistingAssessments, outcomes);
                 case PUBLISHER -> scan("publisher", PublisherIndex.class, publisherSearchService,
                     List.of(), List.of(),
                     personIds, organisationUnitIds,
                     index -> new Pair<>(EntityType.PUBLISHER.name(), index.getDatabaseId()),
-                    profileName, rewriteExistingAssessments);
+                    profileName, rewriteExistingAssessments, outcomes);
                 // Project and funding index models live in the project module, which this one may
                 // not depend on, so their records are walked by databaseId alone.
                 case PROJECT -> scanDatabaseIds("project", EntityType.PROJECT.name(),
                     List.of("person_ids"), List.of("organisation_unit_ids"),
                     personIds, organisationUnitIds,
-                    profileName, rewriteExistingAssessments);
+                    profileName, rewriteExistingAssessments, outcomes);
                 // A funding index carries no person or institution of its own, so a person or
                 // organisation unit filter cannot narrow it and it is scanned in full.
                 case FUNDING -> scanDatabaseIds("funding", EntityType.FUNDING.name(),
                     List.of(), List.of(),
                     personIds, organisationUnitIds,
-                    profileName, rewriteExistingAssessments);
+                    profileName, rewriteExistingAssessments, outcomes);
             }
         });
 
-        log.info("Finished backfilling quality assessments.");
+        log.info("Finished backfilling quality assessments. Revisions created: {}, existing " +
+                "revisions scheduled for assessment: {}, skipped: {}, failed: {}.",
+            outcomes.getOrDefault(BackfillOutcome.REVISION_CREATED, 0),
+            outcomes.getOrDefault(BackfillOutcome.ASSESSMENT_SCHEDULED, 0),
+            outcomes.getOrDefault(BackfillOutcome.SKIPPED, 0),
+            outcomes.getOrDefault(BackfillOutcome.FAILED, 0));
     }
 
     /**
@@ -188,7 +197,8 @@ public class QualityAssessmentBackfillServiceImpl implements QualityAssessmentBa
                           List<String> personFields, List<String> organisationUnitFields,
                           List<Integer> personIds, List<Integer> organisationUnitIds,
                           Function<T, Pair<String, Integer>> entityResolver, String profileName,
-                          boolean rewriteExistingAssessments) {
+                          boolean rewriteExistingAssessments,
+                          Map<BackfillOutcome, Integer> outcomes) {
         var pageable = PageRequest.of(0, PAGE_SIZE, Sort.by(Sort.Direction.ASC, "databaseId"));
         var organisationUnitScopeIds = resolveOrganisationUnitScope(organisationUnitIds);
         Integer lastSeenId = null;
@@ -214,7 +224,8 @@ public class QualityAssessmentBackfillServiceImpl implements QualityAssessmentBa
                 lastSeenId = entity.b;
 
                 if (Objects.nonNull(entity.a)) {
-                    process(entity.a, entity.b, profileName, rewriteExistingAssessments);
+                    outcomes.merge(process(entity.a, entity.b, profileName,
+                        rewriteExistingAssessments), 1, Integer::sum);
                 }
             }
 
@@ -232,7 +243,8 @@ public class QualityAssessmentBackfillServiceImpl implements QualityAssessmentBa
     private void scanDatabaseIds(String indexName, String entityType, List<String> personFields,
                                  List<String> organisationUnitFields, List<Integer> personIds,
                                  List<Integer> organisationUnitIds, String profileName,
-                                 boolean rewriteExistingAssessments) {
+                                 boolean rewriteExistingAssessments,
+                                 Map<BackfillOutcome, Integer> outcomes) {
         var organisationUnitScopeIds = resolveOrganisationUnitScope(organisationUnitIds);
         Integer lastSeenId = null;
 
@@ -248,7 +260,8 @@ public class QualityAssessmentBackfillServiceImpl implements QualityAssessmentBa
 
             for (var databaseId : databaseIds) {
                 lastSeenId = databaseId;
-                process(entityType, databaseId, profileName, rewriteExistingAssessments);
+                outcomes.merge(process(entityType, databaseId, profileName,
+                    rewriteExistingAssessments), 1, Integer::sum);
             }
 
             if (databaseIds.size() < PAGE_SIZE) {
@@ -311,19 +324,31 @@ public class QualityAssessmentBackfillServiceImpl implements QualityAssessmentBa
         )._toQuery();
     }
 
-    private void process(String entityType, Integer entityId, String profileName,
-                         boolean rewriteExistingAssessments) {
+    private BackfillOutcome process(String entityType, Integer entityId, String profileName,
+                                    boolean rewriteExistingAssessments) {
         try {
             if (revisionService.createRevisionFromCurrentState(entityType, entityId, profileName)) {
-                return;
+                return BackfillOutcome.REVISION_CREATED;
             }
 
-            if (rewriteExistingAssessments) {
-                dataQualityService.reassessLatestRevision(entityType, entityId, profileName);
-            }
+            var scheduled = rewriteExistingAssessments
+                ? dataQualityService.reassessLatestRevision(entityType, entityId, profileName)
+                : dataQualityService.assessLatestRevisionIfMissing(entityType, entityId,
+                profileName);
+
+            return scheduled ? BackfillOutcome.ASSESSMENT_SCHEDULED : BackfillOutcome.SKIPPED;
         } catch (Exception e) {
             log.warn("Unable to backfill quality assessment for entity '{}' (ID={}). Reason: {}",
                 entityType, entityId, e.getMessage());
+
+            return BackfillOutcome.FAILED;
         }
+    }
+
+    private enum BackfillOutcome {
+        REVISION_CREATED,
+        ASSESSMENT_SCHEDULED,
+        SKIPPED,
+        FAILED
     }
 }

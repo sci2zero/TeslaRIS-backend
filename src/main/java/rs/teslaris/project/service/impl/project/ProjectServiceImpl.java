@@ -42,6 +42,7 @@ import rs.teslaris.core.service.interfaces.commontypes.MultilingualContentServic
 import rs.teslaris.core.service.interfaces.commontypes.ResearchAreaService;
 import rs.teslaris.core.service.interfaces.commontypes.SearchService;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
+import rs.teslaris.core.service.interfaces.project.OrganisationUnitCollaborationLookup;
 import rs.teslaris.core.service.interfaces.project.ProjectActivityLookup;
 import rs.teslaris.core.service.interfaces.project.ProjectCollaborationLookup;
 import rs.teslaris.core.util.exceptionhandling.exception.DateRangeException;
@@ -123,6 +124,8 @@ public class ProjectServiceImpl extends JPAServiceImpl<Project> implements Proje
     private final ProjectActivityLookup projectActivityLookup;
 
     private final ProjectCollaborationLookup projectCollaborationLookup;
+
+    private final OrganisationUnitCollaborationLookup organisationUnitCollaborationLookup;
 
     @Override
     protected JpaRepository<Project, Integer> getEntityRepository() {
@@ -209,6 +212,15 @@ public class ProjectServiceImpl extends JPAServiceImpl<Project> implements Proje
         return findProjectsByDatabaseIds(
             projectCollaborationLookup.findSharedProjectIds(sourcePersonId, targetPersonId,
                 yearFrom, yearTo), pageable);
+    }
+
+    @Override
+    public Page<ProjectIndex> findSharedProjectsOfOrganisationUnits(
+        Integer sourceOrganisationUnitId, Integer targetOrganisationUnitId, Integer yearFrom,
+        Integer yearTo, Pageable pageable) {
+        return findProjectsByDatabaseIds(
+            organisationUnitCollaborationLookup.findSharedProjectIds(sourceOrganisationUnitId,
+                targetOrganisationUnitId, yearFrom, yearTo), pageable);
     }
 
     private Page<ProjectIndex> findProjectsByDatabaseIds(Collection<Integer> projectIds,

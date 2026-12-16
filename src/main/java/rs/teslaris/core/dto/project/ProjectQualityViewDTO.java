@@ -42,6 +42,8 @@ public class ProjectQualityViewDTO {
 
     private List<MultilingualContentDTO> description;
 
+    private List<MultilingualContentDTO> nameAbbreviation;
+
     private Set<Integer> researchAreasId = new HashSet<>();
 
     private LocalDate dateFrom;

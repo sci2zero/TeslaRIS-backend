@@ -163,10 +163,12 @@ public class ReindexServiceTest {
 
         // Return completed futures for all mocked services
         when(userService.reindexUsers(any())).thenReturn(CompletableFuture.completedFuture(null));
-        when(journalService.reindexJournals(any())).thenReturn(CompletableFuture.completedFuture(null));
+        when(journalService.reindexJournals(any())).thenReturn(
+            CompletableFuture.completedFuture(null));
         when(publisherService.reindexPublishers(any())).thenReturn(
             CompletableFuture.completedFuture(null));
-        when(personService.reindexPersons(any())).thenReturn(CompletableFuture.completedFuture(null));
+        when(personService.reindexPersons(any())).thenReturn(
+            CompletableFuture.completedFuture(null));
         when(organisationUnitService.reindexOrganisationUnits(any())).thenReturn(
             CompletableFuture.completedFuture(null));
         when(bookSeriesService.reindexBookSeries(any())).thenReturn(
@@ -198,7 +200,8 @@ public class ReindexServiceTest {
         verify(journalService,
             indexType.a.equals(EntityType.JOURNAL) ? times(1) : never()).reindexJournals(any());
         verify(bookSeriesService,
-            indexType.a.equals(EntityType.BOOK_SERIES) ? times(1) : never()).reindexBookSeries(any());
+            indexType.a.equals(EntityType.BOOK_SERIES) ? times(1) : never()).reindexBookSeries(
+            any());
         verify(conferenceService,
             indexType.a.equals(EntityType.EVENT) ? times(1) : never()).reindexConferences(any());
         verify(exhibitionService,

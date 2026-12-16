@@ -61,6 +61,11 @@ public interface ProjectService extends JPAService<Project> {
     Page<ProjectIndex> findSharedProjects(Integer sourcePersonId, Integer targetPersonId,
                                           Integer yearFrom, Integer yearTo, Pageable pageable);
 
+    Page<ProjectIndex> findSharedProjectsOfOrganisationUnits(Integer sourceOrganisationUnitId,
+                                                             Integer targetOrganisationUnitId,
+                                                             Integer yearFrom, Integer yearTo,
+                                                             Pageable pageable);
+
     Page<ProjectIndex> findProjectsForOrganisationUnit(Integer organisationUnitId,
                                                        List<String> tokens, boolean onlyActive,
                                                        List<ProjectStatus> allowedStatuses,

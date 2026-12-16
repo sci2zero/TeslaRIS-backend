@@ -27,4 +27,11 @@ public class FundingQualityUniquenessChecker implements QualityUniquenessChecker
             case RAID, NATIONAL_ID -> false;
         };
     }
+
+    @Override
+    public boolean isGrantAgreementLinkedToOtherProject(String grantAgreementId,
+                                                        Integer projectId, Integer entityId) {
+        return fundingRepository.existsByGrantAgreementIdForOtherProject(grantAgreementId,
+            projectId, entityId);
+    }
 }

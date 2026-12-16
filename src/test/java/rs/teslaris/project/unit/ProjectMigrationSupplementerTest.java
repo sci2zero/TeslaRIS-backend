@@ -108,25 +108,6 @@ public class ProjectMigrationSupplementerTest {
         };
     }
 
-    // Stands in for the team queries, which read what is persisted
-    private void team(PersonProjectContribution... contributions) {
-        var members = List.of(contributions);
-        when(personProjectContributionRepository.findMaxOrderNumberByProjectId(9)).thenReturn(
-            members.stream().map(PersonProjectContribution::getOrderNumber)
-                .max(Integer::compare).orElse(null));
-        members.stream().filter(contribution -> contribution.getPerson() != null)
-            .forEach(contribution -> when(
-                personProjectContributionRepository.findByProjectIdAndPersonId(9,
-                    contribution.getPerson().getId())).thenReturn(List.of(contribution)));
-        when(personProjectContributionRepository.findDisplayNamesOfUnlinkedByProjectId(9))
-            .thenReturn(members.stream()
-                .filter(contribution -> contribution.getPerson() == null)
-                .map(ProjectMigrationSupplementerTest::displayName).toList());
-        members.forEach(contribution -> when(
-            personProjectContributionRepository.findById(contribution.getId()))
-            .thenReturn(Optional.of(contribution)));
-    }
-
     private static PersonProjectContributionDTO member(Integer personId, String name) {
         var dto = new PersonProjectContributionDTO();
         dto.setPersonId(personId);
@@ -148,6 +129,25 @@ public class ProjectMigrationSupplementerTest {
         dto.setNationalId("PTDC/ABC/1234/2020");
         dto.setInternalIdentifiers(Set.of("PTDC/ABC/1234/2020"));
         return dto;
+    }
+
+    // Stands in for the team queries, which read what is persisted
+    private void team(PersonProjectContribution... contributions) {
+        var members = List.of(contributions);
+        when(personProjectContributionRepository.findMaxOrderNumberByProjectId(9)).thenReturn(
+            members.stream().map(PersonProjectContribution::getOrderNumber)
+                .max(Integer::compare).orElse(null));
+        members.stream().filter(contribution -> contribution.getPerson() != null)
+            .forEach(contribution -> when(
+                personProjectContributionRepository.findByProjectIdAndPersonId(9,
+                    contribution.getPerson().getId())).thenReturn(List.of(contribution)));
+        when(personProjectContributionRepository.findDisplayNamesOfUnlinkedByProjectId(9))
+            .thenReturn(members.stream()
+                .filter(contribution -> contribution.getPerson() == null)
+                .map(ProjectMigrationSupplementerTest::displayName).toList());
+        members.forEach(contribution -> when(
+            personProjectContributionRepository.findById(contribution.getId()))
+            .thenReturn(Optional.of(contribution)));
     }
 
     @BeforeEach

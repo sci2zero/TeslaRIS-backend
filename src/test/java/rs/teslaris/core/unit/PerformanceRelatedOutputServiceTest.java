@@ -350,7 +350,8 @@ public class PerformanceRelatedOutputServiceTest {
         when(performanceRelatedOutputJPAService.findAll(any(PageRequest.class))).thenReturn(page1);
 
         // When
-        performanceRelatedOutputService.reindexPerformanceRelatedOutputs(ReindexResumeState.fresh());
+        performanceRelatedOutputService.reindexPerformanceRelatedOutputs(
+            ReindexResumeState.fresh());
 
         // Then
         verify(performanceRelatedOutputJPAService, atLeastOnce()).findAll(any(PageRequest.class));

@@ -57,6 +57,7 @@ import rs.teslaris.core.service.interfaces.commontypes.SearchService;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.core.util.functional.Pair;
+import rs.teslaris.revisioner.dto.ProfileRelatedQualityDTO;
 import rs.teslaris.revisioner.dto.RelatedQualityDTO;
 import rs.teslaris.revisioner.indexmodel.DataQualityAssessmentIndex;
 import rs.teslaris.revisioner.indexrepository.DataQualityAssessmentIndexRepository;
@@ -1909,6 +1910,102 @@ public class DataQualityServiceTest {
         verify(entityRevisionRepository, never()).save(any());
         verifyNoInteractions(applicationEventPublisher);
         verifyNoInteractions(dataQualityAssessmentIndexRepository);
+    }
+
+    @Test
+    public void shouldScheduleMissingProfileVersionAndKeepExistingAssessments() {
+        // given
+        var revision = revisionWithProfiles(ENTITY_TYPE, "PTCRIS");
+        revision.setCompressedContent(CompressionUtil.compress("{\"id\":1}"));
+
+        when(entityRevisionRepository.findTopByEntityTypeAndEntityIdOrderByRevisionTimestampDesc(
+            ENTITY_TYPE, 1)).thenReturn(Optional.of(revision));
+
+        try (var configurationLoader = mockStatic(
+            DataQualityAssessmentConfigurationLoader.class)) {
+            stubLatestVersion(configurationLoader, "1.4");
+
+            // when
+            var result =
+                dataQualityService.assessLatestRevisionIfMissing(ENTITY_TYPE, 1, "PTCRIS");
+
+            // then
+            assertTrue(result);
+        }
+
+        assertEquals(1, revision.getAssessments().size());
+        verifyNoInteractions(dataQualityAssessmentIndexRepository);
+
+        var captor = ArgumentCaptor.forClass(DataQualityAssessmentEvent.class);
+        verify(applicationEventPublisher).publishEvent(captor.capture());
+
+        assertEquals(revision, captor.getValue().entityRevision());
+        assertEquals("{\"id\":1}", captor.getValue().json());
+        assertEquals("PTCRIS", captor.getValue().profileName());
+        assertTrue(captor.getValue().onlyMissing());
+    }
+
+    @Test
+    public void shouldNotScheduleAssessmentWhenLatestProfileVersionAlreadyAssessed() {
+        // given
+        when(entityRevisionRepository.findTopByEntityTypeAndEntityIdOrderByRevisionTimestampDesc(
+            ENTITY_TYPE, 1)).thenReturn(Optional.of(revisionWithProfiles(ENTITY_TYPE, "PTCRIS")));
+
+        try (var configurationLoader = mockStatic(
+            DataQualityAssessmentConfigurationLoader.class)) {
+            stubLatestVersion(configurationLoader, "1.3");
+
+            // when
+            var result = dataQualityService.assessLatestRevisionIfMissing(ENTITY_TYPE, 1, null);
+
+            // then
+            assertFalse(result);
+        }
+
+        verifyNoInteractions(applicationEventPublisher);
+    }
+
+    @Test
+    public void shouldNotScheduleMissingAssessmentWhenEntityHasNoRevisions() {
+        // given
+        when(entityRevisionRepository.findTopByEntityTypeAndEntityIdOrderByRevisionTimestampDesc(
+            ENTITY_TYPE, 1)).thenReturn(Optional.empty());
+
+        // when
+        var result = dataQualityService.assessLatestRevisionIfMissing(ENTITY_TYPE, 1, "PTCRIS");
+
+        // then
+        assertFalse(result);
+        verifyNoInteractions(applicationEventPublisher);
+    }
+
+    @Test
+    public void shouldReadOnlyTheNewestProfileVersionOfARevision() {
+        // given (1.10 follows 1.9, which a plain string order gets wrong)
+        var revision = revisionWithProfiles(PERSON_ENTITY_TYPE, "PTCRIS", "PTCRIS", "ZENODO");
+        revision.getAssessments().getFirst().setProfileVersion("1.10");
+        revision.getAssessments().get(1).setProfileVersion("1.9");
+
+        when(entityRevisionRepository.findTopByEntityTypeAndEntityIdOrderByRevisionTimestampDesc(
+            PERSON_ENTITY_TYPE, 1)).thenReturn(Optional.of(revision));
+        stubAggregates(1, 1, 0, 0, 90.0, 1, 0);
+
+        // when
+        var result = dataQualityService.getRelatedQualityForEntity(PERSON_ENTITY_TYPE, 1);
+
+        // then
+        assertEquals(List.of("1.10", "1.3"),
+            result.stream().map(ProfileRelatedQualityDTO::profileVersion).toList());
+    }
+
+    private void stubLatestVersion(
+        MockedStatic<DataQualityAssessmentConfigurationLoader> configurationLoader,
+        String version) {
+        configurationLoader.when(DataQualityAssessmentConfigurationLoader::listAvailableProfiles)
+            .thenReturn(Set.of("ptcris"));
+        configurationLoader.when(() ->
+                DataQualityAssessmentConfigurationLoader.getLatestProfileVersion("ptcris"))
+            .thenReturn(version);
     }
 
     private DataQualityAssessmentConfigurationLoader.DataQualityRemark remarkForTarget(

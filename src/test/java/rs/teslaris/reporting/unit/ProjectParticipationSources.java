@@ -30,6 +30,16 @@ final class ProjectParticipationSources {
         return node;
     }
 
+    static ObjectNode unitParticipation(Integer organisationUnitId, String dateFrom,
+                                        String dateTo, Integer... superUnitIds) {
+        var node = participation(null, dateFrom, dateTo);
+        node.put("organisation_unit_id", organisationUnitId);
+        var hierarchyIds = node.putArray("organisation_unit_hierarchy_ids");
+        hierarchyIds.add(organisationUnitId);
+        Arrays.stream(superUnitIds).forEach(hierarchyIds::add);
+        return node;
+    }
+
     static ObjectNode project(Integer projectId, ObjectNode... participations) {
         var node = MAPPER.createObjectNode();
         node.put("databaseId", projectId);
