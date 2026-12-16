@@ -1,0 +1,12 @@
+databaseChangeLog:
+- changeSet:
+    id: 1797454317786-1
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: migrated_type_filter
+            type: JSONB
+        tableName: data_quality_fixator_pipeline
+
