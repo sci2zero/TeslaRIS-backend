@@ -220,6 +220,25 @@ public class ResearchInfrastructureServiceTest {
     }
 
     @Test
+    void shouldCalculateAssociationOfResearchInfrastructure() {
+        var owner = new OrganisationUnit();
+        owner.setId(22);
+        var organisationContribution = new OrganisationUnitResearchInfrastructureContribution();
+        organisationContribution.setOrganisationUnit(owner);
+        var researchInfrastructure = new ResearchInfrastructure();
+        researchInfrastructure.getOrganisations().add(organisationContribution);
+        var association =
+            new OrganisationUnitAssociation(Set.of(22), Set.of(), Set.of(), Set.of());
+
+        when(researchInfrastructureRepository.findById(5))
+            .thenReturn(Optional.of(researchInfrastructure));
+        when(organisationUnitAssociationCalculator.calculate(eq(List.of(22)), any(), isNull(),
+            isNull())).thenReturn(association);
+
+        assertEquals(association, researchInfrastructureService.calculateAssociation(5));
+    }
+
+    @Test
     void shouldRefreshExistingIndexOfResearchInfrastructure() {
         var researchInfrastructure = new ResearchInfrastructure();
         researchInfrastructure.setId(5);

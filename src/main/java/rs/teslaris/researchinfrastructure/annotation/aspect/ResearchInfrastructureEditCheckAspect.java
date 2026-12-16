@@ -2,6 +2,8 @@ package rs.teslaris.researchinfrastructure.annotation.aspect;
 
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
@@ -10,10 +12,12 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import rs.teslaris.core.annotation.aspect.AspectUtil;
 import rs.teslaris.core.model.user.UserRole;
+import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
 import rs.teslaris.core.service.interfaces.user.UserService;
 import rs.teslaris.core.util.exceptionhandling.exception.CantEditException;
 import rs.teslaris.core.util.jwt.JwtUtil;
 import rs.teslaris.researchinfrastructure.repository.PersonResearchInfrastructureContributionRepository;
+import rs.teslaris.researchinfrastructure.service.interfaces.ResearchInfrastructureService;
 
 @Aspect
 @Component
@@ -23,6 +27,10 @@ public class ResearchInfrastructureEditCheckAspect {
 
     private final PersonResearchInfrastructureContributionRepository
         personResearchInfrastructureContributionRepository;
+
+    private final ResearchInfrastructureService researchInfrastructureService;
+
+    private final OrganisationUnitService organisationUnitService;
 
     private final UserService userService;
 
@@ -53,12 +61,40 @@ public class ResearchInfrastructureEditCheckAspect {
                         "unauthorizedResearchInfrastructureEditAttemptMessage");
                 }
                 break;
+            case INSTITUTIONAL_EDITOR:
+                if (!isEditorLinkedToResearchInfrastructure(
+                    resolveResearchInfrastructureId(AspectUtil.getUriVariables(request)),
+                    userId)) {
+                    throw new CantEditException(
+                        "unauthorizedResearchInfrastructureEditAttemptMessage");
+                }
+                break;
             default:
                 throw new CantEditException(
                     "unauthorizedResearchInfrastructureEditAttemptMessage");
         }
 
         return joinPoint.proceed();
+    }
+
+    private boolean isEditorLinkedToResearchInfrastructure(Integer researchInfrastructureId,
+                                                           Integer userId) {
+        var editorInstitutionId = userService.findOrganisationUnitIdForUser(userId);
+
+        if (Objects.isNull(editorInstitutionId)) {
+            return true; // Not bound to an institution, so not restricted to one either.
+        }
+
+        var institutionSubUnitIds =
+            organisationUnitService.getOrganisationUnitIdsFromSubHierarchy(editorInstitutionId);
+
+        var association =
+            researchInfrastructureService.calculateAssociation(researchInfrastructureId);
+
+        return Stream.of(association.direct(), association.specified(),
+                association.employmentDuringContribution(), association.currentEmployment())
+            .flatMap(Set::stream)
+            .anyMatch(institutionSubUnitIds::contains);
     }
 
     private Integer resolveResearchInfrastructureId(Map<String, String> uriVariables) {

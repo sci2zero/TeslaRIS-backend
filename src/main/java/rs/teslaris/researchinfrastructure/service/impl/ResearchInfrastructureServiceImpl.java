@@ -45,6 +45,7 @@ import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.core.util.functional.FunctionalUtil;
 import rs.teslaris.core.util.institution.OrganisationUnitAssociationCalculator;
 import rs.teslaris.core.util.institution.OrganisationUnitAssociationCalculator.Contribution;
+import rs.teslaris.core.util.institution.OrganisationUnitAssociationCalculator.OrganisationUnitAssociation;
 import rs.teslaris.core.util.persistence.IdentifierUtil;
 import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.core.util.visibility.PublicVisibility;
@@ -455,8 +456,18 @@ public class ResearchInfrastructureServiceImpl extends JPAServiceImpl<ResearchIn
         researchInfrastructureIndexRepository.save(index);
     }
 
-    private void setAssociationIndexInformation(ResearchInfrastructure researchInfrastructure,
-                                                ResearchInfrastructureIndex index) {
+    @Override
+    public OrganisationUnitAssociation calculateAssociation(Integer researchInfrastructureId) {
+        return calculateAssociation(findOne(researchInfrastructureId));
+    }
+
+    private OrganisationUnitAssociation calculateAssociation(
+        ResearchInfrastructure researchInfrastructure) {
+        var directOrganisationUnitIds = researchInfrastructure.getOrganisations().stream()
+            .filter(contribution -> Objects.nonNull(contribution.getOrganisationUnit()))
+            .map(contribution -> contribution.getOrganisationUnit().getId())
+            .distinct().toList();
+
         var contributions = researchInfrastructure.getPersons().stream()
             .map(contribution -> new Contribution(
                 Objects.nonNull(contribution.getPerson()) ? contribution.getPerson().getId() :
@@ -468,8 +479,13 @@ public class ResearchInfrastructureServiceImpl extends JPAServiceImpl<ResearchIn
                 contribution.getDateTo()))
             .toList();
 
-        var association = organisationUnitAssociationCalculator.calculate(
-            index.getOrganisationUnitIds(), contributions, null, null);
+        return organisationUnitAssociationCalculator.calculate(directOrganisationUnitIds,
+            contributions, null, null);
+    }
+
+    private void setAssociationIndexInformation(ResearchInfrastructure researchInfrastructure,
+                                                ResearchInfrastructureIndex index) {
+        var association = calculateAssociation(researchInfrastructure);
 
         index.setOrganisationUnitIdsDirect(new ArrayList<>(association.direct()));
         index.setOrganisationUnitIdsSpecified(new ArrayList<>(association.specified()));
