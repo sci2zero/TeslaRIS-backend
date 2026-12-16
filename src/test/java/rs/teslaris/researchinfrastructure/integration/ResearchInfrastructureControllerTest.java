@@ -56,15 +56,15 @@ public class ResearchInfrastructureControllerTest extends BaseTest {
     }
 
     @Test
-    public void testCreateResearchInfrastructureRequiresPrivilege() throws Exception {
+    public void testResearcherCanCreateResearchInfrastructure() throws Exception {
         String jwtToken = authenticateResearcherAndGetToken();
 
         mockMvc.perform(MockMvcRequestBuilders.post(BASE_URL)
                 .content(objectMapper.writeValueAsString(getTestPayload(Set.of(3))))
                 .contentType(MediaType.APPLICATION_JSON)
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + jwtToken)
-                .header("Idempotency-Key", "MOCK_KEY_RI_FORBIDDEN"))
-            .andExpect(status().isUnauthorized());
+                .header("Idempotency-Key", "MOCK_KEY_RI_RESEARCHER_CREATE"))
+            .andExpect(status().isCreated());
     }
 
     @Test

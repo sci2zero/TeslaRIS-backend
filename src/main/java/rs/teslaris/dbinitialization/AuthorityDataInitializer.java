@@ -455,7 +455,7 @@ public class AuthorityDataInitializer {
                 p.getTopCollaborators(), p.changePublicationType(), p.createExhibitions(),
                 p.setPersonFieldVisibility(), p.enrichDocumentMetadata(), p.readProjects(),
                 p.editProjects(),
-                p.unbindYourselfFromProject())));
+                p.unbindYourselfFromProject(), p.editResearchInfrastructures())));
     }
 
     private Authority institutionalEditorAuthority(Privileges p) {

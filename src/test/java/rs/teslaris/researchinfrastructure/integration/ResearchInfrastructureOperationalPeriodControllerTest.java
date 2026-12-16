@@ -67,7 +67,7 @@ public class ResearchInfrastructureOperationalPeriodControllerTest extends BaseT
     }
 
     @Test
-    public void testAddOperationalPeriodRequiresPrivilege() throws Exception {
+    public void testAddOperationalPeriodWithoutResearchInfrastructureRole() throws Exception {
         String jwtToken = authenticateResearcherAndGetToken();
 
         mockMvc.perform(MockMvcRequestBuilders.post(BASE_URL, 1)
@@ -77,7 +77,7 @@ public class ResearchInfrastructureOperationalPeriodControllerTest extends BaseT
                 .contentType(MediaType.APPLICATION_JSON)
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + jwtToken)
                 .header("Idempotency-Key", "MOCK_KEY_RI_PERIOD_FORBIDDEN"))
-            .andExpect(status().isUnauthorized());
+            .andExpect(status().isForbidden());
     }
 
     @Test

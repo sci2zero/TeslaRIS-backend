@@ -74,11 +74,38 @@ public class PersonResearchInfrastructureContributionControllerTest extends Base
     }
 
     @Test
-    public void testAddContributionRequiresPrivilege() throws Exception {
+    public void testAddContributionWithoutResearchInfrastructureRole() throws Exception {
         addContribution(authenticateResearcherAndGetToken(), 1,
             getTestPayload(PersonResearchInfrastructureContributionType.OPERATOR),
             "MOCK_KEY_RI_PERSON_CONTRIBUTION_FORBIDDEN")
-            .andExpect(status().isUnauthorized());
+            .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(username = "test.admin@test.com", password = "testAdmin")
+    public void testResearcherWithResearchInfrastructureRoleCanEdit() throws Exception {
+        String adminToken = authenticateAdminAndGetToken();
+        var dto = getTestPayload(PersonResearchInfrastructureContributionType.TRAINER);
+        dto.setPersonId(2);
+        var response = addContribution(adminToken, 1, dto,
+            "MOCK_KEY_RI_PERSON_CONTRIBUTION_RESEARCHER_ROLE")
+            .andExpect(status().isCreated())
+            .andReturn().getResponse().getContentAsString();
+        var contributionId = objectMapper.readTree(response).get("id").asInt();
+
+        String researcherToken = authenticateResearcherAndGetToken();
+        dto.setContributionType(PersonResearchInfrastructureContributionType.USER);
+        mockMvc.perform(MockMvcRequestBuilders.put(BASE_URL + "/{contributionId}", 1,
+                    contributionId)
+                .content(objectMapper.writeValueAsString(dto))
+                .contentType(MediaType.APPLICATION_JSON)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + researcherToken))
+            .andExpect(status().isNoContent());
+        addContribution(researcherToken, 2, dto,
+            "MOCK_KEY_RI_PERSON_CONTRIBUTION_RESEARCHER_OTHER_RI")
+            .andExpect(status().isForbidden());
+
+        deleteContribution(adminToken, 1, contributionId);
     }
 
     @Test

@@ -45,11 +45,11 @@ public class ResearchInfrastructureDocumentControllerTest extends BaseTest {
     }
 
     @Test
-    public void testAddDocumentRequiresPrivilege() throws Exception {
+    public void testAddDocumentWithoutResearchInfrastructureRole() throws Exception {
         addDocument(authenticateResearcherAndGetToken(),
             getTestPayload(ResearchInfrastructureDocumentType.GENERATED),
             "MOCK_KEY_RI_DOCUMENT_FORBIDDEN")
-            .andExpect(status().isUnauthorized());
+            .andExpect(status().isForbidden());
     }
 
     @Test

@@ -76,11 +76,11 @@ public class ResearchInfrastructureRelationControllerTest extends BaseTest {
     }
 
     @Test
-    public void testAddRelationRequiresPrivilege() throws Exception {
+    public void testAddRelationWithoutResearchInfrastructureRole() throws Exception {
         addRelation(authenticateResearcherAndGetToken(), 1,
             getTestPayload(ResearchInfrastructureRelationType.RELATED_TO, 2),
             "MOCK_KEY_RI_RELATION_FORBIDDEN")
-            .andExpect(status().isUnauthorized());
+            .andExpect(status().isForbidden());
     }
 
     @Test
