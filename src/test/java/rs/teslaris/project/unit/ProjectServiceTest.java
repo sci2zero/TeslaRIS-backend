@@ -168,7 +168,7 @@ public class ProjectServiceTest {
             new CrisContextInformationDTO(true, true, true, false,
                 ".*", ".*", ".*", ".*", License.CC0, null,
                 List.of(), List.of(), List.of(), List.of(), "", "", "", "", List.of(), false));
-        when(projectScopeCalculator.association(any())).thenReturn(
+        when(projectScopeCalculator.association(any(Project.class))).thenReturn(
             new OrganisationUnitAssociation(Set.of(), Set.of(), Set.of(), Set.of()));
     }
 
