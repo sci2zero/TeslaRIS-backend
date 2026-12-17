@@ -450,6 +450,9 @@ public class SecurityConfiguration {
                     "/api/research-infrastructure/{researchInfrastructureId:\\d+}" +
                         "/organisation-unit-contribution")
                 .permitAll()
+                .requestMatchers(HttpMethod.GET,
+                    "/api/research-infrastructure/{researchInfrastructureId:\\d+}/project")
+                .permitAll()
                 
                 // EVERYTHING ELSE
                 .anyRequest().authenticated()
