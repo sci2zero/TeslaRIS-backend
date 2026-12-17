@@ -1,5 +1,6 @@
 package rs.teslaris.project.repository.project;
 
+import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -14,4 +15,7 @@ public interface ProjectResearchInfrastructureRepository
     @Query("UPDATE ProjectResearchInfrastructure pri SET pri.deleted = true " +
         "WHERE pri.researchInfrastructureId = :researchInfrastructureId")
     void deleteAllForResearchInfrastructure(Integer researchInfrastructureId);
+
+    List<ProjectResearchInfrastructure> findAllByResearchInfrastructureId(
+        Integer researchInfrastructureId);
 }

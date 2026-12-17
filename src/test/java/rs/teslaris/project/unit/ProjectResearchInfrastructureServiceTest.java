@@ -1,0 +1,210 @@
+package rs.teslaris.project.unit;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
+import rs.teslaris.core.dto.project.ProjectResearchInfrastructureDTO;
+import rs.teslaris.core.model.commontypes.ApproveStatus;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
+import rs.teslaris.core.model.commontypes.LanguageTag;
+import rs.teslaris.core.model.commontypes.MultiLingualContent;
+import rs.teslaris.core.model.project.ProjectResearchInfrastructureType;
+import rs.teslaris.core.service.interfaces.commontypes.MultilingualContentService;
+import rs.teslaris.core.util.exceptionhandling.exception.DateRangeException;
+import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
+import rs.teslaris.project.converter.project.ProjectResearchInfrastructureConverter;
+import rs.teslaris.project.model.project.Project;
+import rs.teslaris.project.model.project.ProjectResearchInfrastructure;
+import rs.teslaris.project.repository.project.ProjectResearchInfrastructureRepository;
+import rs.teslaris.project.service.impl.project.ProjectResearchInfrastructureServiceImpl;
+import rs.teslaris.project.service.interfaces.project.ProjectService;
+
+@ExtendWith(MockitoExtension.class)
+public class ProjectResearchInfrastructureServiceTest {
+
+    @Mock
+    private ProjectResearchInfrastructureRepository projectResearchInfrastructureRepository;
+
+    @Mock
+    private ProjectService projectService;
+
+    @Mock
+    private MultilingualContentService multilingualContentService;
+
+    @InjectMocks
+    private ProjectResearchInfrastructureServiceImpl linkService;
+
+    private static MultiLingualContent content(String text) {
+        var language = new LanguageTag();
+        language.setLanguageTag("EN");
+
+        var multilingualContent = new MultiLingualContent();
+        multilingualContent.setLanguage(language);
+        multilingualContent.setContent(text);
+        multilingualContent.setPriority(1);
+        return multilingualContent;
+    }
+
+    private static Project project(Integer id) {
+        var project = new Project();
+        project.setId(id);
+        project.setName(Set.of(content("Microscopy project")));
+        return project;
+    }
+
+    // Link 10 of project 3 as USED on research infrastructure 1.
+    private static ProjectResearchInfrastructure link() {
+        var link = new ProjectResearchInfrastructure();
+        link.setId(10);
+        link.setProject(project(3));
+        link.setResearchInfrastructureId(1);
+        link.setRelationType(ProjectResearchInfrastructureType.USED);
+        link.setApproveStatus(ApproveStatus.APPROVED);
+        return link;
+    }
+
+    private static ProjectResearchInfrastructureDTO dto(Integer projectId) {
+        var dto = new ProjectResearchInfrastructureDTO();
+        dto.setProjectId(projectId);
+        dto.setRelationType(ProjectResearchInfrastructureType.ACQUIRED_THROUGH_PROJECT);
+        dto.setDateFrom(new FlexibleDateDTO(2016, 3, null, null));
+        dto.setDateTo(new FlexibleDateDTO(2018, null, null, null));
+        return dto;
+    }
+
+    @Test
+    void shouldReadLinksOfResearchInfrastructure() {
+        // given
+        when(projectResearchInfrastructureRepository.findAllByResearchInfrastructureId(1))
+            .thenReturn(List.of(link()));
+
+        // when
+        var links = linkService.readLinksForResearchInfrastructure(1);
+
+        // then
+        assertEquals(1, links.size());
+        assertEquals(3, links.getFirst().getProjectId());
+        assertEquals("Microscopy project", links.getFirst().getProjectName().getFirst()
+            .getContent());
+        assertEquals(ProjectResearchInfrastructureType.USED, links.getFirst().getRelationType());
+    }
+
+    @Test
+    void shouldAddApprovedLinkWithOwnInterval() {
+        // given
+        when(projectService.findOne(3)).thenReturn(project(3));
+        when(projectResearchInfrastructureRepository.save(any()))
+            .thenAnswer(invocation -> invocation.getArgument(0));
+
+        // when
+        var added = linkService.addLink(1, dto(3));
+
+        // then
+        assertEquals(3, added.getProjectId());
+        assertEquals(1, added.getResearchInfrastructureId());
+        assertEquals(ProjectResearchInfrastructureType.ACQUIRED_THROUGH_PROJECT,
+            added.getRelationType());
+        assertEquals(2016, added.getDateFrom().year());
+        assertEquals(3, added.getDateFrom().month());
+        assertEquals(2018, added.getDateTo().year());
+        var captor = ArgumentCaptor.forClass(ProjectResearchInfrastructure.class);
+        verify(projectResearchInfrastructureRepository).save(captor.capture());
+        assertEquals(ApproveStatus.APPROVED, captor.getValue().getApproveStatus());
+    }
+
+    @Test
+    void shouldRejectLinkToMissingProject() {
+        // given
+        when(projectService.findOne(99)).thenThrow(new NotFoundException("Project not found."));
+
+        // when / then
+        assertThrows(NotFoundException.class, () -> linkService.addLink(1, dto(99)));
+        verify(projectResearchInfrastructureRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldRejectLinkEndingBeforeItStarts() {
+        // given
+        var dto = dto(3);
+        dto.setDateFrom(new FlexibleDateDTO(2020, null, null, null));
+        dto.setDateTo(new FlexibleDateDTO(2019, null, null, null));
+
+        // when / then
+        assertThrows(DateRangeException.class, () -> linkService.addLink(1, dto));
+        verify(projectResearchInfrastructureRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldUpdateLink() {
+        // given
+        var link = link();
+        when(projectResearchInfrastructureRepository.findById(10)).thenReturn(Optional.of(link));
+        when(projectService.findOne(4)).thenReturn(project(4));
+
+        // when
+        linkService.updateLink(1, 10, dto(4));
+
+        // then
+        assertEquals(4, link.getProject().getId());
+        assertEquals(ProjectResearchInfrastructureType.ACQUIRED_THROUGH_PROJECT,
+            link.getRelationType());
+        verify(projectResearchInfrastructureRepository).save(link);
+    }
+
+    @Test
+    void shouldDeleteLink() {
+        // given
+        var link = link();
+        when(projectResearchInfrastructureRepository.findById(10)).thenReturn(Optional.of(link));
+
+        // when
+        linkService.deleteLink(1, 10);
+
+        // then
+        assertTrue(link.getDeleted());
+    }
+
+    @Test
+    void shouldRejectChangingLinkOfAnotherResearchInfrastructure() {
+        // given
+        when(projectResearchInfrastructureRepository.findById(10))
+            .thenReturn(Optional.of(link()));
+
+        // when / then
+        assertThrows(NotFoundException.class, () -> linkService.updateLink(2, 10, dto(3)));
+        assertThrows(NotFoundException.class, () -> linkService.deleteLink(2, 10));
+        verify(projectResearchInfrastructureRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldConvertLinkWithoutIntervalOrDescription() {
+        // given
+        var link = link();
+        link.setDateFrom(new FlexibleDate());
+
+        // when
+        var dto = ProjectResearchInfrastructureConverter.toDTO(link);
+
+        // then
+        assertEquals(10, dto.getId());
+        assertNull(dto.getDateTo());
+        assertTrue(dto.getRelationDescription().isEmpty());
+        assertTrue(dto.getProofs().isEmpty());
+    }
+}
