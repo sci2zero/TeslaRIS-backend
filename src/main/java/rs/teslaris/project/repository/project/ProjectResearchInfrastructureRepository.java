@@ -16,6 +16,11 @@ public interface ProjectResearchInfrastructureRepository
         "WHERE pri.researchInfrastructureId = :researchInfrastructureId")
     void deleteAllForResearchInfrastructure(Integer researchInfrastructureId);
 
+    @Modifying
+    @Query("UPDATE ProjectResearchInfrastructure pri SET pri.deleted = true " +
+        "WHERE pri.project.id = :projectId")
+    void deleteAllForProject(Integer projectId);
+
     List<ProjectResearchInfrastructure> findAllByResearchInfrastructureId(
         Integer researchInfrastructureId);
 }

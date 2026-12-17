@@ -69,6 +69,7 @@ import rs.teslaris.project.repository.project.PersonProjectContributionRepositor
 import rs.teslaris.project.repository.project.ProjectDocumentRepository;
 import rs.teslaris.project.repository.project.ProjectEventRepository;
 import rs.teslaris.project.repository.project.ProjectRepository;
+import rs.teslaris.project.repository.project.ProjectResearchInfrastructureRepository;
 import rs.teslaris.project.service.interfaces.project.OrganisationUnitProjectContributionService;
 import rs.teslaris.project.service.interfaces.project.PersonProjectContributionService;
 import rs.teslaris.project.service.interfaces.project.ProjectService;
@@ -120,6 +121,8 @@ public class ProjectServiceImpl extends JPAServiceImpl<Project> implements Proje
     private final ProjectScopeCalculator projectScopeCalculator;
 
     private final ProjectActivityLookup projectActivityLookup;
+
+    private final ProjectResearchInfrastructureRepository projectResearchInfrastructureRepository;
 
     private final OrganisationUnitAssociationConfigurationService associationConfigurationService;
 
@@ -362,6 +365,7 @@ public class ProjectServiceImpl extends JPAServiceImpl<Project> implements Proje
     @Transactional
     public void deleteProject(Integer projectId) {
         delete(projectId);
+        projectResearchInfrastructureRepository.deleteAllForProject(projectId);
 
         var index = projectIndexRepository.findProjectIndexByDatabaseId(projectId);
         index.ifPresent(projectIndexRepository::delete);

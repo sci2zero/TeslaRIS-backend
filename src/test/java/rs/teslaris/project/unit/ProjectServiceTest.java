@@ -77,6 +77,7 @@ import rs.teslaris.project.model.project.PersonProjectContribution;
 import rs.teslaris.project.model.project.Project;
 import rs.teslaris.project.model.project.ProjectsRelation;
 import rs.teslaris.project.repository.project.ProjectRepository;
+import rs.teslaris.project.repository.project.ProjectResearchInfrastructureRepository;
 import rs.teslaris.project.service.impl.project.ProjectServiceImpl;
 import rs.teslaris.project.service.interfaces.project.OrganisationUnitProjectContributionService;
 import rs.teslaris.project.service.interfaces.project.PersonProjectContributionService;
@@ -133,6 +134,9 @@ public class ProjectServiceTest {
 
     @Mock
     private ProjectActivityLookup projectActivityLookup;
+
+    @Mock
+    private ProjectResearchInfrastructureRepository projectResearchInfrastructureRepository;
 
     @InjectMocks
     private ProjectServiceImpl projectService;
@@ -1223,5 +1227,22 @@ public class ProjectServiceTest {
 
         // then
         assertEquals(association, result);
+    }
+
+    @Test
+    void shouldDeleteResearchInfrastructureLinksWhenProjectIsDeleted() {
+        // given
+        var project = new Project();
+        project.setId(1);
+        when(projectRepository.findById(1)).thenReturn(Optional.of(project));
+        when(projectIndexRepository.findProjectIndexByDatabaseId(1))
+            .thenReturn(Optional.empty());
+
+        // when
+        projectService.deleteProject(1);
+
+        // then
+        assertTrue(project.getDeleted());
+        verify(projectResearchInfrastructureRepository).deleteAllForProject(1);
     }
 }
