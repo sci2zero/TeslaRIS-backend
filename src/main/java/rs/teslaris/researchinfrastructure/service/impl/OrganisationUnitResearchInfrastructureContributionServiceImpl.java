@@ -10,9 +10,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import rs.teslaris.core.annotation.Traceable;
+import rs.teslaris.core.converter.document.DocumentFileConverter;
+import rs.teslaris.core.dto.document.DocumentFileDTO;
+import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
 import rs.teslaris.core.model.commontypes.ApproveStatus;
+import rs.teslaris.core.model.document.DocumentFile;
 import rs.teslaris.core.service.impl.JPAServiceImpl;
 import rs.teslaris.core.service.interfaces.commontypes.MultilingualContentService;
+import rs.teslaris.core.service.interfaces.document.DocumentFileService;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
 import rs.teslaris.core.service.interfaces.person.PersonService;
 import rs.teslaris.core.util.exceptionhandling.exception.DateRangeException;
@@ -42,6 +47,8 @@ public class OrganisationUnitResearchInfrastructureContributionServiceImpl
     private final PersonService personService;
 
     private final MultilingualContentService multilingualContentService;
+
+    private final DocumentFileService documentFileService;
 
 
     @Override
@@ -98,6 +105,35 @@ public class OrganisationUnitResearchInfrastructureContributionServiceImpl
             researchInfrastructureId);
     }
 
+    @Override
+    public DocumentFileResponseDTO addProof(Integer researchInfrastructureId,
+                                            Integer contributionId, DocumentFileDTO proof) {
+        var contribution = findOwnContribution(researchInfrastructureId, contributionId);
+        var documentFile = documentFileService.saveNewDocument(proof, false);
+        contribution.getProofs().add(documentFile);
+        save(contribution);
+
+        return DocumentFileConverter.toDTO(documentFile);
+    }
+
+    @Override
+    public DocumentFileResponseDTO updateProof(Integer researchInfrastructureId,
+                                               Integer contributionId, DocumentFileDTO proof) {
+        findProof(findOwnContribution(researchInfrastructureId, contributionId), proof.getId());
+        return documentFileService.editDocumentFile(proof, false);
+    }
+
+    @Override
+    public void deleteProof(Integer researchInfrastructureId, Integer contributionId,
+                            Integer proofId) {
+        var contribution = findOwnContribution(researchInfrastructureId, contributionId);
+        var documentFile = findProof(contribution, proofId);
+        contribution.getProofs().remove(documentFile);
+        save(contribution);
+
+        documentFileService.deleteDocumentFile(documentFile.getServerFilename());
+    }
+
     private OrganisationUnitResearchInfrastructureContribution findOwnContribution(
         Integer researchInfrastructureId, Integer contributionId) {
         var contribution = findOne(contributionId);
@@ -106,6 +142,15 @@ public class OrganisationUnitResearchInfrastructureContributionServiceImpl
         }
 
         return contribution;
+    }
+
+    private DocumentFile findProof(OrganisationUnitResearchInfrastructureContribution contribution,
+                                   Integer proofId) {
+        return contribution.getProofs().stream()
+            .filter(proof -> proof.getId().equals(proofId))
+            .findFirst()
+            .orElseThrow(() -> new NotFoundException(
+                "Research infrastructure contribution proof does not exist."));
     }
 
     private void setCommonFields(OrganisationUnitResearchInfrastructureContribution contribution,

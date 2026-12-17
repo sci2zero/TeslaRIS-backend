@@ -22,12 +22,15 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
+import rs.teslaris.core.dto.document.DocumentFileDTO;
 import rs.teslaris.core.model.commontypes.ApproveStatus;
 import rs.teslaris.core.model.commontypes.LanguageTag;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
+import rs.teslaris.core.model.document.DocumentFile;
 import rs.teslaris.core.model.institution.OrganisationUnit;
 import rs.teslaris.core.model.person.Person;
 import rs.teslaris.core.service.interfaces.commontypes.MultilingualContentService;
+import rs.teslaris.core.service.interfaces.document.DocumentFileService;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
 import rs.teslaris.core.service.interfaces.person.PersonService;
 import rs.teslaris.core.util.exceptionhandling.exception.DateRangeException;
@@ -59,6 +62,9 @@ public class OrganisationUnitResearchInfrastructureContributionServiceTest {
     @Mock
     private MultilingualContentService multilingualContentService;
 
+    @Mock
+    private DocumentFileService documentFileService;
+
     @InjectMocks
     private OrganisationUnitResearchInfrastructureContributionServiceImpl contributionService;
 
@@ -74,7 +80,7 @@ public class OrganisationUnitResearchInfrastructureContributionServiceTest {
         return organisationUnit;
     }
 
-    // Contribution 10 of organisation unit 1 as OWNER on research infrastructure 1.
+    // Contribution 10 of organisation unit 1 as OWNER on research infrastructure 1, with proof 5.
     private static OrganisationUnitResearchInfrastructureContribution contribution() {
         var contribution = new OrganisationUnitResearchInfrastructureContribution();
         contribution.setId(10);
@@ -83,6 +89,11 @@ public class OrganisationUnitResearchInfrastructureContributionServiceTest {
         contribution.setContributionType(
             OrganisationUnitResearchInfrastructureContributionType.OWNER);
         contribution.setResearchInfrastructure(researchInfrastructure(1));
+
+        var proof = new DocumentFile();
+        proof.setId(5);
+        proof.setServerFilename("file-5");
+        contribution.getProofs().add(proof);
         return contribution;
     }
 
@@ -243,5 +254,57 @@ public class OrganisationUnitResearchInfrastructureContributionServiceTest {
             () -> contributionService.deleteContribution(2, 10));
         verify(organisationUnitResearchInfrastructureContributionRepository, never()).save(any());
         verify(researchInfrastructureService, never()).refreshResearchInfrastructureIndex(any());
+    }
+
+    @Test
+    void shouldAddProofToContribution() {
+        // given
+        var contribution = contribution();
+        var proof = new DocumentFileDTO();
+        var documentFile = new DocumentFile();
+        documentFile.setId(6);
+        when(organisationUnitResearchInfrastructureContributionRepository.findById(10))
+            .thenReturn(Optional.of(contribution));
+        when(documentFileService.saveNewDocument(proof, false)).thenReturn(documentFile);
+
+        // when
+        var added = contributionService.addProof(1, 10, proof);
+
+        // then
+        assertEquals(6, added.getId());
+        assertEquals(2, contribution.getProofs().size());
+        verify(organisationUnitResearchInfrastructureContributionRepository).save(contribution);
+    }
+
+    @Test
+    void shouldDeleteProofOfContribution() {
+        // given
+        var contribution = contribution();
+        when(organisationUnitResearchInfrastructureContributionRepository.findById(10))
+            .thenReturn(Optional.of(contribution));
+
+        // when
+        contributionService.deleteProof(1, 10, 5);
+
+        // then
+        assertTrue(contribution.getProofs().isEmpty());
+        verify(documentFileService).deleteDocumentFile("file-5");
+    }
+
+    @Test
+    void shouldRejectChangingProofOfAnotherContribution() {
+        // given
+        when(organisationUnitResearchInfrastructureContributionRepository.findById(10))
+            .thenReturn(Optional.of(contribution()));
+        var proof = new DocumentFileDTO();
+        proof.setId(6);
+
+        // when / then
+        assertThrows(NotFoundException.class,
+            () -> contributionService.updateProof(1, 10, proof));
+        assertThrows(NotFoundException.class,
+            () -> contributionService.deleteProof(2, 10, 5));
+        verify(documentFileService, never()).editDocumentFile(any(), any());
+        verify(documentFileService, never()).deleteDocumentFile(any());
     }
 }
