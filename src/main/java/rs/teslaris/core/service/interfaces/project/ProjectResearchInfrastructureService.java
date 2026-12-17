@@ -1,6 +1,8 @@
 package rs.teslaris.core.service.interfaces.project;
 
 import java.util.List;
+import rs.teslaris.core.dto.document.DocumentFileDTO;
+import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
 import rs.teslaris.core.dto.project.ProjectResearchInfrastructureDTO;
 
 public interface ProjectResearchInfrastructureService {
@@ -15,4 +17,12 @@ public interface ProjectResearchInfrastructureService {
                     ProjectResearchInfrastructureDTO dto);
 
     void deleteLink(Integer researchInfrastructureId, Integer linkId);
+
+    DocumentFileResponseDTO addProof(Integer researchInfrastructureId, Integer linkId,
+                                     DocumentFileDTO proof);
+
+    DocumentFileResponseDTO updateProof(Integer researchInfrastructureId, Integer linkId,
+                                        DocumentFileDTO proof);
+
+    void deleteProof(Integer researchInfrastructureId, Integer linkId, Integer proofId);
 }

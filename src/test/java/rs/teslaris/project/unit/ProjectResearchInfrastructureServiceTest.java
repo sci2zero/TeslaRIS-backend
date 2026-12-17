@@ -19,13 +19,16 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
+import rs.teslaris.core.dto.document.DocumentFileDTO;
 import rs.teslaris.core.dto.project.ProjectResearchInfrastructureDTO;
 import rs.teslaris.core.model.commontypes.ApproveStatus;
 import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.LanguageTag;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
+import rs.teslaris.core.model.document.DocumentFile;
 import rs.teslaris.core.model.project.ProjectResearchInfrastructureType;
 import rs.teslaris.core.service.interfaces.commontypes.MultilingualContentService;
+import rs.teslaris.core.service.interfaces.document.DocumentFileService;
 import rs.teslaris.core.util.exceptionhandling.exception.DateRangeException;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.project.converter.project.ProjectResearchInfrastructureConverter;
@@ -46,6 +49,9 @@ public class ProjectResearchInfrastructureServiceTest {
 
     @Mock
     private MultilingualContentService multilingualContentService;
+
+    @Mock
+    private DocumentFileService documentFileService;
 
     @InjectMocks
     private ProjectResearchInfrastructureServiceImpl linkService;
@@ -76,6 +82,11 @@ public class ProjectResearchInfrastructureServiceTest {
         link.setResearchInfrastructureId(1);
         link.setRelationType(ProjectResearchInfrastructureType.USED);
         link.setApproveStatus(ApproveStatus.APPROVED);
+
+        var proof = new DocumentFile();
+        proof.setId(5);
+        proof.setServerFilename("file-5");
+        link.getProofs().add(proof);
         return link;
     }
 
@@ -193,7 +204,7 @@ public class ProjectResearchInfrastructureServiceTest {
     }
 
     @Test
-    void shouldConvertLinkWithoutIntervalOrDescription() {
+    void shouldConvertLinkWithoutIntervalOrDescriptionButWithProof() {
         // given
         var link = link();
         link.setDateFrom(new FlexibleDate());
@@ -205,6 +216,54 @@ public class ProjectResearchInfrastructureServiceTest {
         assertEquals(10, dto.getId());
         assertNull(dto.getDateTo());
         assertTrue(dto.getRelationDescription().isEmpty());
-        assertTrue(dto.getProofs().isEmpty());
+        assertEquals("file-5", dto.getProofs().getFirst().getServerFilename());
+    }
+
+    @Test
+    void shouldAddProofToLink() {
+        // given
+        var link = link();
+        var proof = new DocumentFileDTO();
+        var documentFile = new DocumentFile();
+        documentFile.setId(6);
+        when(projectResearchInfrastructureRepository.findById(10)).thenReturn(Optional.of(link));
+        when(documentFileService.saveNewDocument(proof, false)).thenReturn(documentFile);
+
+        // when
+        var added = linkService.addProof(1, 10, proof);
+
+        // then
+        assertEquals(6, added.getId());
+        assertEquals(2, link.getProofs().size());
+        verify(projectResearchInfrastructureRepository).save(link);
+    }
+
+    @Test
+    void shouldDeleteProofOfLink() {
+        // given
+        var link = link();
+        when(projectResearchInfrastructureRepository.findById(10)).thenReturn(Optional.of(link));
+
+        // when
+        linkService.deleteProof(1, 10, 5);
+
+        // then
+        assertTrue(link.getProofs().isEmpty());
+        verify(documentFileService).deleteDocumentFile("file-5");
+    }
+
+    @Test
+    void shouldRejectChangingProofOfAnotherLink() {
+        // given
+        when(projectResearchInfrastructureRepository.findById(10))
+            .thenReturn(Optional.of(link()));
+        var proof = new DocumentFileDTO();
+        proof.setId(6);
+
+        // when / then
+        assertThrows(NotFoundException.class, () -> linkService.updateProof(1, 10, proof));
+        assertThrows(NotFoundException.class, () -> linkService.deleteProof(2, 10, 5));
+        verify(documentFileService, never()).editDocumentFile(any(), any());
+        verify(documentFileService, never()).deleteDocumentFile(any());
     }
 }
