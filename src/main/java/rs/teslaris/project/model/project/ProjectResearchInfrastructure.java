@@ -25,6 +25,7 @@ import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.document.DocumentFile;
 import rs.teslaris.core.model.institution.OrganisationUnit;
+import rs.teslaris.core.model.project.ProjectResearchInfrastructureType;
 import rs.teslaris.project.model.funding.FundingPart;
 
 @Getter
