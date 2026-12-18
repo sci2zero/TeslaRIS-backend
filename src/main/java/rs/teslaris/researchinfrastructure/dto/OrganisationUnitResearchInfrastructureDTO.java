@@ -21,4 +21,7 @@ public class OrganisationUnitResearchInfrastructureDTO {
 
     private List<OrganisationUnitResearchInfrastructureContributionDTO> directContributions =
         new ArrayList<>();
+
+    private List<PersonResearchInfrastructureContributionDTO> personContributions =
+        new ArrayList<>();
 }

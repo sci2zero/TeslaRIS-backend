@@ -57,18 +57,22 @@ import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.core.util.visibility.PublicVisibility;
 import rs.teslaris.core.util.visibility.PublicVisibilityQueries;
 import rs.teslaris.researchinfrastructure.converter.OrganisationUnitResearchInfrastructureContributionConverter;
+import rs.teslaris.researchinfrastructure.converter.PersonResearchInfrastructureContributionConverter;
 import rs.teslaris.researchinfrastructure.converter.ResearchInfrastructureConverter;
 import rs.teslaris.researchinfrastructure.dto.OrganisationUnitResearchInfrastructureContributionDTO;
 import rs.teslaris.researchinfrastructure.dto.OrganisationUnitResearchInfrastructureDTO;
+import rs.teslaris.researchinfrastructure.dto.PersonResearchInfrastructureContributionDTO;
 import rs.teslaris.researchinfrastructure.dto.ResearchInfrastructureDTO;
 import rs.teslaris.researchinfrastructure.dto.ResearchInfrastructureResponseDTO;
 import rs.teslaris.researchinfrastructure.indexmodel.ResearchInfrastructureIndex;
 import rs.teslaris.researchinfrastructure.indexrepository.ResearchInfrastructureIndexRepository;
+import rs.teslaris.researchinfrastructure.model.PersonResearchInfrastructureContribution;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructure;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureAssociationPath;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureKind;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureType;
 import rs.teslaris.researchinfrastructure.repository.OrganisationUnitResearchInfrastructureContributionRepository;
+import rs.teslaris.researchinfrastructure.repository.PersonResearchInfrastructureContributionRepository;
 import rs.teslaris.researchinfrastructure.repository.ResearchInfrastructureRelationRepository;
 import rs.teslaris.researchinfrastructure.repository.ResearchInfrastructureRepository;
 import rs.teslaris.researchinfrastructure.repository.ResearchInfrastructureTypeRepository;
@@ -108,6 +112,8 @@ public class ResearchInfrastructureServiceImpl extends JPAServiceImpl<ResearchIn
 
     private final OrganisationUnitResearchInfrastructureContributionRepository
         organisationUnitContributionRepository;
+
+    private final PersonResearchInfrastructureContributionRepository personContributionRepository;
 
 
     @Override
@@ -174,21 +180,25 @@ public class ResearchInfrastructureServiceImpl extends JPAServiceImpl<ResearchIn
 
         var indirectFields =
             new LinkedHashMap<String, Function<ResearchInfrastructureIndex, List<Integer>>>();
+        var personCriteria = new ArrayList<Function<OrganisationUnitAssociation, Set<Integer>>>();
 
         if (includeIndirect) {
             if (configuration.includeBySpecifiedAffiliation()) {
                 indirectFields.put("organisation_unit_ids_specified",
                     ResearchInfrastructureIndex::getOrganisationUnitIdsSpecified);
+                personCriteria.add(OrganisationUnitAssociation::specified);
             }
 
             if (configuration.includeByEmploymentDuringContribution()) {
                 indirectFields.put("organisation_unit_ids_employment_during_contribution",
                     index -> index.getOrganisationUnitIdsEmploymentDuringContribution());
+                personCriteria.add(OrganisationUnitAssociation::employmentDuringContribution);
             }
 
             if (configuration.includeByCurrentEmployment()) {
                 indirectFields.put("organisation_unit_ids_active",
                     ResearchInfrastructureIndex::getOrganisationUnitIdsActive);
+                personCriteria.add(OrganisationUnitAssociation::currentEmployment);
             }
         }
 
@@ -215,10 +225,43 @@ public class ResearchInfrastructureServiceImpl extends JPAServiceImpl<ResearchIn
             pageable, ResearchInfrastructureIndex.class, "research_infrastructure");
         var directContributions =
             findDirectContributions(page.getContent(), subHierarchyIds);
+        var personContributions =
+            findAssociatedPersonContributions(page.getContent(), personCriteria, subHierarchyIds);
 
         return page.map(index -> new OrganisationUnitResearchInfrastructureDTO(index,
             resolveAssociationPath(index, indirectFields.values(), subHierarchyIds),
-            directContributions.getOrDefault(index.getDatabaseId(), List.of())));
+            directContributions.getOrDefault(index.getDatabaseId(), List.of()),
+            personContributions.getOrDefault(index.getDatabaseId(), List.of())));
+    }
+
+    private Map<Integer, List<PersonResearchInfrastructureContributionDTO>>
+    findAssociatedPersonContributions(
+        List<ResearchInfrastructureIndex> indexes,
+        List<Function<OrganisationUnitAssociation, Set<Integer>>> personCriteria,
+        Set<Integer> subHierarchyIds) {
+        var researchInfrastructureIds = indexes.stream()
+            .map(ResearchInfrastructureIndex::getDatabaseId)
+            .filter(Objects::nonNull)
+            .toList();
+
+        if (personCriteria.isEmpty() || researchInfrastructureIds.isEmpty()) {
+            return new HashMap<>();
+        }
+
+        return personContributionRepository
+            .findAllByResearchInfrastructureIdInOrderByOrderNumberAsc(researchInfrastructureIds)
+            .stream()
+            .filter(contribution -> {
+                var association = organisationUnitAssociationCalculator.calculate(List.of(),
+                    List.of(toAssociationContribution(contribution)), null, null);
+                return personCriteria.stream()
+                    .flatMap(criterion -> criterion.apply(association).stream())
+                    .anyMatch(subHierarchyIds::contains);
+            })
+            .collect(Collectors.groupingBy(
+                contribution -> contribution.getResearchInfrastructure().getId(),
+                Collectors.mapping(PersonResearchInfrastructureContributionConverter::toDTO,
+                    Collectors.toList())));
     }
 
     private Map<Integer, List<OrganisationUnitResearchInfrastructureContributionDTO>>
@@ -561,18 +604,22 @@ public class ResearchInfrastructureServiceImpl extends JPAServiceImpl<ResearchIn
             .distinct().toList();
 
         var contributions = researchInfrastructure.getPersons().stream()
-            .map(contribution -> new Contribution(
-                Objects.nonNull(contribution.getPerson()) ? contribution.getPerson().getId() :
-                    null,
-                contribution.getInstitutions().stream()
-                    .map(OrganisationUnit::getId)
-                    .collect(Collectors.toSet()),
-                contribution.getDateFrom(),
-                contribution.getDateTo()))
+            .map(this::toAssociationContribution)
             .toList();
 
         return organisationUnitAssociationCalculator.calculate(directOrganisationUnitIds,
             contributions, null, null);
+    }
+
+    private Contribution toAssociationContribution(
+        PersonResearchInfrastructureContribution contribution) {
+        return new Contribution(
+            Objects.nonNull(contribution.getPerson()) ? contribution.getPerson().getId() : null,
+            contribution.getInstitutions().stream()
+                .map(OrganisationUnit::getId)
+                .collect(Collectors.toSet()),
+            contribution.getDateFrom(),
+            contribution.getDateTo());
     }
 
     private void setAssociationIndexInformation(ResearchInfrastructure researchInfrastructure,

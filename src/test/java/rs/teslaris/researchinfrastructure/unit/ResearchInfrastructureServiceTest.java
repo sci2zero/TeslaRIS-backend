@@ -69,6 +69,7 @@ import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureRelation;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureRelationType;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureType;
 import rs.teslaris.researchinfrastructure.repository.OrganisationUnitResearchInfrastructureContributionRepository;
+import rs.teslaris.researchinfrastructure.repository.PersonResearchInfrastructureContributionRepository;
 import rs.teslaris.researchinfrastructure.repository.ResearchInfrastructureRelationRepository;
 import rs.teslaris.researchinfrastructure.repository.ResearchInfrastructureRepository;
 import rs.teslaris.researchinfrastructure.repository.ResearchInfrastructureTypeRepository;
@@ -116,6 +117,9 @@ public class ResearchInfrastructureServiceTest {
     @Mock
     private OrganisationUnitResearchInfrastructureContributionRepository
         organisationUnitContributionRepository;
+
+    @Mock
+    private PersonResearchInfrastructureContributionRepository personContributionRepository;
 
     @InjectMocks
     private ResearchInfrastructureServiceImpl researchInfrastructureService;
