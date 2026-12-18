@@ -6,10 +6,14 @@ import co.elastic.clients.elasticsearch._types.query_dsl.Query;
 import co.elastic.clients.elasticsearch._types.query_dsl.TermsQuery;
 import jakarta.validation.ValidationException;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -51,11 +55,13 @@ import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.core.util.visibility.PublicVisibility;
 import rs.teslaris.core.util.visibility.PublicVisibilityQueries;
 import rs.teslaris.researchinfrastructure.converter.ResearchInfrastructureConverter;
+import rs.teslaris.researchinfrastructure.dto.OrganisationUnitResearchInfrastructureDTO;
 import rs.teslaris.researchinfrastructure.dto.ResearchInfrastructureDTO;
 import rs.teslaris.researchinfrastructure.dto.ResearchInfrastructureResponseDTO;
 import rs.teslaris.researchinfrastructure.indexmodel.ResearchInfrastructureIndex;
 import rs.teslaris.researchinfrastructure.indexrepository.ResearchInfrastructureIndexRepository;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructure;
+import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureAssociationPath;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureKind;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureType;
 import rs.teslaris.researchinfrastructure.repository.ResearchInfrastructureRelationRepository;
@@ -147,7 +153,8 @@ public class ResearchInfrastructureServiceImpl extends JPAServiceImpl<ResearchIn
     }
 
     @Override
-    public Page<ResearchInfrastructureIndex> findResearchInfrastructuresForOrganisationUnit(
+    public Page<OrganisationUnitResearchInfrastructureDTO>
+    findResearchInfrastructuresForOrganisationUnit(
         Integer organisationUnitId, boolean includeIndirect, Pageable pageable) {
         var configuration =
             associationConfigurationService.readConfigurationForOrganisationUnit(
@@ -157,28 +164,35 @@ public class ResearchInfrastructureServiceImpl extends JPAServiceImpl<ResearchIn
             return Page.empty(pageable);
         }
 
-        var associationFields = new ArrayList<>(List.of("organisation_unit_ids_direct"));
+        var indirectFields =
+            new LinkedHashMap<String, Function<ResearchInfrastructureIndex, List<Integer>>>();
 
         if (includeIndirect) {
             if (configuration.includeBySpecifiedAffiliation()) {
-                associationFields.add("organisation_unit_ids_specified");
+                indirectFields.put("organisation_unit_ids_specified",
+                    ResearchInfrastructureIndex::getOrganisationUnitIdsSpecified);
             }
 
             if (configuration.includeByEmploymentDuringContribution()) {
-                associationFields.add("organisation_unit_ids_employment_during_contribution");
+                indirectFields.put("organisation_unit_ids_employment_during_contribution",
+                    index -> index.getOrganisationUnitIdsEmploymentDuringContribution());
             }
 
             if (configuration.includeByCurrentEmployment()) {
-                associationFields.add("organisation_unit_ids_active");
+                indirectFields.put("organisation_unit_ids_active",
+                    ResearchInfrastructureIndex::getOrganisationUnitIdsActive);
             }
         }
 
-        var organisationUnitIds =
-            organisationUnitService.getOrganisationUnitIdsFromSubHierarchy(organisationUnitId)
-                .stream()
-                .map(String::valueOf)
-                .map(FieldValue::of)
-                .toList();
+        var associationFields = new ArrayList<>(List.of("organisation_unit_ids_direct"));
+        associationFields.addAll(indirectFields.keySet());
+
+        var subHierarchyIds = new HashSet<>(
+            organisationUnitService.getOrganisationUnitIdsFromSubHierarchy(organisationUnitId));
+        var organisationUnitIds = subHierarchyIds.stream()
+            .map(String::valueOf)
+            .map(FieldValue::of)
+            .toList();
 
         var associationQuery = BoolQuery.of(bq -> {
             associationFields.forEach(field -> bq.should(TermsQuery.of(t -> t
@@ -189,8 +203,28 @@ public class ResearchInfrastructureServiceImpl extends JPAServiceImpl<ResearchIn
         })._toQuery();
 
         return searchService.runQuery(
-            PublicVisibilityQueries.restrictForAnonymous(associationQuery),
-            pageable, ResearchInfrastructureIndex.class, "research_infrastructure");
+                PublicVisibilityQueries.restrictForAnonymous(associationQuery),
+                pageable, ResearchInfrastructureIndex.class, "research_infrastructure")
+            .map(index -> new OrganisationUnitResearchInfrastructureDTO(index,
+                resolveAssociationPath(index, indirectFields.values(), subHierarchyIds)));
+    }
+
+    private ResearchInfrastructureAssociationPath resolveAssociationPath(
+        ResearchInfrastructureIndex index,
+        Collection<Function<ResearchInfrastructureIndex, List<Integer>>> indirectFields,
+        Set<Integer> subHierarchyIds) {
+        var direct = index.getOrganisationUnitIdsDirect().stream()
+            .anyMatch(subHierarchyIds::contains);
+        var viaPersons = indirectFields.stream()
+            .flatMap(field -> field.apply(index).stream())
+            .anyMatch(subHierarchyIds::contains);
+
+        if (direct && viaPersons) {
+            return ResearchInfrastructureAssociationPath.BOTH;
+        }
+
+        return viaPersons ? ResearchInfrastructureAssociationPath.VIA_PERSONS :
+            ResearchInfrastructureAssociationPath.DIRECT;
     }
 
     @Override

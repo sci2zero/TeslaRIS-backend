@@ -27,6 +27,7 @@ import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
 import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.researchinfrastructure.annotation.ResearchInfrastructureEditCheck;
 import rs.teslaris.researchinfrastructure.converter.ResearchInfrastructureConverter;
+import rs.teslaris.researchinfrastructure.dto.OrganisationUnitResearchInfrastructureDTO;
 import rs.teslaris.researchinfrastructure.dto.ResearchInfrastructureDTO;
 import rs.teslaris.researchinfrastructure.dto.ResearchInfrastructureResponseDTO;
 import rs.teslaris.researchinfrastructure.indexmodel.ResearchInfrastructureIndex;
@@ -62,7 +63,8 @@ public class ResearchInfrastructureController {
     }
 
     @GetMapping("/for-organisation-unit/{organisationUnitId}")
-    public Page<ResearchInfrastructureIndex> findResearchInfrastructuresForOrganisationUnit(
+    public Page<OrganisationUnitResearchInfrastructureDTO>
+    findResearchInfrastructuresForOrganisationUnit(
         @PathVariable Integer organisationUnitId,
         @RequestParam(required = false) boolean includeIndirect,
         Pageable pageable) {
