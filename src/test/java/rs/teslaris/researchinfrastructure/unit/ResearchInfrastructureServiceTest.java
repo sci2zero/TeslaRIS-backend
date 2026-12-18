@@ -39,11 +39,14 @@ import rs.teslaris.core.dto.commontypes.GeoLocationDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.document.DocumentFileDTO;
 import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
-import rs.teslaris.core.model.commontypes.ApproveStatus;
 import rs.teslaris.core.dto.institution.OrganisationUnitAssociationConfigurationDTO;
+import rs.teslaris.core.model.commontypes.ApproveStatus;
+import rs.teslaris.core.model.document.AffiliationStatement;
 import rs.teslaris.core.model.document.DocumentFile;
 import rs.teslaris.core.model.institution.OrganisationUnit;
 import rs.teslaris.core.model.person.Person;
+import rs.teslaris.core.model.person.PersonName;
+import rs.teslaris.core.model.person.PersonNameType;
 import rs.teslaris.core.service.interfaces.commontypes.MultilingualContentService;
 import rs.teslaris.core.service.interfaces.commontypes.ResearchAreaService;
 import rs.teslaris.core.service.interfaces.commontypes.SearchService;
@@ -52,14 +55,17 @@ import rs.teslaris.core.service.interfaces.institution.OrganisationUnitAssociati
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
 import rs.teslaris.core.util.exceptionhandling.exception.DateRangeException;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
-import rs.teslaris.core.util.institution.OrganisationUnitAssociationCalculator;
 import rs.teslaris.core.util.institution.OrganisationUnitAssociationCalculator.Contribution;
 import rs.teslaris.core.util.institution.OrganisationUnitAssociationCalculator.OrganisationUnitAssociation;
+import rs.teslaris.core.util.institution.OrganisationUnitAssociationCalculator;
+import rs.teslaris.researchinfrastructure.dto.OrganisationUnitResearchInfrastructureDTO;
 import rs.teslaris.researchinfrastructure.dto.ResearchInfrastructureDTO;
 import rs.teslaris.researchinfrastructure.indexmodel.ResearchInfrastructureIndex;
 import rs.teslaris.researchinfrastructure.indexrepository.ResearchInfrastructureIndexRepository;
 import rs.teslaris.researchinfrastructure.model.OrganisationUnitResearchInfrastructureContribution;
+import rs.teslaris.researchinfrastructure.model.OrganisationUnitResearchInfrastructureContributionType;
 import rs.teslaris.researchinfrastructure.model.PersonResearchInfrastructureContribution;
+import rs.teslaris.researchinfrastructure.model.PersonResearchInfrastructureContributionType;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructure;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureAssociationPath;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureKind;
@@ -382,7 +388,7 @@ public class ResearchInfrastructureServiceTest {
         return index;
     }
 
-    private ResearchInfrastructureAssociationPath findAssociationPath(
+    private OrganisationUnitResearchInfrastructureDTO findSingleForOrganisationUnit(
         ResearchInfrastructureIndex index,
         OrganisationUnitAssociationConfigurationDTO configuration, boolean includeIndirect) {
         when(associationConfigurationService.readConfigurationForOrganisationUnit(3))
@@ -393,7 +399,138 @@ public class ResearchInfrastructureServiceTest {
             eq("research_infrastructure"))).thenReturn(new PageImpl<>(List.of(index)));
 
         return researchInfrastructureService.findResearchInfrastructuresForOrganisationUnit(3,
-            includeIndirect, PageRequest.of(0, 10)).getContent().getFirst().getAssociationPath();
+            includeIndirect, PageRequest.of(0, 10)).getContent().getFirst();
+    }
+
+    private ResearchInfrastructureAssociationPath findAssociationPath(
+        ResearchInfrastructureIndex index,
+        OrganisationUnitAssociationConfigurationDTO configuration, boolean includeIndirect) {
+        return findSingleForOrganisationUnit(index, configuration, includeIndirect)
+            .getAssociationPath();
+    }
+
+    private static PersonResearchInfrastructureContribution personContribution(
+        Integer researchInfrastructureId, Integer personId) {
+        var person = new Person();
+        person.setId(personId);
+
+        var affiliation = new AffiliationStatement();
+        affiliation.setDisplayPersonName(
+            new PersonName("Ivan", "", "Mrsulja", null, null, PersonNameType.CITATION_NAME));
+
+        var researchInfrastructure = new ResearchInfrastructure();
+        researchInfrastructure.setId(researchInfrastructureId);
+
+        var contribution = new PersonResearchInfrastructureContribution();
+        contribution.setPerson(person);
+        contribution.setAffiliationStatement(affiliation);
+        contribution.setContributionType(PersonResearchInfrastructureContributionType.OPERATOR);
+        contribution.setResearchInfrastructure(researchInfrastructure);
+        return contribution;
+    }
+
+    private void mockPersonAssociation(Integer personId,
+                                       OrganisationUnitAssociation association) {
+        when(organisationUnitAssociationCalculator.calculate(eq(List.of()),
+            eq(List.of(new Contribution(personId, Set.of(), null, null))), isNull(), isNull()))
+            .thenReturn(association);
+    }
+
+    @Test
+    void shouldReturnDirectContributionsOfOrganisationUnitAndSubunits() {
+        // given
+        var index = associatedIndex(List.of(4), List.of(), List.of());
+        index.setDatabaseId(10);
+
+        var researchInfrastructure = new ResearchInfrastructure();
+        researchInfrastructure.setId(10);
+        var organisationUnit = new OrganisationUnit();
+        organisationUnit.setId(4);
+        var contribution = new OrganisationUnitResearchInfrastructureContribution();
+        contribution.setOrganisationUnit(organisationUnit);
+        contribution.setContributionType(
+            OrganisationUnitResearchInfrastructureContributionType.OWNER);
+        contribution.setResearchInfrastructure(researchInfrastructure);
+
+        when(organisationUnitContributionRepository
+            .findAllByResearchInfrastructureIdInAndOrganisationUnitIdInOrderByOrderNumberAsc(
+                List.of(10), Set.of(3, 4)))
+            .thenReturn(List.of(contribution));
+
+        // when
+        var result = findSingleForOrganisationUnit(index,
+            new OrganisationUnitAssociationConfigurationDTO(true, true, true, true, true, true),
+            false);
+
+        // then
+        assertEquals(1, result.getDirectContributions().size());
+        assertEquals(4, result.getDirectContributions().getFirst().getOrganisationUnitId());
+        assertEquals(OrganisationUnitResearchInfrastructureContributionType.OWNER,
+            result.getDirectContributions().getFirst().getContributionType());
+    }
+
+    @Test
+    void shouldReturnOnlyPersonContributionsAssociatingResearchInfrastructure() {
+        // given
+        var index = associatedIndex(List.of(), List.of(), List.of(3));
+        index.setDatabaseId(10);
+
+        when(personContributionRepository
+            .findAllByResearchInfrastructureIdInOrderByOrderNumberAsc(List.of(10)))
+            .thenReturn(List.of(personContribution(10, 5), personContribution(10, 6)));
+        mockPersonAssociation(5,
+            new OrganisationUnitAssociation(Set.of(), Set.of(), Set.of(), Set.of(3)));
+        mockPersonAssociation(6,
+            new OrganisationUnitAssociation(Set.of(), Set.of(), Set.of(), Set.of(9)));
+
+        // when
+        var result = findSingleForOrganisationUnit(index,
+            new OrganisationUnitAssociationConfigurationDTO(true, true, true, true, true, true),
+            true);
+
+        // then
+        assertEquals(1, result.getPersonContributions().size());
+        assertEquals(5, result.getPersonContributions().getFirst().getPersonId());
+        assertEquals(PersonResearchInfrastructureContributionType.OPERATOR,
+            result.getPersonContributions().getFirst().getContributionType());
+    }
+
+    @Test
+    void shouldIgnorePersonContributionMatchingOnlyDisabledCriterion() {
+        // given
+        var index = associatedIndex(List.of(3), List.of(), List.of(3));
+        index.setDatabaseId(10);
+
+        when(personContributionRepository
+            .findAllByResearchInfrastructureIdInOrderByOrderNumberAsc(List.of(10)))
+            .thenReturn(List.of(personContribution(10, 5)));
+        mockPersonAssociation(5,
+            new OrganisationUnitAssociation(Set.of(), Set.of(), Set.of(), Set.of(3)));
+
+        // when
+        var result = findSingleForOrganisationUnit(index,
+            new OrganisationUnitAssociationConfigurationDTO(true, true, true, true, true, false),
+            true);
+
+        // then
+        assertTrue(result.getPersonContributions().isEmpty());
+    }
+
+    @Test
+    void shouldNotReturnPersonContributionsWithoutIndirectOption() {
+        // given
+        var index = associatedIndex(List.of(3), List.of(3), List.of(3));
+        index.setDatabaseId(10);
+
+        // when
+        var result = findSingleForOrganisationUnit(index,
+            new OrganisationUnitAssociationConfigurationDTO(true, true, true, true, true, true),
+            false);
+
+        // then
+        assertTrue(result.getPersonContributions().isEmpty());
+        verify(personContributionRepository, never())
+            .findAllByResearchInfrastructureIdInOrderByOrderNumberAsc(any());
     }
 
     @Test
