@@ -35,7 +35,7 @@ public class PerformanceRelatedOutputController {
 
         return ResponseEntity.ok()
             .headers(
-                FairSignpostingL1Utility.constructHeaders(dto, "/api/performanceRelatedOutput"))
+                FairSignpostingL1Utility.constructHeaders(dto, "/api/performance-related-output"))
             .body(dto);
     }
 

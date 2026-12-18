@@ -357,6 +357,8 @@ public class SecurityConfiguration {
                 .requestMatchers(HttpMethod.GET, "/api/organisation-unit/linkset/{organisationUnitId}/{linksetFormat}").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/journal/linkset/{journalId}/{linksetFormat}").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/book-series/linkset/{bookSeriesId}/{linksetFormat}").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/project/linkset/{projectId}/{linksetFormat}").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/funding/linkset/{fundingId}/{linksetFormat}").permitAll()
 
                 // VISUALIZATION & LEADERBOARD DATA
                 .requestMatchers(HttpMethod.GET, "/api/visualization-data/**").permitAll()

@@ -103,7 +103,7 @@ public class DocumentPublicationController {
     @GetMapping("/linkset/{documentId}/{linksetFormat}")
     public ResponseEntity<String> getDocumentLinkset(@PathVariable Integer documentId,
                                                      @PathVariable LinksetFormat linksetFormat) {
-        var dto = documentPublicationService.readDocumentPublication(documentId);
+        var dto = documentPublicationService.readTypedDocumentPublication(documentId);
 
         var headers = new HttpHeaders();
         headers.add(HttpHeaders.CONTENT_TYPE, linksetFormat.getValue());

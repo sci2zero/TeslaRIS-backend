@@ -35,7 +35,7 @@ public class MaterialProductController {
         var dto = materialProductService.readMaterialProductById(documentId);
 
         return ResponseEntity.ok()
-            .headers(FairSignpostingL1Utility.constructHeaders(dto, "/api/materialProduct"))
+            .headers(FairSignpostingL1Utility.constructHeaders(dto, "/api/material-product"))
             .body(dto);
     }
 

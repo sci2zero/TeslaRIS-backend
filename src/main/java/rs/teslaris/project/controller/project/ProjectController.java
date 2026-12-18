@@ -6,7 +6,9 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -30,11 +32,13 @@ import rs.teslaris.core.model.project.ProjectStatus;
 import rs.teslaris.core.service.interfaces.person.PersonService;
 import rs.teslaris.core.service.interfaces.user.UserService;
 import rs.teslaris.core.util.jwt.JwtUtil;
+import rs.teslaris.core.util.signposting.LinksetFormat;
 import rs.teslaris.core.util.visibility.VisibilityFilter;
 import rs.teslaris.project.annotation.ProjectEditCheck;
 import rs.teslaris.project.indexmodel.project.ProjectIndex;
 import rs.teslaris.project.service.interfaces.project.ProjectCreationService;
 import rs.teslaris.project.service.interfaces.project.ProjectService;
+import rs.teslaris.project.util.ProjectSignpostingBuilder;
 
 @RestController
 @RequestMapping("/api/project")
@@ -50,6 +54,8 @@ public class ProjectController {
     private final PersonService personService;
 
     private final UserService userService;
+
+    private final ProjectSignpostingBuilder projectSignpostingBuilder;
 
     @GetMapping("/{projectId}/can-edit")
     @PreAuthorize("hasAuthority('EDIT_PROJECTS')")
@@ -144,8 +150,22 @@ public class ProjectController {
     }
 
     @GetMapping("/{projectId}")
-    public ProjectDTO readProject(@PathVariable Integer projectId) {
-        return projectService.readProject(projectId);
+    public ResponseEntity<ProjectDTO> readProject(@PathVariable Integer projectId) {
+        var dto = projectService.readProject(projectId);
+
+        return ResponseEntity.ok()
+            .headers(projectSignpostingBuilder.buildProjectHeaders(dto))
+            .body(dto);
+    }
+
+    @GetMapping("/linkset/{projectId}/{linksetFormat}")
+    public ResponseEntity<String> getProjectLinkset(@PathVariable Integer projectId,
+                                                    @PathVariable LinksetFormat linksetFormat) {
+        var dto = projectService.readProject(projectId);
+
+        return ResponseEntity.ok()
+            .header(HttpHeaders.CONTENT_TYPE, linksetFormat.getValue())
+            .body(projectSignpostingBuilder.buildProjectLinkset(dto, linksetFormat));
     }
 
     @PostMapping

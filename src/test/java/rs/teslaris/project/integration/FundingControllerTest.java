@@ -1,5 +1,7 @@
 package rs.teslaris.project.integration;
 
+import static org.hamcrest.Matchers.startsWith;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -9,6 +11,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpHeaders;
@@ -22,6 +26,7 @@ import rs.teslaris.core.dto.funding.FundingPartDTO;
 import rs.teslaris.core.integration.BaseTest;
 import rs.teslaris.core.model.funding.FundingType;
 import rs.teslaris.core.util.language.LanguageAbbreviations;
+import rs.teslaris.core.util.signposting.LinksetFormat;
 
 @SpringBootTest
 public class FundingControllerTest extends BaseTest {
@@ -170,7 +175,18 @@ public class FundingControllerTest extends BaseTest {
                         "http://localhost:8081/api/funding/{fundingId}", 1)
                     .contentType(MediaType.APPLICATION_JSON)
                     .header(HttpHeaders.AUTHORIZATION, "Bearer " + jwtToken))
-            .andExpect(status().isOk());
+            .andExpect(status().isOk())
+            .andExpect(header().exists(HttpHeaders.LINK));
+    }
+
+    @ParameterizedTest
+    @EnumSource(LinksetFormat.class)
+    public void testGetLinkset(LinksetFormat format) throws Exception {
+        mockMvc.perform(
+                MockMvcRequestBuilders.get(
+                    "http://localhost:8081/api/funding/linkset/{fundingId}/{format}", 1, format))
+            .andExpect(status().isOk())
+            .andExpect(header().string(HttpHeaders.CONTENT_TYPE, startsWith(format.getValue())));
     }
 
     @Test

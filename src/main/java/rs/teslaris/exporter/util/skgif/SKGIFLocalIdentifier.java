@@ -34,7 +34,7 @@ public class SKGIFLocalIdentifier {
             ExportPublicationType.MONOGRAPH, ExportPublicationType.BOOK_SERIES);
 
     public static String of(String entityType, Integer databaseId) {
-        return IdentifierUtil.identifierPrefix + entityType + "-" + databaseId;
+        return IdentifierUtil.typedIdentifier(entityType, databaseId);
     }
 
     public static Integer parse(String localIdentifier, String entityType) {

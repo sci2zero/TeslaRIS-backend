@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
+import org.springframework.http.HttpHeaders;
 
 public class FairSignpostingLinksetUtility {
 
@@ -70,6 +71,12 @@ public class FairSignpostingLinksetUtility {
                 return sb.toString();
             })
             .collect(Collectors.joining(" ,\n"));
+    }
+
+    public static void addLinkHeaders(HttpHeaders headers, List<LinkEntry> links) {
+        links.forEach(link -> headers.add(HttpHeaders.LINK,
+            "<" + link.href() + ">; rel=\"" + link.rel() + "\"" +
+                (Objects.nonNull(link.type()) ? "; type=\"" + link.type() + "\"" : "")));
     }
 
 

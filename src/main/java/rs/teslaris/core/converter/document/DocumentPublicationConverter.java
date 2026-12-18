@@ -55,6 +55,29 @@ public class DocumentPublicationConverter {
         return dto;
     }
 
+    public static DocumentDTO toTypedDTO(Document document) {
+        return switch (document) {
+            case JournalPublication journalPublication ->
+                JournalPublicationConverter.toDTO(journalPublication);
+            case ProceedingsPublication proceedingsPublication ->
+                ProceedingsPublicationConverter.toDTO(proceedingsPublication);
+            case Proceedings proceedings -> ProceedingsConverter.toDTO(proceedings);
+            case Monograph monograph -> MonographConverter.toDTO(monograph);
+            case MonographPublication monographPublication ->
+                MonographPublicationConverter.toDTO(monographPublication);
+            case Thesis thesis -> ThesisConverter.toDTO(thesis);
+            case IntangibleProduct intangibleProduct ->
+                IntangibleProductConverter.toDTO(intangibleProduct);
+            case IntellectualProperty intellectualProperty ->
+                IntellectualPropertyConverter.toDTO(intellectualProperty);
+            case MaterialProduct materialProduct -> MaterialProductConverter.toDTO(materialProduct);
+            case GeneticMaterial geneticMaterial -> GeneticMaterialConverter.toDTO(geneticMaterial);
+            case PerformanceRelatedOutput performanceRelatedOutput ->
+                PerformanceRelatedOutputConverter.toDTO(performanceRelatedOutput);
+            default -> toDTO(document);
+        };
+    }
+
     protected static void setCommonFields(Document publication, DocumentDTO publicationDTO) {
         publicationDTO.setId(publication.getId());
         publicationDTO.setTitle(

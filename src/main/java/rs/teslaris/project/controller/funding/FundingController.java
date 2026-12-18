@@ -6,7 +6,9 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -24,8 +26,10 @@ import rs.teslaris.core.annotation.Idempotent;
 import rs.teslaris.core.dto.document.DocumentFileDTO;
 import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
 import rs.teslaris.core.dto.funding.FundingDTO;
+import rs.teslaris.core.util.signposting.LinksetFormat;
 import rs.teslaris.project.indexmodel.funding.FundingIndex;
 import rs.teslaris.project.service.interfaces.funding.FundingService;
+import rs.teslaris.project.util.ProjectSignpostingBuilder;
 
 @RestController
 @RequestMapping("/api/funding")
@@ -33,6 +37,8 @@ import rs.teslaris.project.service.interfaces.funding.FundingService;
 public class FundingController {
 
     private final FundingService fundingService;
+
+    private final ProjectSignpostingBuilder projectSignpostingBuilder;
 
     @GetMapping("/{fundingId}/can-edit")
     @PreAuthorize("hasAuthority('EDIT_FUNDING')")
@@ -58,8 +64,22 @@ public class FundingController {
     }
 
     @GetMapping("/{fundingId}")
-    public FundingDTO readFunding(@PathVariable Integer fundingId) {
-        return fundingService.readFunding(fundingId);
+    public ResponseEntity<FundingDTO> readFunding(@PathVariable Integer fundingId) {
+        var dto = fundingService.readFunding(fundingId);
+
+        return ResponseEntity.ok()
+            .headers(projectSignpostingBuilder.buildFundingHeaders(dto))
+            .body(dto);
+    }
+
+    @GetMapping("/linkset/{fundingId}/{linksetFormat}")
+    public ResponseEntity<String> getFundingLinkset(@PathVariable Integer fundingId,
+                                                    @PathVariable LinksetFormat linksetFormat) {
+        var dto = fundingService.readFunding(fundingId);
+
+        return ResponseEntity.ok()
+            .header(HttpHeaders.CONTENT_TYPE, linksetFormat.getValue())
+            .body(projectSignpostingBuilder.buildFundingLinkset(dto, linksetFormat));
     }
 
     @PostMapping

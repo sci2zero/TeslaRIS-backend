@@ -190,6 +190,12 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
 
     @Override
     @Transactional(readOnly = true)
+    public DocumentDTO readTypedDocumentPublication(Integer documentId) {
+        return DocumentPublicationConverter.toTypedDTO(findPubliclyReadable(documentId));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Document findOne(Integer documentId) {
         return documentLookupService.fastDocumentLookup(documentId);
     }

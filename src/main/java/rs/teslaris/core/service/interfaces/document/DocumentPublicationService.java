@@ -28,6 +28,8 @@ public interface DocumentPublicationService extends JPAService<Document> {
 
     DocumentDTO readDocumentPublication(Integer documentId);
 
+    DocumentDTO readTypedDocumentPublication(Integer documentId);
+
     String readBibliographicMetadataById(Integer datasetId, BibliographicFormat format);
 
     Document findDocumentByOldId(Integer documentId);

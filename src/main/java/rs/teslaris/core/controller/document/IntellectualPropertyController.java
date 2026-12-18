@@ -34,7 +34,7 @@ public class IntellectualPropertyController {
         var dto = intellectualPropertyService.readIntellectualPropertyById(documentId);
 
         return ResponseEntity.ok()
-            .headers(FairSignpostingL1Utility.constructHeaders(dto, "/api/intellectualProperty"))
+            .headers(FairSignpostingL1Utility.constructHeaders(dto, "/api/intellectual-property"))
             .body(dto);
     }
 
