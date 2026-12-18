@@ -61,6 +61,7 @@ import rs.teslaris.researchinfrastructure.indexrepository.ResearchInfrastructure
 import rs.teslaris.researchinfrastructure.model.OrganisationUnitResearchInfrastructureContribution;
 import rs.teslaris.researchinfrastructure.model.PersonResearchInfrastructureContribution;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructure;
+import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureAssociationPath;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureKind;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureOperationalPeriod;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureOperationalStatus;
@@ -360,6 +361,100 @@ public class ResearchInfrastructureServiceTest {
         assertTrue(query.contains("organisation_unit_ids_specified"));
         assertFalse(query.contains("organisation_unit_ids_employment_during_contribution"));
         assertTrue(query.contains("organisation_unit_ids_active"));
+    }
+
+    private ResearchInfrastructureIndex associatedIndex(List<Integer> direct,
+                                                       List<Integer> specified,
+                                                       List<Integer> active) {
+        var index = new ResearchInfrastructureIndex();
+        index.setOrganisationUnitIdsDirect(direct);
+        index.setOrganisationUnitIdsSpecified(specified);
+        index.setOrganisationUnitIdsActive(active);
+        return index;
+    }
+
+    private ResearchInfrastructureAssociationPath findAssociationPath(
+        ResearchInfrastructureIndex index,
+        OrganisationUnitAssociationConfigurationDTO configuration, boolean includeIndirect) {
+        when(associationConfigurationService.readConfigurationForOrganisationUnit(3))
+            .thenReturn(configuration);
+        when(organisationUnitService.getOrganisationUnitIdsFromSubHierarchy(3))
+            .thenReturn(List.of(3, 4));
+        when(searchService.runQuery(any(), any(), eq(ResearchInfrastructureIndex.class),
+            eq("research_infrastructure"))).thenReturn(new PageImpl<>(List.of(index)));
+
+        return researchInfrastructureService.findResearchInfrastructuresForOrganisationUnit(3,
+            includeIndirect, PageRequest.of(0, 10)).getContent().getFirst().getAssociationPath();
+    }
+
+    @Test
+    void shouldMarkResearchInfrastructureAsDirectWhenOnlyDirectlyLinked() {
+        // given
+        var index = associatedIndex(List.of(4), List.of(), List.of(9));
+
+        // when
+        var path = findAssociationPath(index,
+            new OrganisationUnitAssociationConfigurationDTO(true, true, true, true, true, true),
+            true);
+
+        // then
+        assertEquals(ResearchInfrastructureAssociationPath.DIRECT, path);
+    }
+
+    @Test
+    void shouldMarkResearchInfrastructureAsViaPersonsWhenOnlyLinkedThroughPersons() {
+        // given
+        var index = associatedIndex(List.of(9), List.of(), List.of(3));
+
+        // when
+        var path = findAssociationPath(index,
+            new OrganisationUnitAssociationConfigurationDTO(true, true, true, true, true, true),
+            true);
+
+        // then
+        assertEquals(ResearchInfrastructureAssociationPath.VIA_PERSONS, path);
+    }
+
+    @Test
+    void shouldMarkResearchInfrastructureAsBothWhenLinkedDirectlyAndThroughPersons() {
+        // given
+        var index = associatedIndex(List.of(3), List.of(4), List.of());
+
+        // when
+        var path = findAssociationPath(index,
+            new OrganisationUnitAssociationConfigurationDTO(true, true, true, true, true, true),
+            true);
+
+        // then
+        assertEquals(ResearchInfrastructureAssociationPath.BOTH, path);
+    }
+
+    @Test
+    void shouldIgnoreDisabledCriterionWhenMarkingAssociationPath() {
+        // given
+        var index = associatedIndex(List.of(3), List.of(), List.of(3));
+
+        // when
+        var path = findAssociationPath(index,
+            new OrganisationUnitAssociationConfigurationDTO(true, true, true, true, true, false),
+            true);
+
+        // then
+        assertEquals(ResearchInfrastructureAssociationPath.DIRECT, path);
+    }
+
+    @Test
+    void shouldMarkResearchInfrastructureAsDirectWithoutIndirectOption() {
+        // given
+        var index = associatedIndex(List.of(3), List.of(3), List.of(3));
+
+        // when
+        var path = findAssociationPath(index,
+            new OrganisationUnitAssociationConfigurationDTO(true, true, true, true, true, true),
+            false);
+
+        // then
+        assertEquals(ResearchInfrastructureAssociationPath.DIRECT, path);
     }
 
     @Test
