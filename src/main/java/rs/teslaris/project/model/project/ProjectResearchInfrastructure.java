@@ -84,7 +84,6 @@ public class ProjectResearchInfrastructure extends BaseEntity {
     @JoinColumn(name = "provided_by_id")
     private OrganisationUnit providedBy;
 
-    @OneToMany(mappedBy = "projectResearchInfrastructure", cascade = CascadeType.ALL,
-        orphanRemoval = true)
+    @OneToMany(mappedBy = "projectResearchInfrastructure")
     private Set<FundingPart> fundingParts = new HashSet<>();
 }

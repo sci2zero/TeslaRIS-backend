@@ -1,6 +1,7 @@
 package rs.teslaris.project.service.impl.project;
 
 import java.util.List;
+import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Service;
@@ -17,6 +18,7 @@ import rs.teslaris.core.model.document.DocumentFile;
 import rs.teslaris.core.service.impl.JPAServiceImpl;
 import rs.teslaris.core.service.interfaces.commontypes.MultilingualContentService;
 import rs.teslaris.core.service.interfaces.document.DocumentFileService;
+import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
 import rs.teslaris.core.service.interfaces.project.ProjectResearchInfrastructureService;
 import rs.teslaris.core.util.exceptionhandling.exception.DateRangeException;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
@@ -40,6 +42,8 @@ public class ProjectResearchInfrastructureServiceImpl
     private final MultilingualContentService multilingualContentService;
 
     private final DocumentFileService documentFileService;
+
+    private final OrganisationUnitService organisationUnitService;
 
 
     @Override
@@ -144,5 +148,10 @@ public class ProjectResearchInfrastructureServiceImpl
         link.setDateTo(dateTo);
         link.setRelationDescription(
             multilingualContentService.getMultilingualContent(dto.getRelationDescription()));
+
+        link.setProvidedBy(null);
+        if (Objects.nonNull(dto.getProvidedById())) {
+            link.setProvidedBy(organisationUnitService.findOne(dto.getProvidedById()));
+        }
     }
 }

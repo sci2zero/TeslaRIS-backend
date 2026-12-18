@@ -30,6 +30,7 @@ import rs.teslaris.core.model.institution.OrganisationUnit;
 import rs.teslaris.core.model.project.ProjectResearchInfrastructureType;
 import rs.teslaris.core.service.interfaces.commontypes.MultilingualContentService;
 import rs.teslaris.core.service.interfaces.document.DocumentFileService;
+import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
 import rs.teslaris.core.util.exceptionhandling.exception.DateRangeException;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.project.converter.project.ProjectResearchInfrastructureConverter;
@@ -54,6 +55,9 @@ public class ProjectResearchInfrastructureServiceTest {
 
     @Mock
     private DocumentFileService documentFileService;
+
+    @Mock
+    private OrganisationUnitService organisationUnitService;
 
     @InjectMocks
     private ProjectResearchInfrastructureServiceImpl linkService;
@@ -178,6 +182,55 @@ public class ProjectResearchInfrastructureServiceTest {
         assertEquals(ProjectResearchInfrastructureType.ACQUIRED_THROUGH_PROJECT,
             link.getRelationType());
         verify(projectResearchInfrastructureRepository).save(link);
+    }
+
+    @Test
+    void shouldAddLinkWithProvider() {
+        // given
+        var dto = dto(3);
+        dto.setProvidedById(7);
+        var provider = new OrganisationUnit();
+        provider.setId(7);
+        when(projectService.findOne(3)).thenReturn(project(3));
+        when(organisationUnitService.findOne(7)).thenReturn(provider);
+        when(projectResearchInfrastructureRepository.save(any()))
+            .thenAnswer(invocation -> invocation.getArgument(0));
+
+        // when
+        var added = linkService.addLink(1, dto);
+
+        // then
+        assertEquals(7, added.getProvidedById());
+    }
+
+    @Test
+    void shouldRemoveProviderWhenUpdatedWithoutOne() {
+        // given
+        var link = link();
+        link.setProvidedBy(new OrganisationUnit());
+        when(projectResearchInfrastructureRepository.findById(10)).thenReturn(Optional.of(link));
+        when(projectService.findOne(3)).thenReturn(project(3));
+
+        // when
+        linkService.updateLink(1, 10, dto(3));
+
+        // then
+        assertNull(link.getProvidedBy());
+        verify(organisationUnitService, never()).findOne(any());
+    }
+
+    @Test
+    void shouldRejectLinkWithMissingProvider() {
+        // given
+        var dto = dto(3);
+        dto.setProvidedById(99);
+        when(projectService.findOne(3)).thenReturn(project(3));
+        when(organisationUnitService.findOne(99))
+            .thenThrow(new NotFoundException("Organisation unit not found."));
+
+        // when / then
+        assertThrows(NotFoundException.class, () -> linkService.addLink(1, dto));
+        verify(projectResearchInfrastructureRepository, never()).save(any());
     }
 
     @Test
