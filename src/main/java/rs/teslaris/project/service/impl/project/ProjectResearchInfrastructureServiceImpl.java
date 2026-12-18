@@ -12,6 +12,7 @@ import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.document.DocumentFileConverter;
 import rs.teslaris.core.dto.document.DocumentFileDTO;
 import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
+import rs.teslaris.core.dto.funding.FundingPartDTO;
 import rs.teslaris.core.dto.project.ProjectResearchInfrastructureDTO;
 import rs.teslaris.core.model.commontypes.ApproveStatus;
 import rs.teslaris.core.model.commontypes.FlexibleDate;
@@ -23,6 +24,7 @@ import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
 import rs.teslaris.core.service.interfaces.project.ProjectResearchInfrastructureService;
 import rs.teslaris.core.util.exceptionhandling.exception.DateRangeException;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
+import rs.teslaris.project.converter.funding.FundingPartConverter;
 import rs.teslaris.project.converter.project.ProjectResearchInfrastructureConverter;
 import rs.teslaris.project.model.funding.FundingPart;
 import rs.teslaris.project.model.project.ProjectResearchInfrastructure;
@@ -123,6 +125,15 @@ public class ProjectResearchInfrastructureServiceImpl
         save(link);
 
         documentFileService.deleteDocumentFile(documentFile.getServerFilename());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<FundingPartDTO> readAvailableFundingParts(Integer projectId, Integer linkId) {
+        return fundingPartRepository.findAvailableForProjectResearchInfrastructure(projectId,
+                linkId).stream()
+            .map(FundingPartConverter::toDTO)
+            .toList();
     }
 
     private DocumentFile findProof(ProjectResearchInfrastructure link, Integer proofId) {

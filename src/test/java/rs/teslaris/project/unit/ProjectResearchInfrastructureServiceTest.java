@@ -400,6 +400,19 @@ public class ProjectResearchInfrastructureServiceTest {
     }
 
     @Test
+    void shouldReadAvailableFundingPartsOfProject() {
+        // given
+        when(fundingPartRepository.findAvailableForProjectResearchInfrastructure(3, 10))
+            .thenReturn(List.of(fundingPart(3)));
+
+        // when
+        var fundingParts = linkService.readAvailableFundingParts(3, 10);
+
+        // then
+        assertEquals(8, fundingParts.getFirst().getId());
+    }
+
+    @Test
     void shouldDeleteLink() {
         // given
         var link = link();

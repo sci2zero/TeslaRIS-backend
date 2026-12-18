@@ -3,6 +3,7 @@ package rs.teslaris.core.service.interfaces.project;
 import java.util.List;
 import rs.teslaris.core.dto.document.DocumentFileDTO;
 import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
+import rs.teslaris.core.dto.funding.FundingPartDTO;
 import rs.teslaris.core.dto.project.ProjectResearchInfrastructureDTO;
 
 public interface ProjectResearchInfrastructureService {
@@ -25,4 +26,6 @@ public interface ProjectResearchInfrastructureService {
                                         DocumentFileDTO proof);
 
     void deleteProof(Integer researchInfrastructureId, Integer linkId, Integer proofId);
+
+    List<FundingPartDTO> readAvailableFundingParts(Integer projectId, Integer linkId);
 }

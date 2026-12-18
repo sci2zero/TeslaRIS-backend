@@ -14,12 +14,14 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
+import rs.teslaris.core.dto.commontypes.MonetaryAmountDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
+import rs.teslaris.core.dto.funding.FundingPartDTO;
 import rs.teslaris.core.dto.project.ProjectResearchInfrastructureDTO;
 import rs.teslaris.core.integration.BaseTest;
 import rs.teslaris.core.model.project.ProjectResearchInfrastructureType;
 
-// Seeded: research infrastructures 1-3, projects 1-3
+// Seeded: research infrastructures 1-3, projects 1-3, fundings 1 and 3 of project 1, 2 of project 2
 @SpringBootTest
 public class ResearchInfrastructureProjectControllerTest extends BaseTest {
 
@@ -67,6 +69,42 @@ public class ResearchInfrastructureProjectControllerTest extends BaseTest {
                     researchInfrastructureId, linkId)
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + jwtToken))
             .andExpect(status().isNoContent());
+    }
+
+    // A free part of the given funding; seeded parts are changed by other tests.
+    private Integer createFundingPart(String jwtToken, Integer fundingId, String idempotencyKey)
+        throws Exception {
+        var dto = new FundingPartDTO();
+        dto.setFundingId(fundingId);
+        dto.setDescription(List.of(new MultilingualContentDTO(1, "EN", "Microscope", 1)));
+        var amount = new MonetaryAmountDTO();
+        amount.setAmount(5000);
+        amount.setCurrencyId(1);
+        dto.setAmount(amount);
+
+        var response = mockMvc.perform(
+                MockMvcRequestBuilders.post("http://localhost:8081/api/funding-part")
+                    .content(objectMapper.writeValueAsString(dto))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + jwtToken)
+                    .header("Idempotency-Key", idempotencyKey))
+            .andExpect(status().isCreated())
+            .andReturn().getResponse().getContentAsString();
+        return objectMapper.readTree(response).get("id").asInt();
+    }
+
+    private ResultActions readAvailableFundingParts(String jwtToken,
+                                                    Integer researchInfrastructureId,
+                                                    Integer projectId, Integer linkId)
+        throws Exception {
+        var request = MockMvcRequestBuilders.get(BASE_URL + "/funding-parts",
+                researchInfrastructureId)
+            .param("projectId", projectId.toString())
+            .header(HttpHeaders.AUTHORIZATION, "Bearer " + jwtToken);
+        if (linkId != null) {
+            request.param("linkId", linkId.toString());
+        }
+        return mockMvc.perform(request);
     }
 
     @Test
@@ -156,5 +194,86 @@ public class ResearchInfrastructureProjectControllerTest extends BaseTest {
             .andExpect(status().isNotFound());
 
         deleteLink(jwtToken, 1, linkId);
+    }
+
+    @Test
+    @WithMockUser(username = "test.admin@test.com", password = "testAdmin")
+    public void testLinkProviderAndFundingPart() throws Exception {
+        String jwtToken = authenticateAdminAndGetToken();
+        var fundingPartId = createFundingPart(jwtToken, 1, "MOCK_KEY_RI_PROJECT_PART_FREE");
+
+        readAvailableFundingParts(jwtToken, 1, 1, null)
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[?(@.id == %d)]", fundingPartId).isNotEmpty());
+
+        var dto = getTestPayload(1, ProjectResearchInfrastructureType.ACQUIRED_THROUGH_PROJECT);
+        dto.setProvidedById(1);
+        dto.setFundingPartIds(List.of(fundingPartId));
+        var linkId = addLinkAndGetId(jwtToken, 1, dto, "MOCK_KEY_RI_PROJECT_PART_LINK");
+
+        mockMvc.perform(MockMvcRequestBuilders.get(BASE_URL, 1))
+            .andExpect(jsonPath("$[?(@.id == %d)].providedById", linkId).value(1))
+            .andExpect(jsonPath("$[?(@.id == %d)].fundingParts[0].id", linkId)
+                .value(fundingPartId))
+            .andExpect(jsonPath("$[?(@.id == %d)].fundingParts[0].amount.amount", linkId)
+                .value(5000.0));
+
+        readAvailableFundingParts(jwtToken, 2, 1, null)
+            .andExpect(jsonPath("$[?(@.id == %d)]", fundingPartId).isEmpty());
+        readAvailableFundingParts(jwtToken, 1, 1, linkId)
+            .andExpect(jsonPath("$[?(@.id == %d)]", fundingPartId).isNotEmpty());
+
+        deleteLink(jwtToken, 1, linkId);
+        readAvailableFundingParts(jwtToken, 1, 1, null)
+            .andExpect(jsonPath("$[?(@.id == %d)]", fundingPartId).isNotEmpty());
+    }
+
+    @Test
+    @WithMockUser(username = "test.admin@test.com", password = "testAdmin")
+    public void testAddLinkWithFundingPartOfAnotherProject() throws Exception {
+        String jwtToken = authenticateAdminAndGetToken();
+        var fundingPartId = createFundingPart(jwtToken, 2, "MOCK_KEY_RI_PROJECT_PART_OTHER");
+
+        var dto = getTestPayload(1, ProjectResearchInfrastructureType.USED);
+        dto.setFundingPartIds(List.of(fundingPartId));
+
+        addLink(jwtToken, 1, dto, "MOCK_KEY_RI_PROJECT_PART_OTHER_LINK")
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.message").value("fundingPartNotFromProjectMessage"));
+    }
+
+    @Test
+    @WithMockUser(username = "test.admin@test.com", password = "testAdmin")
+    public void testAddLinkWithFundingPartAllocatedToAnotherLink() throws Exception {
+        String jwtToken = authenticateAdminAndGetToken();
+        var fundingPartId = createFundingPart(jwtToken, 1, "MOCK_KEY_RI_PROJECT_PART_TAKEN");
+
+        var dto = getTestPayload(1, ProjectResearchInfrastructureType.USED);
+        dto.setFundingPartIds(List.of(fundingPartId));
+        var linkId = addLinkAndGetId(jwtToken, 1, dto, "MOCK_KEY_RI_PROJECT_PART_TAKEN_FIRST");
+
+        addLink(jwtToken, 2, dto, "MOCK_KEY_RI_PROJECT_PART_TAKEN_SECOND")
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.message").value("fundingPartAlreadyAllocatedMessage"));
+
+        deleteLink(jwtToken, 1, linkId);
+    }
+
+    @Test
+    @WithMockUser(username = "test.admin@test.com", password = "testAdmin")
+    public void testAddLinkWithMissingProvider() throws Exception {
+        var dto = getTestPayload(1, ProjectResearchInfrastructureType.USED);
+        dto.setProvidedById(999);
+
+        addLink(authenticateAdminAndGetToken(), 1, dto, "MOCK_KEY_RI_PROJECT_NO_PROVIDER")
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @WithMockUser(username = "test.researcher@test.com", password = "testResearcher")
+    public void testReadAvailableFundingPartsWithoutResearchInfrastructureRole()
+        throws Exception {
+        readAvailableFundingParts(authenticateResearcherAndGetToken(), 1, 1, null)
+            .andExpect(status().isForbidden());
     }
 }

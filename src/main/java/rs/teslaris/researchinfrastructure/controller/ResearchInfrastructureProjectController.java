@@ -14,12 +14,14 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import rs.teslaris.core.annotation.Idempotent;
 import rs.teslaris.core.annotation.Traceable;
 import rs.teslaris.core.dto.document.DocumentFileDTO;
 import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
+import rs.teslaris.core.dto.funding.FundingPartDTO;
 import rs.teslaris.core.dto.project.ProjectResearchInfrastructureDTO;
 import rs.teslaris.core.service.interfaces.project.ProjectResearchInfrastructureService;
 import rs.teslaris.researchinfrastructure.annotation.ResearchInfrastructureEditCheck;
@@ -41,6 +43,15 @@ public class ResearchInfrastructureProjectController {
         @PathVariable Integer researchInfrastructureId) {
         return projectResearchInfrastructureService.readLinksForResearchInfrastructure(
             researchInfrastructureId);
+    }
+
+    @GetMapping("/funding-parts")
+    @PreAuthorize("hasAuthority('EDIT_RESEARCH_INFRASTRUCTURES')")
+    @ResearchInfrastructureEditCheck
+    public List<FundingPartDTO> readAvailableFundingParts(
+        @PathVariable Integer researchInfrastructureId, @RequestParam Integer projectId,
+        @RequestParam(required = false) Integer linkId) {
+        return projectResearchInfrastructureService.readAvailableFundingParts(projectId, linkId);
     }
 
     @PostMapping
