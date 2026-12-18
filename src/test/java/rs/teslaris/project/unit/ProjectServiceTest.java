@@ -76,6 +76,7 @@ import rs.teslaris.project.model.project.OrganisationUnitProjectContribution;
 import rs.teslaris.project.model.project.PersonProjectContribution;
 import rs.teslaris.project.model.project.Project;
 import rs.teslaris.project.model.project.ProjectsRelation;
+import rs.teslaris.project.repository.funding.FundingPartRepository;
 import rs.teslaris.project.repository.project.ProjectRepository;
 import rs.teslaris.project.repository.project.ProjectResearchInfrastructureRepository;
 import rs.teslaris.project.service.impl.project.ProjectServiceImpl;
@@ -137,6 +138,9 @@ public class ProjectServiceTest {
 
     @Mock
     private ProjectResearchInfrastructureRepository projectResearchInfrastructureRepository;
+
+    @Mock
+    private FundingPartRepository fundingPartRepository;
 
     @InjectMocks
     private ProjectServiceImpl projectService;
@@ -1243,6 +1247,7 @@ public class ProjectServiceTest {
 
         // then
         assertTrue(project.getDeleted());
+        verify(fundingPartRepository).unlinkAllProjectResearchInfrastructuresOfProject(1);
         verify(projectResearchInfrastructureRepository).deleteAllForProject(1);
     }
 }

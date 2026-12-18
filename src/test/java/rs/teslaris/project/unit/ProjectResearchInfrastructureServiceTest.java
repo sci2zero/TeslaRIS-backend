@@ -1,6 +1,7 @@
 package rs.teslaris.project.unit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -9,6 +10,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import jakarta.validation.ValidationException;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -34,9 +36,12 @@ import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
 import rs.teslaris.core.util.exceptionhandling.exception.DateRangeException;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.project.converter.project.ProjectResearchInfrastructureConverter;
+import rs.teslaris.project.model.funding.Funding;
 import rs.teslaris.project.model.funding.FundingPart;
 import rs.teslaris.project.model.project.Project;
+import rs.teslaris.project.model.project.ProjectDocument;
 import rs.teslaris.project.model.project.ProjectResearchInfrastructure;
+import rs.teslaris.project.repository.funding.FundingPartRepository;
 import rs.teslaris.project.repository.project.ProjectResearchInfrastructureRepository;
 import rs.teslaris.project.service.impl.project.ProjectResearchInfrastructureServiceImpl;
 import rs.teslaris.project.service.interfaces.project.ProjectService;
@@ -58,6 +63,9 @@ public class ProjectResearchInfrastructureServiceTest {
 
     @Mock
     private OrganisationUnitService organisationUnitService;
+
+    @Mock
+    private FundingPartRepository fundingPartRepository;
 
     @InjectMocks
     private ProjectResearchInfrastructureServiceImpl linkService;
@@ -94,6 +102,17 @@ public class ProjectResearchInfrastructureServiceTest {
         proof.setServerFilename("file-5");
         link.getProofs().add(proof);
         return link;
+    }
+
+    // Funding part 8 of a funding of the given project, not allocated to anything.
+    private static FundingPart fundingPart(Integer projectId) {
+        var funding = new Funding();
+        funding.setProject(project(projectId));
+
+        var fundingPart = new FundingPart();
+        fundingPart.setId(8);
+        fundingPart.setFunding(funding);
+        return fundingPart;
     }
 
     private static ProjectResearchInfrastructureDTO dto(Integer projectId) {
@@ -231,6 +250,153 @@ public class ProjectResearchInfrastructureServiceTest {
         // when / then
         assertThrows(NotFoundException.class, () -> linkService.addLink(1, dto));
         verify(projectResearchInfrastructureRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldLinkFundingPartOfLinkedProject() {
+        // given
+        var fundingPart = fundingPart(3);
+        var dto = dto(3);
+        dto.setFundingPartIds(List.of(8, 8));
+        when(projectService.findOne(3)).thenReturn(project(3));
+        when(fundingPartRepository.findById(8)).thenReturn(Optional.of(fundingPart));
+        when(projectResearchInfrastructureRepository.save(any()))
+            .thenAnswer(invocation -> invocation.getArgument(0));
+
+        // when
+        var added = linkService.addLink(1, dto);
+
+        // then
+        assertEquals(List.of(8), added.getFundingPartIds());
+        assertEquals(1,
+            fundingPart.getProjectResearchInfrastructure().getResearchInfrastructureId());
+        verify(fundingPartRepository).save(fundingPart);
+    }
+
+    @Test
+    void shouldRejectFundingPartOfAnotherProject() {
+        // given
+        var dto = dto(3);
+        dto.setFundingPartIds(List.of(8));
+        when(projectService.findOne(3)).thenReturn(project(3));
+        when(fundingPartRepository.findById(8)).thenReturn(Optional.of(fundingPart(4)));
+        when(projectResearchInfrastructureRepository.save(any()))
+            .thenAnswer(invocation -> invocation.getArgument(0));
+
+        // when / then
+        var exception =
+            assertThrows(ValidationException.class, () -> linkService.addLink(1, dto));
+        assertEquals("fundingPartNotFromProjectMessage", exception.getMessage());
+        verify(fundingPartRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldRejectFundingPartAllocatedToDocument() {
+        // given
+        var fundingPart = fundingPart(3);
+        fundingPart.setProjectDocument(new ProjectDocument());
+        var dto = dto(3);
+        dto.setFundingPartIds(List.of(8));
+        when(projectService.findOne(3)).thenReturn(project(3));
+        when(fundingPartRepository.findById(8)).thenReturn(Optional.of(fundingPart));
+        when(projectResearchInfrastructureRepository.save(any()))
+            .thenAnswer(invocation -> invocation.getArgument(0));
+
+        // when / then
+        var exception =
+            assertThrows(ValidationException.class, () -> linkService.addLink(1, dto));
+        assertEquals("fundingPartAlreadyAllocatedMessage", exception.getMessage());
+    }
+
+    @Test
+    void shouldRejectFundingPartAllocatedToAnotherLink() {
+        // given
+        var otherLink = link();
+        otherLink.setId(11);
+        var fundingPart = fundingPart(3);
+        fundingPart.setProjectResearchInfrastructure(otherLink);
+        var dto = dto(3);
+        dto.setFundingPartIds(List.of(8));
+        when(projectResearchInfrastructureRepository.findById(10)).thenReturn(Optional.of(link()));
+        when(projectService.findOne(3)).thenReturn(project(3));
+        when(fundingPartRepository.findById(8)).thenReturn(Optional.of(fundingPart));
+
+        // when / then
+        var exception =
+            assertThrows(ValidationException.class, () -> linkService.updateLink(1, 10, dto));
+        assertEquals("fundingPartAlreadyAllocatedMessage", exception.getMessage());
+    }
+
+    @Test
+    void shouldKeepFundingPartAlreadyOnSameLink() {
+        // given
+        var link = link();
+        var fundingPart = fundingPart(3);
+        fundingPart.setProjectResearchInfrastructure(link);
+        link.getFundingParts().add(fundingPart);
+        var dto = dto(3);
+        dto.setFundingPartIds(List.of(8));
+        when(projectResearchInfrastructureRepository.findById(10)).thenReturn(Optional.of(link));
+        when(projectService.findOne(3)).thenReturn(project(3));
+        when(fundingPartRepository.findById(8)).thenReturn(Optional.of(fundingPart));
+
+        // when
+        linkService.updateLink(1, 10, dto);
+
+        // then
+        assertEquals(link, fundingPart.getProjectResearchInfrastructure());
+        assertEquals(1, link.getFundingParts().size());
+    }
+
+    @Test
+    void shouldUnlinkFundingPartRemovedFromLink() {
+        // given
+        var link = link();
+        var fundingPart = fundingPart(3);
+        fundingPart.setProjectResearchInfrastructure(link);
+        link.getFundingParts().add(fundingPart);
+        when(projectResearchInfrastructureRepository.findById(10)).thenReturn(Optional.of(link));
+        when(projectService.findOne(3)).thenReturn(project(3));
+
+        // when
+        linkService.updateLink(1, 10, dto(3));
+
+        // then
+        assertNull(fundingPart.getProjectResearchInfrastructure());
+        assertFalse(fundingPart.getDeleted());
+        assertTrue(link.getFundingParts().isEmpty());
+        verify(fundingPartRepository).save(fundingPart);
+    }
+
+    @Test
+    void shouldRejectMissingFundingPart() {
+        // given
+        var dto = dto(3);
+        dto.setFundingPartIds(List.of(99));
+        when(projectService.findOne(3)).thenReturn(project(3));
+        when(fundingPartRepository.findById(99)).thenReturn(Optional.empty());
+        when(projectResearchInfrastructureRepository.save(any()))
+            .thenAnswer(invocation -> invocation.getArgument(0));
+
+        // when / then
+        assertThrows(NotFoundException.class, () -> linkService.addLink(1, dto));
+    }
+
+    @Test
+    void shouldUnlinkFundingPartsWhenLinkIsDeleted() {
+        // given
+        var link = link();
+        var fundingPart = fundingPart(3);
+        fundingPart.setProjectResearchInfrastructure(link);
+        link.getFundingParts().add(fundingPart);
+        when(projectResearchInfrastructureRepository.findById(10)).thenReturn(Optional.of(link));
+
+        // when
+        linkService.deleteLink(1, 10);
+
+        // then
+        assertNull(fundingPart.getProjectResearchInfrastructure());
+        assertTrue(link.getDeleted());
     }
 
     @Test

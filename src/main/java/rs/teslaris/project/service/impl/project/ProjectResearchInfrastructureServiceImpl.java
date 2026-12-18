@@ -1,5 +1,6 @@
 package rs.teslaris.project.service.impl.project;
 
+import jakarta.validation.ValidationException;
 import java.util.List;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
@@ -23,7 +24,9 @@ import rs.teslaris.core.service.interfaces.project.ProjectResearchInfrastructure
 import rs.teslaris.core.util.exceptionhandling.exception.DateRangeException;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.project.converter.project.ProjectResearchInfrastructureConverter;
+import rs.teslaris.project.model.funding.FundingPart;
 import rs.teslaris.project.model.project.ProjectResearchInfrastructure;
+import rs.teslaris.project.repository.funding.FundingPartRepository;
 import rs.teslaris.project.repository.project.ProjectResearchInfrastructureRepository;
 import rs.teslaris.project.service.interfaces.project.ProjectService;
 
@@ -44,6 +47,8 @@ public class ProjectResearchInfrastructureServiceImpl
     private final DocumentFileService documentFileService;
 
     private final OrganisationUnitService organisationUnitService;
+
+    private final FundingPartRepository fundingPartRepository;
 
 
     @Override
@@ -68,8 +73,10 @@ public class ProjectResearchInfrastructureServiceImpl
         link.setResearchInfrastructureId(researchInfrastructureId);
         link.setApproveStatus(ApproveStatus.APPROVED);
         setCommonFields(link, dto);
+        var savedLink = save(link);
+        linkFundingParts(savedLink, dto.getFundingPartIds());
 
-        return ProjectResearchInfrastructureConverter.toDTO(save(link));
+        return ProjectResearchInfrastructureConverter.toDTO(savedLink);
     }
 
     @Override
@@ -78,13 +85,15 @@ public class ProjectResearchInfrastructureServiceImpl
         var link = findOwnLink(researchInfrastructureId, linkId);
         link.getRelationDescription().clear();
         setCommonFields(link, dto);
+        linkFundingParts(link, dto.getFundingPartIds());
 
         save(link);
     }
 
     @Override
     public void deleteLink(Integer researchInfrastructureId, Integer linkId) {
-        findOwnLink(researchInfrastructureId, linkId);
+        var link = findOwnLink(researchInfrastructureId, linkId);
+        linkFundingParts(link, List.of());
         delete(linkId);
     }
 
@@ -152,6 +161,51 @@ public class ProjectResearchInfrastructureServiceImpl
         link.setProvidedBy(null);
         if (Objects.nonNull(dto.getProvidedById())) {
             link.setProvidedBy(organisationUnitService.findOne(dto.getProvidedById()));
+        }
+    }
+
+    private void linkFundingParts(ProjectResearchInfrastructure link,
+                                  List<Integer> fundingPartIds) {
+        var requestedParts = Objects.requireNonNullElse(fundingPartIds, List.<Integer>of())
+            .stream()
+            .distinct()
+            .map(fundingPartId -> fundingPartRepository.findById(fundingPartId)
+                .orElseThrow(() -> new NotFoundException("Funding part does not exist.")))
+            .toList();
+        requestedParts.forEach(fundingPart -> validateAllocation(link, fundingPart));
+
+        var requestedIds = requestedParts.stream().map(FundingPart::getId).toList();
+        link.getFundingParts().stream()
+            .filter(fundingPart -> !requestedIds.contains(fundingPart.getId()))
+            .toList()
+            .forEach(fundingPart -> {
+                fundingPart.setProjectResearchInfrastructure(null);
+                fundingPartRepository.save(fundingPart);
+                link.getFundingParts().remove(fundingPart);
+            });
+
+        requestedParts.forEach(fundingPart -> {
+            fundingPart.setProjectResearchInfrastructure(link);
+            fundingPartRepository.save(fundingPart);
+            link.getFundingParts().add(fundingPart);
+        });
+    }
+
+    private void validateAllocation(ProjectResearchInfrastructure link, FundingPart fundingPart) {
+        var funding = fundingPart.getFunding();
+        if (Objects.isNull(funding) || Objects.isNull(funding.getProject()) ||
+            !funding.getProject().getId().equals(link.getProject().getId())) {
+            throw new ValidationException("fundingPartNotFromProjectMessage");
+        }
+
+        var allocatedLink = fundingPart.getProjectResearchInfrastructure();
+        if (Objects.nonNull(fundingPart.getProjectEvent()) ||
+            Objects.nonNull(fundingPart.getFundingApplication()) ||
+            Objects.nonNull(fundingPart.getProjectDocument()) ||
+            Objects.nonNull(fundingPart.getPersonContribution()) ||
+            Objects.nonNull(fundingPart.getOrganisationUnitContribution()) ||
+            (Objects.nonNull(allocatedLink) && !allocatedLink.getId().equals(link.getId()))) {
+            throw new ValidationException("fundingPartAlreadyAllocatedMessage");
         }
     }
 }
