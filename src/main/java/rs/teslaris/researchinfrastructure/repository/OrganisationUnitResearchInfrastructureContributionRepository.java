@@ -1,5 +1,6 @@
 package rs.teslaris.researchinfrastructure.repository;
 
+import java.util.Collection;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
@@ -11,4 +12,8 @@ public interface OrganisationUnitResearchInfrastructureContributionRepository
 
     List<OrganisationUnitResearchInfrastructureContribution>
     findAllByResearchInfrastructureIdOrderByOrderNumberAsc(Integer researchInfrastructureId);
+
+    List<OrganisationUnitResearchInfrastructureContribution>
+    findAllByResearchInfrastructureIdInAndOrganisationUnitIdInOrderByOrderNumberAsc(
+        Collection<Integer> researchInfrastructureIds, Collection<Integer> organisationUnitIds);
 }

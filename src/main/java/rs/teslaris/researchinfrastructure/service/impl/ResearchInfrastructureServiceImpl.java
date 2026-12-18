@@ -7,9 +7,11 @@ import co.elastic.clients.elasticsearch._types.query_dsl.TermsQuery;
 import jakarta.validation.ValidationException;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
@@ -54,7 +56,9 @@ import rs.teslaris.core.util.persistence.IdentifierUtil;
 import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.core.util.visibility.PublicVisibility;
 import rs.teslaris.core.util.visibility.PublicVisibilityQueries;
+import rs.teslaris.researchinfrastructure.converter.OrganisationUnitResearchInfrastructureContributionConverter;
 import rs.teslaris.researchinfrastructure.converter.ResearchInfrastructureConverter;
+import rs.teslaris.researchinfrastructure.dto.OrganisationUnitResearchInfrastructureContributionDTO;
 import rs.teslaris.researchinfrastructure.dto.OrganisationUnitResearchInfrastructureDTO;
 import rs.teslaris.researchinfrastructure.dto.ResearchInfrastructureDTO;
 import rs.teslaris.researchinfrastructure.dto.ResearchInfrastructureResponseDTO;
@@ -64,6 +68,7 @@ import rs.teslaris.researchinfrastructure.model.ResearchInfrastructure;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureAssociationPath;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureKind;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureType;
+import rs.teslaris.researchinfrastructure.repository.OrganisationUnitResearchInfrastructureContributionRepository;
 import rs.teslaris.researchinfrastructure.repository.ResearchInfrastructureRelationRepository;
 import rs.teslaris.researchinfrastructure.repository.ResearchInfrastructureRepository;
 import rs.teslaris.researchinfrastructure.repository.ResearchInfrastructureTypeRepository;
@@ -100,6 +105,9 @@ public class ResearchInfrastructureServiceImpl extends JPAServiceImpl<ResearchIn
     private final OrganisationUnitAssociationConfigurationService associationConfigurationService;
 
     private final OrganisationUnitService organisationUnitService;
+
+    private final OrganisationUnitResearchInfrastructureContributionRepository
+        organisationUnitContributionRepository;
 
 
     @Override
@@ -202,11 +210,38 @@ public class ResearchInfrastructureServiceImpl extends JPAServiceImpl<ResearchIn
             return bq.minimumShouldMatch("1");
         })._toQuery();
 
-        return searchService.runQuery(
-                PublicVisibilityQueries.restrictForAnonymous(associationQuery),
-                pageable, ResearchInfrastructureIndex.class, "research_infrastructure")
-            .map(index -> new OrganisationUnitResearchInfrastructureDTO(index,
-                resolveAssociationPath(index, indirectFields.values(), subHierarchyIds)));
+        var page = searchService.runQuery(
+            PublicVisibilityQueries.restrictForAnonymous(associationQuery),
+            pageable, ResearchInfrastructureIndex.class, "research_infrastructure");
+        var directContributions =
+            findDirectContributions(page.getContent(), subHierarchyIds);
+
+        return page.map(index -> new OrganisationUnitResearchInfrastructureDTO(index,
+            resolveAssociationPath(index, indirectFields.values(), subHierarchyIds),
+            directContributions.getOrDefault(index.getDatabaseId(), List.of())));
+    }
+
+    private Map<Integer, List<OrganisationUnitResearchInfrastructureContributionDTO>>
+    findDirectContributions(List<ResearchInfrastructureIndex> indexes,
+                            Set<Integer> subHierarchyIds) {
+        var researchInfrastructureIds = indexes.stream()
+            .map(ResearchInfrastructureIndex::getDatabaseId)
+            .filter(Objects::nonNull)
+            .toList();
+
+        if (researchInfrastructureIds.isEmpty()) {
+            return new HashMap<>();
+        }
+
+        return organisationUnitContributionRepository
+            .findAllByResearchInfrastructureIdInAndOrganisationUnitIdInOrderByOrderNumberAsc(
+                researchInfrastructureIds, subHierarchyIds)
+            .stream()
+            .collect(Collectors.groupingBy(
+                contribution -> contribution.getResearchInfrastructure().getId(),
+                Collectors.mapping(
+                    OrganisationUnitResearchInfrastructureContributionConverter::toDTO,
+                    Collectors.toList())));
     }
 
     private ResearchInfrastructureAssociationPath resolveAssociationPath(

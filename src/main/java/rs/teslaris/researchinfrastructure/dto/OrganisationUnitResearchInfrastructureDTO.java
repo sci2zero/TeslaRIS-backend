@@ -1,5 +1,7 @@
 package rs.teslaris.researchinfrastructure.dto;
 
+import java.util.ArrayList;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -16,4 +18,7 @@ public class OrganisationUnitResearchInfrastructureDTO {
     private ResearchInfrastructureIndex researchInfrastructure;
 
     private ResearchInfrastructureAssociationPath associationPath;
+
+    private List<OrganisationUnitResearchInfrastructureContributionDTO> directContributions =
+        new ArrayList<>();
 }
