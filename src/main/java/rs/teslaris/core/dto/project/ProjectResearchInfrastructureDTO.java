@@ -11,6 +11,7 @@ import lombok.Setter;
 import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
+import rs.teslaris.core.dto.funding.FundingPartDTO;
 import rs.teslaris.core.model.project.ProjectResearchInfrastructureType;
 
 @Getter
@@ -39,6 +40,14 @@ public class ProjectResearchInfrastructureDTO {
 
     @Valid
     private List<MultilingualContentDTO> relationDescription = new ArrayList<>();
+
+    private Integer providedById;
+
+    private List<MultilingualContentDTO> providedByName = new ArrayList<>();
+
+    private List<Integer> fundingPartIds = new ArrayList<>();
+
+    private List<FundingPartDTO> fundingParts = new ArrayList<>();
 
     private List<DocumentFileResponseDTO> proofs = new ArrayList<>();
 }

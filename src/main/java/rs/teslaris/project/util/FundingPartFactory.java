@@ -17,6 +17,7 @@ import rs.teslaris.project.repository.project.OrganisationUnitProjectContributio
 import rs.teslaris.project.repository.project.PersonProjectContributionRepository;
 import rs.teslaris.project.repository.project.ProjectDocumentRepository;
 import rs.teslaris.project.repository.project.ProjectEventRepository;
+import rs.teslaris.project.repository.project.ProjectResearchInfrastructureRepository;
 
 @Component
 @RequiredArgsConstructor
@@ -38,6 +39,8 @@ public class FundingPartFactory {
 
     private final OrganisationUnitProjectContributionRepository
         organisationUnitProjectContributionRepository;
+
+    private final ProjectResearchInfrastructureRepository projectResearchInfrastructureRepository;
 
     public FundingPart buildFundingPart(FundingPartDTO dto) {
         var fundingPart = new FundingPart();
@@ -95,6 +98,11 @@ public class FundingPartFactory {
                 resolve(dto.getOrganisationUnitProjectContributionId(),
                     organisationUnitProjectContributionRepository::findById,
                     "OrganisationUnitProjectContribution"));
+        } else if (Objects.nonNull(dto.getProjectResearchInfrastructureId())) {
+            fundingPart.setProjectResearchInfrastructure(
+                resolve(dto.getProjectResearchInfrastructureId(),
+                    projectResearchInfrastructureRepository::findById,
+                    "ProjectResearchInfrastructure"));
         }
     }
 
@@ -104,6 +112,7 @@ public class FundingPartFactory {
         fundingPart.setFundingApplication(null);
         fundingPart.setPersonContribution(null);
         fundingPart.setOrganisationUnitContribution(null);
+        fundingPart.setProjectResearchInfrastructure(null);
     }
 
     private <T> T resolve(Integer id, Function<Integer, Optional<T>> lookup, String entityName) {

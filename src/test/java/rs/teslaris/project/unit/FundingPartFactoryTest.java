@@ -32,12 +32,14 @@ import rs.teslaris.project.model.project.OrganisationUnitProjectContribution;
 import rs.teslaris.project.model.project.PersonProjectContribution;
 import rs.teslaris.project.model.project.ProjectDocument;
 import rs.teslaris.project.model.project.ProjectEvent;
+import rs.teslaris.project.model.project.ProjectResearchInfrastructure;
 import rs.teslaris.project.repository.funding.FundingApplicationRepository;
 import rs.teslaris.project.repository.funding.FundingRepository;
 import rs.teslaris.project.repository.project.OrganisationUnitProjectContributionRepository;
 import rs.teslaris.project.repository.project.PersonProjectContributionRepository;
 import rs.teslaris.project.repository.project.ProjectDocumentRepository;
 import rs.teslaris.project.repository.project.ProjectEventRepository;
+import rs.teslaris.project.repository.project.ProjectResearchInfrastructureRepository;
 import rs.teslaris.project.util.FundingPartFactory;
 
 @SpringBootTest
@@ -67,6 +69,9 @@ public class FundingPartFactoryTest {
     @Mock
     private OrganisationUnitProjectContributionRepository
         organisationUnitProjectContributionRepository;
+
+    @Mock
+    private ProjectResearchInfrastructureRepository projectResearchInfrastructureRepository;
 
     @InjectMocks
     private FundingPartFactory fundingPartFactory;
@@ -204,6 +209,73 @@ public class FundingPartFactoryTest {
         verify(organisationUnitProjectContributionRepository).findById(4);
 
         assertThat(result.getOrganisationUnitContribution()).isEqualTo(contribution);
+    }
+
+    @Test
+    public void shouldBuildFundingPartWithProjectResearchInfrastructureSuccessfully() {
+        // given
+        fundingPartDTO.setProjectResearchInfrastructureId(6);
+
+        var link = new ProjectResearchInfrastructure();
+        link.setId(6);
+
+        when(projectResearchInfrastructureRepository.findById(6)).thenReturn(Optional.of(link));
+
+        // when
+        var result = fundingPartFactory.buildFundingPart(fundingPartDTO);
+
+        // then
+        verify(projectResearchInfrastructureRepository).findById(6);
+
+        assertThat(result.getProjectResearchInfrastructure()).isEqualTo(link);
+    }
+
+    @Test
+    public void shouldKeepProjectResearchInfrastructureWhenUpdatingPart() {
+        // given
+        var link = new ProjectResearchInfrastructure();
+        link.setId(6);
+
+        var existingFundingPart = new FundingPart();
+        existingFundingPart.setId(1);
+        existingFundingPart.setAmount(new MonetaryAmount());
+        existingFundingPart.setProjectResearchInfrastructure(link);
+
+        fundingPartDTO.setProjectResearchInfrastructureId(6);
+
+        when(projectResearchInfrastructureRepository.findById(6)).thenReturn(Optional.of(link));
+
+        // when
+        fundingPartFactory.setCommonFields(existingFundingPart, fundingPartDTO);
+
+        // then
+        assertThat(existingFundingPart.getProjectResearchInfrastructure()).isEqualTo(link);
+    }
+
+    @Test
+    public void shouldClearProjectResearchInfrastructureWhenSwitchingToAnotherTarget() {
+        // given
+        var link = new ProjectResearchInfrastructure();
+        link.setId(6);
+
+        var existingFundingPart = new FundingPart();
+        existingFundingPart.setId(1);
+        existingFundingPart.setAmount(new MonetaryAmount());
+        existingFundingPart.setProjectResearchInfrastructure(link);
+
+        fundingPartDTO.setProjectDocumentId(3);
+
+        var projectDocument = new ProjectDocument();
+        projectDocument.setId(3);
+
+        when(projectDocumentRepository.findById(3)).thenReturn(Optional.of(projectDocument));
+
+        // when
+        fundingPartFactory.setCommonFields(existingFundingPart, fundingPartDTO);
+
+        // then
+        assertThat(existingFundingPart.getProjectResearchInfrastructure()).isNull();
+        assertThat(existingFundingPart.getProjectDocument()).isEqualTo(projectDocument);
     }
 
     @Test

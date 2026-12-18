@@ -32,6 +32,10 @@ public class FundingPartConverter {
             dto.setOrganisationUnitProjectContributionId(
                 fundingPart.getOrganisationUnitContribution().getId());
         }
+        if (Objects.nonNull(fundingPart.getProjectResearchInfrastructure())) {
+            dto.setProjectResearchInfrastructureId(
+                fundingPart.getProjectResearchInfrastructure().getId());
+        }
 
         dto.setDescription(MultilingualContentConverter.getMultilingualContentDTO(
             fundingPart.getDescription()));

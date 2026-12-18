@@ -4,7 +4,9 @@ import java.util.Objects;
 import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.commontypes.MultilingualContentConverter;
 import rs.teslaris.core.converter.document.DocumentFileConverter;
+import rs.teslaris.core.dto.funding.FundingPartDTO;
 import rs.teslaris.core.dto.project.ProjectResearchInfrastructureDTO;
+import rs.teslaris.project.converter.funding.FundingPartConverter;
 import rs.teslaris.project.model.project.ProjectResearchInfrastructure;
 
 public class ProjectResearchInfrastructureConverter {
@@ -28,6 +30,16 @@ public class ProjectResearchInfrastructureConverter {
         dto.setRelationDescription(
             MultilingualContentConverter.getMultilingualContentDTO(
                 link.getRelationDescription()));
+        if (Objects.nonNull(link.getProvidedBy())) {
+            dto.setProvidedById(link.getProvidedBy().getId());
+            dto.setProvidedByName(
+                MultilingualContentConverter.getMultilingualContentDTO(
+                    link.getProvidedBy().getName()));
+        }
+
+        dto.setFundingParts(
+            link.getFundingParts().stream().map(FundingPartConverter::toDTO).toList());
+        dto.setFundingPartIds(dto.getFundingParts().stream().map(FundingPartDTO::getId).toList());
         dto.setProofs(link.getProofs().stream().map(DocumentFileConverter::toDTO).toList());
 
         return dto;

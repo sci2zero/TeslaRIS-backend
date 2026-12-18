@@ -26,12 +26,14 @@ import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.LanguageTag;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.document.DocumentFile;
+import rs.teslaris.core.model.institution.OrganisationUnit;
 import rs.teslaris.core.model.project.ProjectResearchInfrastructureType;
 import rs.teslaris.core.service.interfaces.commontypes.MultilingualContentService;
 import rs.teslaris.core.service.interfaces.document.DocumentFileService;
 import rs.teslaris.core.util.exceptionhandling.exception.DateRangeException;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.project.converter.project.ProjectResearchInfrastructureConverter;
+import rs.teslaris.project.model.funding.FundingPart;
 import rs.teslaris.project.model.project.Project;
 import rs.teslaris.project.model.project.ProjectResearchInfrastructure;
 import rs.teslaris.project.repository.project.ProjectResearchInfrastructureRepository;
@@ -217,6 +219,43 @@ public class ProjectResearchInfrastructureServiceTest {
         assertNull(dto.getDateTo());
         assertTrue(dto.getRelationDescription().isEmpty());
         assertEquals("file-5", dto.getProofs().getFirst().getServerFilename());
+    }
+
+    @Test
+    void shouldConvertLinkWithProviderAndFundingParts() {
+        // given
+        var link = link();
+
+        var provider = new OrganisationUnit();
+        provider.setId(7);
+        provider.setName(Set.of(content("Faculty of Sciences")));
+        link.setProvidedBy(provider);
+
+        var fundingPart = new FundingPart();
+        fundingPart.setId(8);
+        fundingPart.setProjectResearchInfrastructure(link);
+        link.getFundingParts().add(fundingPart);
+
+        // when
+        var dto = ProjectResearchInfrastructureConverter.toDTO(link);
+
+        // then
+        assertEquals(7, dto.getProvidedById());
+        assertEquals("Faculty of Sciences", dto.getProvidedByName().getFirst().getContent());
+        assertEquals(List.of(8), dto.getFundingPartIds());
+        assertEquals(10, dto.getFundingParts().getFirst().getProjectResearchInfrastructureId());
+    }
+
+    @Test
+    void shouldConvertLinkWithoutProviderOrFundingParts() {
+        // when
+        var dto = ProjectResearchInfrastructureConverter.toDTO(link());
+
+        // then
+        assertNull(dto.getProvidedById());
+        assertTrue(dto.getProvidedByName().isEmpty());
+        assertTrue(dto.getFundingPartIds().isEmpty());
+        assertTrue(dto.getFundingParts().isEmpty());
     }
 
     @Test

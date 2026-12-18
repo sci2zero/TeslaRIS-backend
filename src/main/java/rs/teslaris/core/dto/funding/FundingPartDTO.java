@@ -42,4 +42,6 @@ public class FundingPartDTO {
     private Integer personProjectContributionId;
 
     private Integer organisationUnitProjectContributionId;
+
+    private Integer projectResearchInfrastructureId;
 }
