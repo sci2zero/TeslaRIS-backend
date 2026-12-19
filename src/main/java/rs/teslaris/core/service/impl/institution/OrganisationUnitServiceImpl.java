@@ -44,6 +44,7 @@ import rs.teslaris.core.applicationevent.PublicVisibilityChangedEvent;
 import rs.teslaris.core.applicationevent.RevisionCreateEvent;
 import rs.teslaris.core.applicationevent.RevisionType;
 import rs.teslaris.core.configuration.CachingConfiguration;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.commontypes.GeoLocationConverter;
 import rs.teslaris.core.converter.institution.OrganisationUnitConverter;
 import rs.teslaris.core.converter.institution.RelationConverter;
@@ -63,6 +64,7 @@ import rs.teslaris.core.indexmodel.OrganisationUnitIndex;
 import rs.teslaris.core.indexrepository.OrganisationUnitIndexRepository;
 import rs.teslaris.core.indexrepository.UserAccountIndexRepository;
 import rs.teslaris.core.model.commontypes.ApproveStatus;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.commontypes.ProfilePhotoOrLogo;
 import rs.teslaris.core.model.commontypes.ResearchArea;
@@ -861,11 +863,13 @@ public class OrganisationUnitServiceImpl extends JPAServiceImpl<OrganisationUnit
         organisationUnit.setStartup(
             Objects.requireNonNullElse(organisationUnitDTO.getStartup(), false));
         organisationUnit.setNumberOfEmployees(organisationUnitDTO.getNumberOfEmployees());
-        organisationUnit.setDateEstablished(organisationUnitDTO.getDateEstablished());
-        organisationUnit.setDateDissolved(organisationUnitDTO.getDateDissolved());
+        organisationUnit.setDateEstablished(
+            FlexibleDateConverter.fromDTONullable(organisationUnitDTO.getDateEstablished()));
+        organisationUnit.setDateDissolved(
+            FlexibleDateConverter.fromDTONullable(organisationUnitDTO.getDateDissolved()));
 
         if (Objects.nonNull(organisationUnit.getDateDissolved()) &&
-            organisationUnit.getDateDissolved().isBefore(LocalDate.now())) {
+            !FlexibleDate.isActiveOn(null, organisationUnit.getDateDissolved(), LocalDate.now())) {
             organisationUnit.setActive(false);
         } else {
             organisationUnit.setActive(
@@ -1522,8 +1526,8 @@ public class OrganisationUnitServiceImpl extends JPAServiceImpl<OrganisationUnit
             relationDTO.getTargetAffiliationStatement()));
 
         relation.setRelationType(relationDTO.getRelationType());
-        relation.setDateFrom(relationDTO.getDateFrom());
-        relation.setDateTo(relationDTO.getDateTo());
+        relation.setDateFrom(FlexibleDateConverter.fromDTONullable(relationDTO.getDateFrom()));
+        relation.setDateTo(FlexibleDateConverter.fromDTONullable(relationDTO.getDateTo()));
 
         relation.setSourceOrganisationUnit(
             findOrganisationUnitById(relationDTO.getSourceOrganisationUnitId()));

@@ -26,6 +26,7 @@ import org.apache.jena.vocabulary.RDFS;
 import org.springframework.context.MessageSource;
 import org.springframework.context.NoSuchMessageException;
 import org.springframework.core.io.ClassPathResource;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.person.DegreeType;
 import rs.teslaris.core.util.persistence.IdentifierUtil;
 import rs.teslaris.core.util.search.StringUtil;
@@ -317,6 +318,28 @@ public final class VivoRdfSupport {
         if (Objects.nonNull(end)) {
             interval.addProperty(model.createProperty(VIVO + "end"),
                 addDateTimeValue(model, uri + "-end", end));
+        }
+    }
+
+    public static void addDateTimeInterval(Model model, Resource subject, String uri,
+                                           FlexibleDate start, FlexibleDate end) {
+        var startValue = addPartialDateTimeValue(model, uri + "-start",
+            FlexibleDate.toISOString(start));
+        var endValue = addPartialDateTimeValue(model, uri + "-end", FlexibleDate.toISOString(end));
+
+        if (Objects.isNull(startValue) && Objects.isNull(endValue)) {
+            return;
+        }
+
+        var interval = model.createResource(uri + "-interval");
+        interval.addProperty(RDF.type, model.createResource(VIVO + "DateTimeInterval"));
+        subject.addProperty(model.createProperty(VIVO + "dateTimeInterval"), interval);
+
+        if (Objects.nonNull(startValue)) {
+            interval.addProperty(model.createProperty(VIVO + "start"), startValue);
+        }
+        if (Objects.nonNull(endValue)) {
+            interval.addProperty(model.createProperty(VIVO + "end"), endValue);
         }
     }
 

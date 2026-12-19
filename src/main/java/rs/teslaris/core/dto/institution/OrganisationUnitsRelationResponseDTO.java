@@ -1,11 +1,11 @@
 package rs.teslaris.core.dto.institution;
 
-import java.time.LocalDate;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
 import rs.teslaris.core.model.institution.OrganisationUnitRelationType;
@@ -24,9 +24,9 @@ public class OrganisationUnitsRelationResponseDTO {
 
     private OrganisationUnitRelationType relationType;
 
-    private LocalDate dateFrom;
+    private FlexibleDateDTO dateFrom;
 
-    private LocalDate dateTo;
+    private FlexibleDateDTO dateTo;
 
     private List<DocumentFileResponseDTO> proofs;
 

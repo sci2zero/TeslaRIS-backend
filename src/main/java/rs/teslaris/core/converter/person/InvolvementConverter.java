@@ -9,6 +9,7 @@ import rs.teslaris.core.dto.person.involvement.EducationDTO;
 import rs.teslaris.core.dto.person.involvement.EmploymentDTO;
 import rs.teslaris.core.dto.person.involvement.InvolvementDTO;
 import rs.teslaris.core.dto.person.involvement.MembershipDTO;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.person.Education;
 import rs.teslaris.core.model.person.Employment;
 import rs.teslaris.core.model.person.Involvement;
@@ -149,9 +150,9 @@ public class InvolvementConverter {
             involvement.getDescription()));
         dto.setKeywords(MultilingualContentConverter.getMultilingualContentDTO(
             involvement.getKeywords()));
-        dto.setPersonBirthDate(
+        dto.setPersonBirthDate(FlexibleDate.toLocalDate(
             Objects.requireNonNullElse(involvement.getPersonInvolved().getPersonalInfo(),
-                new PersonalInfo()).getLocalBirthDate());
+                new PersonalInfo()).getBirthDate()));
 
         involvement.getResearchAreas().forEach(researchArea -> {
             dto.getResearchAreasId().add(researchArea.getId());

@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.springframework.boot.test.context.SpringBootTest;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.institution.OrganisationUnit;
 import rs.teslaris.core.model.person.Employment;
 import rs.teslaris.core.model.person.InvolvementType;
@@ -185,12 +186,12 @@ public class ProjectScopeCalculatorTest {
         project.setDateTo(LocalDate.of(2024, 12, 31));
 
         var person = personContribution(1);
-        person.setDateFrom(LocalDate.of(2021, 6, 1));
-        person.setDateTo(LocalDate.of(2023, 12, 31));
+        person.setDateFrom(new FlexibleDate(2021, 6, 1));
+        person.setDateTo(new FlexibleDate(2023, 12, 31));
         project.getPersons().add(person);
 
         var organisation = organisationContribution(5);
-        organisation.setDateFrom(LocalDate.of(2023, 1, 1));
+        organisation.setDateFrom(new FlexibleDate(2023, 1, 1));
         project.getOrganisations().add(organisation);
 
         // when
@@ -334,7 +335,7 @@ public class ProjectScopeCalculatorTest {
         project.setDateTo(LocalDate.of(2024, 12, 31));
 
         var person = personContribution(1);
-        person.setDateTo(LocalDate.of(2021, 12, 31));
+        person.setDateTo(new FlexibleDate(2021, 12, 31));
         project.getPersons().add(person);
 
         // when

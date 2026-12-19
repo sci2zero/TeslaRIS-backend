@@ -1,7 +1,7 @@
 package rs.teslaris.assessment.dto;
 
-import java.time.LocalDate;
 import java.util.List;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 
 public record CommissionResponseDTO(
@@ -12,9 +12,9 @@ public record CommissionResponseDTO(
 
     List<String> sources,
 
-    LocalDate assessmentDateFrom,
+    FlexibleDateDTO assessmentDateFrom,
 
-    LocalDate assessmentDateTo,
+    FlexibleDateDTO assessmentDateTo,
 
     String formalDescriptionOfRule,
 

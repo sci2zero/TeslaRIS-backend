@@ -9,6 +9,7 @@ import java.util.Objects;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.document.OrganisationUnitContribution;
 import rs.teslaris.core.model.document.PersonContribution;
 import rs.teslaris.core.model.institution.OrganisationUnit;
@@ -107,7 +108,8 @@ public class ProjectScopeCalculator {
             .forEach(contribution -> addParticipation(participations, project,
                 contribution.getPerson().getId(), null,
                 contribution.getInstitutions().stream().map(OrganisationUnit::getId).toList(),
-                contribution.getDateFrom(), contribution.getDateTo()));
+                FlexibleDate.toLocalDate(contribution.getDateFrom()),
+                FlexibleDate.toLocalDateEnd(contribution.getDateTo())));
 
         project.getOrganisations().stream()
             .filter(contribution -> Objects.nonNull(contribution.getOrganisationUnit()) &&
@@ -115,7 +117,8 @@ public class ProjectScopeCalculator {
             .forEach(contribution -> addParticipation(participations, project, null,
                 contribution.getOrganisationUnit().getId(),
                 List.of(contribution.getOrganisationUnit().getId()),
-                contribution.getDateFrom(), contribution.getDateTo()));
+                FlexibleDate.toLocalDate(contribution.getDateFrom()),
+                FlexibleDate.toLocalDateEnd(contribution.getDateTo())));
 
         return participations;
     }

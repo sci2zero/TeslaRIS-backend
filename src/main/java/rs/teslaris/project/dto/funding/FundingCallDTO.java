@@ -47,6 +47,7 @@ public class FundingCallDTO {
     private Set<FundingType> fundingTypes = new HashSet<>();
 
     @NotNull(message = "You have to provide contributors list.")
+    @Valid
     private List<PersonFundingCallContributionDTO> contributors = new ArrayList<>();
 
     private MonetaryAmountDTO monetaryAmount;

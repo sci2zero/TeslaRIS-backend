@@ -1,7 +1,5 @@
 package rs.teslaris.migrator.converter.hydrator;
 
-import java.time.DateTimeException;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -17,9 +15,12 @@ import java.util.function.Supplier;
 import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.person.ImportPersonDTO;
 import rs.teslaris.core.dto.person.LanguageKnowledgeDTO;
 import rs.teslaris.core.dto.person.PersonNameDTO;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.person.LanguageLevel;
 import rs.teslaris.core.model.person.PersonNameType;
 import rs.teslaris.core.model.person.Sex;
@@ -169,7 +170,7 @@ public class HydratorPersonConverter
         dto.setOtherNames(otherNames(personInfo, info.citationNames(), personName));
 
         // CW-001-MAP-000020…000022
-        dto.setLocalBirthDate(birthDate(personInfo.dateOfBirth()));
+        dto.setBirthDate(birthDate(personInfo.dateOfBirth()));
         dto.setSex(sex(record, personInfo.gender()));
         logPhotoDropped(record, personInfo.photography());
 
@@ -246,24 +247,26 @@ public class HydratorPersonConverter
     }
 
     // CW-001-MAP-000020: the source keeps the date only when it is public
-    private LocalDate birthDate(HydratorCVModel.DateOfBirth dateOfBirth) {
+    private FlexibleDateDTO birthDate(HydratorCVModel.DateOfBirth dateOfBirth) {
         if (Objects.isNull(dateOfBirth) || !isPublic(dateOfBirth.privacyLevel())) {
             return null;
         }
 
-        var year = conversionUtil.parseInteger(dateOfBirth.year());
-        var month = conversionUtil.parseInteger(dateOfBirth.month());
-        var day = conversionUtil.parseInteger(dateOfBirth.day());
+        var year = positiveOrNull(conversionUtil.parseInteger(dateOfBirth.year()));
+        var month = positiveOrNull(conversionUtil.parseInteger(dateOfBirth.month()));
+        var day = Objects.isNull(month) ? null :
+            positiveOrNull(conversionUtil.parseInteger(dateOfBirth.day()));
 
-        if (Objects.isNull(year) || Objects.isNull(month) || Objects.isNull(day)) {
+        if (Objects.isNull(year)) {
             return null;
         }
 
-        try {
-            return LocalDate.of(year, month, day);
-        } catch (DateTimeException e) {
-            return null;
-        }
+        var date = new FlexibleDate(year, month, day);
+        return FlexibleDate.isValidCalendarDate(date) ? FlexibleDateConverter.toDTO(date) : null;
+    }
+
+    private Integer positiveOrNull(Integer value) {
+        return Objects.nonNull(value) && value > 0 ? value : null;
     }
 
     // CW-001-MAP-000021

@@ -179,12 +179,19 @@ public class FundingControllerTest extends BaseTest {
             .andExpect(header().exists(HttpHeaders.LINK));
     }
 
+    // Seed fundings have no SciPROJ id, so the blocking fundingSciProjIdMissing rule hides them
+    // from anonymous users.
     @ParameterizedTest
     @EnumSource(LinksetFormat.class)
+    @WithMockUser(username = "test.admin@test.com", password = "testAdmin")
     public void testGetLinkset(LinksetFormat format) throws Exception {
+        String jwtToken = authenticateAdminAndGetToken();
+
         mockMvc.perform(
                 MockMvcRequestBuilders.get(
-                    "http://localhost:8081/api/funding/linkset/{fundingId}/{format}", 1, format))
+                        "http://localhost:8081/api/funding/linkset/{fundingId}/{format}", 1,
+                        format)
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + jwtToken))
             .andExpect(status().isOk())
             .andExpect(header().string(HttpHeaders.CONTENT_TYPE, startsWith(format.getValue())));
     }

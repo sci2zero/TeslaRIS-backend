@@ -31,4 +31,12 @@ public class FlexibleDateConverter {
             dto.text()
         );
     }
+
+    public static FlexibleDate fromDTONullable(FlexibleDateDTO dto) {
+        if (Objects.isNull(dto)) {
+            return null;
+        }
+
+        return fromDTO(dto);
+    }
 }

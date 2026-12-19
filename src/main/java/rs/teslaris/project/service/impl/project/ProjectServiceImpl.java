@@ -29,6 +29,7 @@ import rs.teslaris.core.dto.project.PersonProjectContributionDTO;
 import rs.teslaris.core.dto.project.ProjectDTO;
 import rs.teslaris.core.dto.project.ProjectsRelationDTO;
 import rs.teslaris.core.indexmodel.EntityType;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.MonetaryAmount;
 import rs.teslaris.core.model.commontypes.ResearchArea;
 import rs.teslaris.core.model.person.InvolvementType;
@@ -742,7 +743,7 @@ public class ProjectServiceImpl extends JPAServiceImpl<Project> implements Proje
         return Math.toIntExact(personActivities + organisationActivities);
     }
 
-    private boolean isActivity(LocalDate dateFrom, LocalDate dateTo,
+    private boolean isActivity(FlexibleDate dateFrom, FlexibleDate dateTo,
                                Set<ResearchArea> researchAreas) {
         return Objects.nonNull(dateFrom) || Objects.nonNull(dateTo) ||
             (Objects.nonNull(researchAreas) && !researchAreas.isEmpty());

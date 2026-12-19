@@ -1,5 +1,6 @@
 package rs.teslaris.core.dto.document;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 import java.util.ArrayList;
 import java.util.List;
@@ -24,10 +25,13 @@ public class IntellectualPropertyDTO extends DocumentDTO implements PublishableD
 
     private String number;
 
+    @Valid
     private FlexibleDateDTO dateRequested;
 
+    @Valid
     private FlexibleDateDTO dateFilingPriority;
 
+    @Valid
     private FlexibleDateDTO dateTo;
 
     @Positive(message = "Publisher id cannot be a negative number.")

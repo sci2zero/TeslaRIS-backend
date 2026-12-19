@@ -1,11 +1,14 @@
 package rs.teslaris.core.dto.document;
 
-import java.time.LocalDate;
+import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import rs.teslaris.core.annotation.ValidDateRange;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 
+@ValidDateRange(from = "dateFrom", to = "dateTo")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -16,7 +19,9 @@ public class OrganisationUnitContributionDTO {
 
     private Integer organisationUnitId;
 
-    private LocalDate dateFrom;
+    @Valid
+    private FlexibleDateDTO dateFrom;
 
-    private LocalDate dateTo;
+    @Valid
+    private FlexibleDateDTO dateTo;
 }

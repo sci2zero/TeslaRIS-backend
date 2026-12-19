@@ -19,10 +19,12 @@ import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.springframework.boot.test.context.SpringBootTest;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MonetaryAmountDTO;
 import rs.teslaris.core.dto.funding.FundingPartDTO;
 import rs.teslaris.core.dto.project.PersonProjectContributionDTO;
 import rs.teslaris.core.model.commontypes.ApproveStatus;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.MonetaryAmount;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.institution.OrganisationUnit;
@@ -79,8 +81,8 @@ public class PersonProjectContributionServiceTest {
         dto.setContributionType(PersonProjectContributionType.TEAM_MEMBER);
         dto.setInvestigationRole(PersonProjectInvestigationRole.RESEARCHER);
         dto.setOrderNumber(1);
-        dto.setDateFrom(LocalDate.of(2025, 1, 1));
-        dto.setDateTo(LocalDate.of(2026, 3, 1));
+        dto.setDateFrom(new FlexibleDateDTO(2025, 1, 1, null));
+        dto.setDateTo(new FlexibleDateDTO(2026, 3, 1, null));
         dto.setUris(Set.of("https://example.com/proof"));
         dto.setContributionDescription(List.of());
         dto.setDisplayAffiliationStatement(List.of());
@@ -95,7 +97,7 @@ public class PersonProjectContributionServiceTest {
         var person = new Person();
         person.setId(3);
         person.setName(new PersonName("Ana", "", "Anić",
-            LocalDate.of(1990, 1, 1), null, PersonNameType.CITATION_NAME));
+            new FlexibleDate(1990, 1, 1), null, PersonNameType.CITATION_NAME));
         return person;
     }
 
@@ -135,7 +137,7 @@ public class PersonProjectContributionServiceTest {
         assertEquals(PersonProjectInvestigationRole.RESEARCHER, result.getInvestigationRole());
         assertEquals(1, result.getOrderNumber());
         assertEquals(1, result.getInstitutions().size());
-        assertEquals(LocalDate.of(2025, 1, 1), result.getDateFrom());
+        assertEquals(LocalDate.of(2025, 1, 1), FlexibleDate.toLocalDate(result.getDateFrom()));
         assertTrue(result.getIsMainContributor());
         assertFalse(result.getIsInvitedContributor());
         verify(personService).findOne(3);

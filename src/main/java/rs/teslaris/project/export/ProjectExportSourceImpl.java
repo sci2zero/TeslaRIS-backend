@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import rs.teslaris.core.export.ProjectExportSource;
 import rs.teslaris.core.model.commontypes.AccessLevel;
 import rs.teslaris.core.model.commontypes.BaseEntity;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.ResearchArea;
 import rs.teslaris.project.model.funding.Funding;
 import rs.teslaris.project.model.identifier.FundingIdentifier;
@@ -63,16 +64,18 @@ public class ProjectExportSourceImpl implements ProjectExportSource {
 
         return new PersonContributionRecord(contribution.getPerson(), displayName,
             contribution.getOrderNumber(), contribution.getContributionType(),
-            contribution.getInvestigationRole(), institutionIds, contribution.getDateFrom(),
-            contribution.getDateTo());
+            contribution.getInvestigationRole(), institutionIds,
+            FlexibleDate.toLocalDate(contribution.getDateFrom()),
+            FlexibleDate.toLocalDateEnd(contribution.getDateTo()));
     }
 
     private static OrganisationContributionRecord toRecord(
         OrganisationUnitProjectContribution contribution) {
         return new OrganisationContributionRecord(contribution.getOrganisationUnit(),
             contribution.getDisplayOrganisationUnit(), contribution.getOrderNumber(),
-            contribution.getContributionType(), contribution.getDateFrom(),
-            contribution.getDateTo());
+            contribution.getContributionType(),
+            FlexibleDate.toLocalDate(contribution.getDateFrom()),
+            FlexibleDate.toLocalDateEnd(contribution.getDateTo()));
     }
 
     private static List<Integer> researchAreaIds(Collection<ResearchArea> researchAreas) {

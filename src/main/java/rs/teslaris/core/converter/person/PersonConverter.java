@@ -1,6 +1,5 @@
 package rs.teslaris.core.converter.person;
 
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -11,8 +10,10 @@ import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.commontypes.MultilingualContentConverter;
 import rs.teslaris.core.converter.commontypes.ResearchAreaConverter;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.commontypes.ResearchAreaHierarchyDTO;
 import rs.teslaris.core.dto.person.ContactDTO;
@@ -90,8 +91,10 @@ public class PersonConverter {
             person.getId(),
             new PersonNameDTO(person.getName().getId(), person.getName().getFirstname(),
                 person.getName().getOtherName(),
-                person.getName().getLastname(), person.getName().getDateFrom(),
-                person.getName().getDateTo(), person.getName().getNameType()),
+                person.getName().getLastname(),
+                FlexibleDateConverter.toDTO(person.getName().getDateFrom()),
+                FlexibleDateConverter.toDTO(person.getName().getDateTo()),
+                person.getName().getNameType()),
             getPersonOtherNamesDTO(person.getOtherNames()),
             toPersonalInfoDTO(person),
             MultilingualContentConverter.getMultilingualContentDTO(person.getBiography()),
@@ -143,7 +146,7 @@ public class PersonConverter {
             getPostalAddressDTO(person.getPersonalInfo().getPrivatePostalAddress());
 
         return new PersonalInfoDTO(
-            person.getPersonalInfo().getLocalBirthDate(),
+            FlexibleDateConverter.toDTO(person.getPersonalInfo().getBirthDate()),
             person.getPersonalInfo().getPlaceOfBrith(),
             person.getPersonalInfo().getSex(),
             professionalPostalAddress,
@@ -232,8 +235,9 @@ public class PersonConverter {
                 Comparator.nullsFirst(Integer::compareTo)
             ))
             .map(otherName -> new PersonNameDTO(otherName.getId(), otherName.getFirstname(),
-                otherName.getOtherName(), otherName.getLastname(), otherName.getDateFrom(),
-                otherName.getDateTo(),
+                otherName.getOtherName(), otherName.getLastname(),
+                FlexibleDateConverter.toDTO(otherName.getDateFrom()),
+                FlexibleDateConverter.toDTO(otherName.getDateTo()),
                 Objects.requireNonNullElse(otherName.getNameType(), PersonNameType.DISPLAY_NAME)))
             .collect(Collectors.toCollection(ArrayList::new));
     }
@@ -302,12 +306,14 @@ public class PersonConverter {
             person.getId(),
             new PersonNameDTO(person.getName().getId(), person.getName().getFirstname(),
                 person.getName().getOtherName(),
-                person.getName().getLastname(), person.getName().getDateFrom(),
-                person.getName().getDateTo(),
+                person.getName().getLastname(),
+                FlexibleDateConverter.toDTO(person.getName().getDateFrom()),
+                FlexibleDateConverter.toDTO(person.getName().getDateTo()),
                 Objects.requireNonNullElse(person.getName().getNameType(),
                     PersonNameType.DISPLAY_NAME)), otherNames,
-            new PersonalInfoDTO(person.getPersonalInfo()
-                .getLocalBirthDate(), person.getPersonalInfo().getPlaceOfBrith(),
+            new PersonalInfoDTO(
+                FlexibleDateConverter.toDTO(person.getPersonalInfo().getBirthDate()),
+                person.getPersonalInfo().getPlaceOfBrith(),
                 person.getPersonalInfo().getSex(), professionalPostalAddress, privatePostalAddress,
                 professionalContact, privateContact, person.getOrcid(),
                 person.getScopusAuthorId(), person.getOpenAlexId(),
@@ -367,7 +373,7 @@ public class PersonConverter {
             }
 
             if (!fieldVisibilityConfiguration.getDateOfBirthVisible()) {
-                personResponse.getPersonalInfo().setLocalBirthDate(null);
+                personResponse.getPersonalInfo().setBirthDate(null);
             }
 
             if (!fieldVisibilityConfiguration.getSexVisible()) {
@@ -399,10 +405,9 @@ public class PersonConverter {
             }
 
             if ((Objects.isNull(person.getUser()) || !userId.equals(person.getUser().getId())) &&
-                Objects.nonNull(personResponse.getPersonalInfo().getLocalBirthDate())) {
-                personResponse.getPersonalInfo().setLocalBirthDate(
-                    LocalDate.of(personResponse.getPersonalInfo().getLocalBirthDate().getYear(), 1,
-                        1));
+                Objects.nonNull(personResponse.getPersonalInfo().getBirthDate())) {
+                personResponse.getPersonalInfo().setBirthDate(new FlexibleDateDTO(
+                    personResponse.getPersonalInfo().getBirthDate().year(), null, null, null));
             }
         }
     }

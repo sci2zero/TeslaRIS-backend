@@ -44,6 +44,7 @@ import rs.teslaris.core.dto.person.PersonNameDTO;
 import rs.teslaris.core.indexmodel.OrganisationUnitIndex;
 import rs.teslaris.core.indexrepository.DocumentPublicationIndexRepository;
 import rs.teslaris.core.model.commontypes.Country;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.GeoLocation;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.document.AffiliationStatement;
@@ -304,7 +305,7 @@ class RegistryBookServiceTest {
         author.setContributionType(DocumentContributionType.AUTHOR);
         var authorPerson = new Person();
         var personalInfo = new PersonalInfo();
-        personalInfo.setLocalBirthDate(LocalDate.of(1990, 1, 1));
+        personalInfo.setBirthDate(new FlexibleDate(1990, 1, 1));
         personalInfo.setPlaceOfBrith("Novi Sad");
         personalInfo.setProfessionalPostalAddress(new PostalAddress());
         personalInfo.setProfessionalContact(new Contact("email@example.com", "+381111111", "", ""));

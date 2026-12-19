@@ -10,7 +10,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
@@ -18,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.model.person.PrizeType;
 import rs.teslaris.core.service.interfaces.commontypes.LanguageService;
 import rs.teslaris.core.service.interfaces.commontypes.LanguageTagService;
@@ -77,7 +77,7 @@ public class HydratorPrizeExtractorTest {
         assertEquals("cv-1", item.personSourceKey());
         assertEquals("cv-1#distinction#7", item.sourceKey());
         assertEquals("Test Award", item.prize().getTitle().getFirst().getContent());
-        assertEquals(LocalDate.of(2015, 1, 1), item.prize().getDate());
+        assertEquals(new FlexibleDateDTO(2015, null, null, null), item.prize().getDateFrom());
         assertEquals(PrizeType.AWARD, item.prize().getPrizeType());
         assertTrue(item.prize().getResearchAreasId().isEmpty());
         verify(migrationLog, never()).valueDropped(anyString(), anyString(), anyString(),
@@ -137,8 +137,8 @@ public class HydratorPrizeExtractorTest {
               "endDate": {"month": "6", "day": "15"}}]}
             """));
 
-        assertNull(result.getFirst().prize().getDate());
-        assertNull(result.getFirst().prize().getEndDate());
+        assertNull(result.getFirst().prize().getDateFrom());
+        assertNull(result.getFirst().prize().getDateTo());
         assertNull(result.getFirst().rejection());
     }
 
@@ -176,13 +176,13 @@ public class HydratorPrizeExtractorTest {
 
         var full = result.get(0).prize();
         assertEquals("Awarded for testing.", full.getDescription().getFirst().getContent());
-        assertEquals(LocalDate.of(2020, 6, 15), full.getEndDate());
+        assertEquals(new FlexibleDateDTO(2020, 6, 15, null), full.getDateTo());
         assertEquals("testing\nquality", full.getKeywords().getFirst().getContent());
 
         var bare = result.get(1).prize();
         assertTrue(bare.getDescription().isEmpty());
         assertTrue(bare.getKeywords().isEmpty());
-        assertEquals(LocalDate.of(2021, 1, 1), bare.getEndDate());
+        assertEquals(new FlexibleDateDTO(2021, null, null, null), bare.getDateTo());
     }
 
     @Test

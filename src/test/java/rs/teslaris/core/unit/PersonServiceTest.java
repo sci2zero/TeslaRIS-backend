@@ -52,8 +52,10 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.multipart.MultipartFile;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.person.PersonConverter;
 import rs.teslaris.core.dto.commontypes.CrisContextInformationDTO;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.commontypes.ProfilePhotoOrLogoDTO;
 import rs.teslaris.core.dto.person.BasicPersonDTO;
@@ -70,6 +72,7 @@ import rs.teslaris.core.indexrepository.DocumentPublicationIndexRepository;
 import rs.teslaris.core.indexrepository.PersonIndexRepository;
 import rs.teslaris.core.model.commontypes.ApproveStatus;
 import rs.teslaris.core.model.commontypes.Country;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.LanguageTag;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.commontypes.ProfilePhotoOrLogo;
@@ -326,7 +329,7 @@ public class PersonServiceTest {
         personDTO.setPersonName(personNameDTO);
         personDTO.setContactEmail("john.doe@example.com");
         personDTO.setSex(Sex.MALE);
-        personDTO.setLocalBirthDate(LocalDate.of(1985, 5, 15));
+        personDTO.setBirthDate(new FlexibleDateDTO(1985, 5, 15, null));
         personDTO.setPhoneNumber("+1-555-555-5555");
         personDTO.setOrcid("0000-0002-1825-0097");
         personDTO.setScopusAuthorId("00000000000");
@@ -334,7 +337,7 @@ public class PersonServiceTest {
         personDTO.setEmploymentPosition(EmploymentPosition.ASSISTANT_PROFESSOR);
 
         var personalInfo = new PersonalInfo();
-        personalInfo.setLocalBirthDate(LocalDate.now());
+        personalInfo.setBirthDate(FlexibleDate.now());
 
         var person = new Person();
         person.setName(new PersonName());
@@ -357,7 +360,8 @@ public class PersonServiceTest {
         assertEquals("john.doe@example.com",
             result.getPersonalInfo().getProfessionalContact().getContactEmail());
         assertEquals(Sex.MALE, result.getPersonalInfo().getSex());
-        assertEquals(LocalDate.of(1985, 5, 15), result.getPersonalInfo().getLocalBirthDate());
+        assertEquals(LocalDate.of(1985, 5, 15),
+            FlexibleDate.toLocalDate(result.getPersonalInfo().getBirthDate()));
         assertEquals("+1-555-555-5555",
             result.getPersonalInfo().getProfessionalContact().getPhoneNumber());
         assertEquals("0000-0002-1825-0097", result.getOrcid());
@@ -381,7 +385,7 @@ public class PersonServiceTest {
         personDTO.setPersonName(personNameDTO);
         personDTO.setContactEmail("jane.smith@example.com");
         personDTO.setSex(Sex.FEMALE);
-        personDTO.setLocalBirthDate(LocalDate.of(1990, 3, 10));
+        personDTO.setBirthDate(new FlexibleDateDTO(1990, 3, 10, null));
         personDTO.setPhoneNumber("+1-444-444-4444");
         personDTO.setPlaceOfBirth("New York");
         personDTO.setAddressLine(new ArrayList<>());
@@ -394,7 +398,8 @@ public class PersonServiceTest {
         personDTO.setEmploymentPosition(EmploymentPosition.RESEARCH_ASSOCIATE);
 
         var personalInfo = new PersonalInfo();
-        personalInfo.setLocalBirthDate(personDTO.getLocalBirthDate());
+        personalInfo.setBirthDate(
+            FlexibleDateConverter.fromDTO(personDTO.getBirthDate()));
 
         var person = new Person();
         person.setName(new PersonName());
@@ -417,7 +422,8 @@ public class PersonServiceTest {
         assertEquals("jane.smith@example.com",
             result.getPersonalInfo().getProfessionalContact().getContactEmail());
         assertEquals(Sex.FEMALE, result.getPersonalInfo().getSex());
-        assertEquals(LocalDate.of(1990, 3, 10), result.getPersonalInfo().getLocalBirthDate());
+        assertEquals(LocalDate.of(1990, 3, 10),
+            FlexibleDate.toLocalDate(result.getPersonalInfo().getBirthDate()));
         assertEquals("+1-444-444-4444",
             result.getPersonalInfo().getProfessionalContact().getPhoneNumber());
         assertEquals("0000-0002-1825-0000", result.getOrcid());
@@ -439,7 +445,7 @@ public class PersonServiceTest {
         personDTO.setPersonName(personNameDTO);
         personDTO.setContactEmail("jane.smith@example.com");
         personDTO.setSex(Sex.FEMALE);
-        personDTO.setLocalBirthDate(LocalDate.of(1990, 3, 10));
+        personDTO.setBirthDate(new FlexibleDateDTO(1990, 3, 10, null));
         personDTO.setPhoneNumber("+1-444-444-4444");
         personDTO.setPlaceOfBirth("New York");
         personDTO.setAddressLine(new ArrayList<>());
@@ -580,7 +586,7 @@ public class PersonServiceTest {
             new PersonName("Stan", "Jonny", "Doe", null, null, PersonNameType.PRESENTED_NAME);
 
         var personalInfo = new PersonalInfo();
-        personalInfo.setLocalBirthDate(LocalDate.now());
+        personalInfo.setBirthDate(FlexibleDate.now());
 
         var person = new Person();
         person.setId(1);
@@ -694,7 +700,7 @@ public class PersonServiceTest {
         personalInfoDTO.setPostalAddress(
             new PostalAddressDTO(1, new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), null));
         personalInfoDTO.setContact(new ContactDTO("email", "phone", "", ""));
-        personalInfoDTO.setLocalBirthDate(LocalDate.of(1990, 1, 1));
+        personalInfoDTO.setBirthDate(new FlexibleDateDTO(1990, 1, 1, null));
         personalInfoDTO.setSex(Sex.MALE);
 
         var personalInfo = new PersonalInfo();
@@ -729,7 +735,8 @@ public class PersonServiceTest {
         assertEquals("0000-0000-0000-0000", personToUpdate.getOrcid());
         assertEquals("1234567", personToUpdate.getScopusAuthorId());
         assertEquals("City", personalInfo.getPlaceOfBrith());
-        assertEquals(LocalDate.of(1990, 1, 1), personalInfo.getLocalBirthDate());
+        assertEquals(LocalDate.of(1990, 1, 1),
+            FlexibleDate.toLocalDate(personalInfo.getBirthDate()));
         assertEquals(Sex.MALE, personalInfo.getSex());
         assertNotNull(personalInfo.getProfessionalPostalAddress().getCountry());
         assertEquals(0, personalInfo.getProfessionalPostalAddress().getStreetAndNumber().size());
@@ -1599,7 +1606,8 @@ public class PersonServiceTest {
         // Given
         var personId = 123;
         var personNameDTO = new PersonNameDTO(null, "John", "Middle", "Doe",
-            LocalDate.of(2020, 1, 1), LocalDate.of(2023, 12, 31), PersonNameType.PRESENTED_NAME);
+            new FlexibleDateDTO(2020, 1, 1, null), new FlexibleDateDTO(2023, 12, 31, null),
+            PersonNameType.PRESENTED_NAME);
 
         var existingPerson = new Person();
         existingPerson.setId(personId);
@@ -1625,8 +1633,8 @@ public class PersonServiceTest {
         assertEquals("John", addedName.getFirstname());
         assertEquals("Middle", addedName.getOtherName());
         assertEquals("Doe", addedName.getLastname());
-        assertEquals(LocalDate.of(2020, 1, 1), addedName.getDateFrom());
-        assertEquals(LocalDate.of(2023, 12, 31), addedName.getDateTo());
+        assertEquals(LocalDate.of(2020, 1, 1), FlexibleDate.toLocalDate(addedName.getDateFrom()));
+        assertEquals(LocalDate.of(2023, 12, 31), FlexibleDate.toLocalDate(addedName.getDateTo()));
     }
 
     @Test

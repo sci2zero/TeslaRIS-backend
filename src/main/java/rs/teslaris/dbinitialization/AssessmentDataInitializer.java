@@ -1,6 +1,5 @@
 package rs.teslaris.dbinitialization;
 
-import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -19,6 +18,7 @@ import rs.teslaris.assessment.repository.classification.AssessmentClassification
 import rs.teslaris.assessment.repository.indicator.IndicatorRepository;
 import rs.teslaris.core.model.commontypes.AccessLevel;
 import rs.teslaris.core.model.commontypes.ApplicableEntityType;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.LanguageTag;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.institution.Commission;
@@ -1827,16 +1827,16 @@ public class AssessmentDataInitializer {
         commission1.setDescription(Set.of(new MultiLingualContent(englishTag, "Web Of Science", 1),
             new MultiLingualContent(serbianTag, "Web Of Science", 2)));
         commission1.setFormalDescriptionOfRule("WOSJournalClassificationRuleEngine");
-        commission1.setAssessmentDateFrom(LocalDate.of(2025, 1, 1));
-        commission1.setAssessmentDateTo(LocalDate.of(2100, 1, 1));
+        commission1.setAssessmentDateFrom(new FlexibleDate(2025, 1, 1));
+        commission1.setAssessmentDateTo(new FlexibleDate(2100, 1, 1));
         commission1.setRecognisedResearchAreas(new HashSet<>(Set.of("TECHNICAL", "NATURAL")));
 
         var commission2 = new Commission();
         commission2.setDescription(Set.of(new MultiLingualContent(englishTag, "SciMAGO", 1),
             new MultiLingualContent(serbianTag, "SciMAGO", 2)));
         commission2.setFormalDescriptionOfRule("ScimagoJournalClassificationRuleEngine");
-        commission2.setAssessmentDateFrom(LocalDate.of(2022, 2, 4));
-        commission2.setAssessmentDateTo(LocalDate.of(2022, 5, 4));
+        commission2.setAssessmentDateFrom(new FlexibleDate(2022, 2, 4));
+        commission2.setAssessmentDateTo(new FlexibleDate(2022, 5, 4));
 
         var commission3 = new Commission();
         commission3.setDescription(Set.of(new MultiLingualContent(englishTag, "Erih PLUS", 1),
@@ -1847,8 +1847,8 @@ public class AssessmentDataInitializer {
         commission4.setDescription(Set.of(new MultiLingualContent(englishTag, "MKS Slavists", 1),
             new MultiLingualContent(serbianTag, "MKS Slavisti", 2)));
         commission4.setFormalDescriptionOfRule("MKSJournalClassificationRuleEngine");
-        commission4.setAssessmentDateFrom(LocalDate.of(2025, 1, 1));
-        commission4.setAssessmentDateTo(LocalDate.of(2100, 1, 1));
+        commission4.setAssessmentDateFrom(new FlexibleDate(2025, 1, 1));
+        commission4.setAssessmentDateTo(new FlexibleDate(2100, 1, 1));
         commission4.setRecognisedResearchAreas(new HashSet<>(Set.of("HUMANITIES", "SOCIAL")));
 
         var commission5 = new Commission();
@@ -1970,7 +1970,7 @@ public class AssessmentDataInitializer {
         serbianRulebook.setDescription(
             Set.of(new MultiLingualContent(englishTag, "Description", 1),
                 new MultiLingualContent(serbianTag, "Opis", 2)));
-        serbianRulebook.setIssueDate(LocalDate.of(2025, 1, 15));
+        serbianRulebook.setIssueDate(new FlexibleDate(2025, 1, 15));
         serbianRulebook.setIsDefault(true);
 
         var measureM10 = new AssessmentMeasure();

@@ -12,7 +12,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
@@ -22,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.document.JournalPublicationDTO;
 import rs.teslaris.core.dto.person.PersonNameDTO;
 import rs.teslaris.core.model.document.DocumentContributionType;
@@ -241,8 +241,8 @@ public class HydratorOutputConvertersTest {
         assertEquals(1, speakers.size());
         assertEquals(EventContributionType.SPEAKER,
             speakers.getFirst().getEventContributionType());
-        assertEquals(LocalDate.of(2024, 6, 3), speakers.getFirst().getDateFrom());
-        assertEquals(LocalDate.of(2024, 6, 3), speakers.getFirst().getDateTo());
+        assertEquals(new FlexibleDateDTO(2024, 6, 3, null), speakers.getFirst().getDateFrom());
+        assertEquals(new FlexibleDateDTO(2024, 6, 3, null), speakers.getFirst().getDateTo());
     }
 
     private void withOwnerNames(String... forms) {

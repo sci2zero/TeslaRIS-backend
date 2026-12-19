@@ -118,8 +118,10 @@ public class HydratorCvFundingExtractor
                 project.setDateTo(conversionUtil.localDate(funding.endDate()));
                 fundingDTO.setDateFrom(project.getDateFrom());
                 fundingDTO.setDateTo(project.getDateTo());
-                owner.setDateFrom(conversionUtil.localDate(funding.startDateParticipation()));
-                owner.setDateTo(conversionUtil.localDate(funding.endDateParticipation()));
+                owner.setDateFrom(
+                    conversionUtil.validatedFlexibleDate(funding.startDateParticipation()));
+                owner.setDateTo(
+                    conversionUtil.validatedFlexibleDate(funding.endDateParticipation()));
                 fundingDTO.setDateAwarded(yearAwarded(funding.yearAwarded()));
                 fundingDTO.setAmount(amount(key, funding.totalAmount()));
             } catch (InvalidSourceValueException e) {

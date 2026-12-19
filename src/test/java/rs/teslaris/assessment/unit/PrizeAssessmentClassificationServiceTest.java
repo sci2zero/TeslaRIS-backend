@@ -11,7 +11,6 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -30,6 +29,7 @@ import rs.teslaris.assessment.service.impl.classification.PrizeAssessmentClassif
 import rs.teslaris.assessment.service.interfaces.CommissionService;
 import rs.teslaris.assessment.service.interfaces.classification.AssessmentClassificationService;
 import rs.teslaris.core.applicationevent.ResearcherPointsReindexingEvent;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.LanguageTag;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.institution.Commission;
@@ -209,7 +209,7 @@ public class PrizeAssessmentClassificationServiceTest {
 
         var prize = new Prize();
         prize.setId(prizeId);
-        prize.setDate(LocalDate.of(classificationYear, 1, 1));
+        prize.setDateFrom(new FlexibleDate(classificationYear));
 
         var person = new Person();
         person.setId(100);
@@ -276,7 +276,7 @@ public class PrizeAssessmentClassificationServiceTest {
 
         var prize = new Prize();
         prize.setId(prizeId);
-        prize.setDate(null);
+        prize.setDateFrom(null);
 
         when(prizeRepository.findById(prizeId)).thenReturn(Optional.of(prize));
 
@@ -294,7 +294,7 @@ public class PrizeAssessmentClassificationServiceTest {
 
         var prize = new Prize();
         prize.setId(prizeId);
-        prize.setDate(LocalDate.of(classificationYear, 1, 1));
+        prize.setDateFrom(new FlexibleDate(classificationYear));
 
         var person = new Person();
         person.setId(100);
@@ -340,7 +340,7 @@ public class PrizeAssessmentClassificationServiceTest {
 
         var prize = new Prize();
         prize.setId(prizeId);
-        prize.setDate(LocalDate.of(classificationYear, 1, 1));
+        prize.setDateFrom(new FlexibleDate(classificationYear));
         prize.setPerson(person);
 
         var commission = new Commission();

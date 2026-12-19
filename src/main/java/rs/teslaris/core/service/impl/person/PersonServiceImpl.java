@@ -48,8 +48,10 @@ import rs.teslaris.core.applicationevent.PublicVisibilityChangedEvent;
 import rs.teslaris.core.applicationevent.ReindexExternalIndicatorsEvent;
 import rs.teslaris.core.applicationevent.RevisionCreateEvent;
 import rs.teslaris.core.applicationevent.RevisionType;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.person.InvolvementConverter;
 import rs.teslaris.core.converter.person.PersonConverter;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.commontypes.ProfilePhotoOrLogoDTO;
 import rs.teslaris.core.dto.person.BasicPersonDTO;
@@ -72,6 +74,7 @@ import rs.teslaris.core.indexrepository.DocumentPublicationIndexRepository;
 import rs.teslaris.core.indexrepository.PersonIndexRepository;
 import rs.teslaris.core.model.commontypes.ApproveStatus;
 import rs.teslaris.core.model.commontypes.Country;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.commontypes.ProfilePhotoOrLogo;
 import rs.teslaris.core.model.document.PersonDocumentContribution;
@@ -145,9 +148,9 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
             .thenComparing(PersonNameDTO::getOtherName,
                 Comparator.nullsFirst(String.CASE_INSENSITIVE_ORDER))
             .thenComparing(PersonNameDTO::getDateFrom,
-                Comparator.nullsFirst(LocalDate::compareTo))
+                Comparator.nullsFirst(FlexibleDateDTO.COMPONENT_ORDER))
             .thenComparing(PersonNameDTO::getDateTo,
-                Comparator.nullsFirst(LocalDate::compareTo))
+                Comparator.nullsFirst(FlexibleDateDTO.COMPONENT_ORDER))
             .thenComparing(PersonNameDTO::getPersonNameType,
                 Comparator.nullsFirst(Enum::compareTo));
 
@@ -482,7 +485,7 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
             personNameDTO.getFirstname(),
             personNameDTO.getOtherName(),
             personNameDTO.getLastname(),
-            personDTO.getLocalBirthDate(),
+            FlexibleDateConverter.fromDTONullable(personDTO.getBirthDate()),
             null, PersonNameType.FULL_NAME
         );
 
@@ -524,7 +527,7 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
         }
 
         var personalInfo = new PersonalInfo(
-            personDTO.getLocalBirthDate(),
+            FlexibleDateConverter.fromDTONullable(personDTO.getBirthDate()),
             isImport ? ((ImportPersonDTO) personDTO).getPlaceOfBirth() : null,
             personDTO.getSex(),
             address, privateAddress,
@@ -561,7 +564,8 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
                 importDTO.getOtherNames().forEach(otherName ->
                     person.getOtherNames().add(new PersonName(otherName.getFirstname(),
                         otherName.getOtherName(), otherName.getLastname(),
-                        otherName.getDateFrom(), otherName.getDateTo(),
+                        FlexibleDateConverter.fromDTONullable(otherName.getDateFrom()),
+                        FlexibleDateConverter.fromDTONullable(otherName.getDateTo()),
                         otherName.getPersonNameType())));
             }
         }
@@ -682,8 +686,10 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
         personToUpdate.getName().setFirstname(personNameDTO.getFirstname());
         personToUpdate.getName().setOtherName(personNameDTO.getOtherName());
         personToUpdate.getName().setLastname(personNameDTO.getLastname());
-        personToUpdate.getName().setDateFrom(personNameDTO.getDateFrom());
-        personToUpdate.getName().setDateTo(personNameDTO.getDateTo());
+        personToUpdate.getName()
+            .setDateFrom(FlexibleDateConverter.fromDTONullable(personNameDTO.getDateFrom()));
+        personToUpdate.getName()
+            .setDateTo(FlexibleDateConverter.fromDTONullable(personNameDTO.getDateTo()));
         personToUpdate.getName().setNameType(
             Objects.requireNonNullElse(personNameDTO.getPersonNameType(),
                 PersonNameType.PRESENTED_NAME));
@@ -783,8 +789,8 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
                 dto.getFirstname(),
                 dto.getOtherName(),
                 dto.getLastname(),
-                dto.getDateFrom(),
-                dto.getDateTo(),
+                FlexibleDateConverter.fromDTONullable(dto.getDateFrom()),
+                FlexibleDateConverter.fromDTONullable(dto.getDateTo()),
                 dto.getPersonNameType()))
             .forEach(personToUpdate.getOtherNames()::add);
 
@@ -818,8 +824,10 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
 
             personToUpdate.getOtherNames().add(
                 new PersonName(personNameDTO.getFirstname(), personNameDTO.getOtherName(),
-                    personNameDTO.getLastname(), personNameDTO.getDateFrom(),
-                    personNameDTO.getDateTo(), personNameDTO.getPersonNameType()));
+                    personNameDTO.getLastname(),
+                    FlexibleDateConverter.fromDTONullable(personNameDTO.getDateFrom()),
+                    FlexibleDateConverter.fromDTONullable(personNameDTO.getDateTo()),
+                    personNameDTO.getPersonNameType()));
             personRepository.save(personToUpdate);
 
             if (!MigrationContext.isActive()) {
@@ -880,7 +888,8 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
 
         var personalInfoToUpdate = personToUpdate.getPersonalInfo();
         personalInfoToUpdate.setPlaceOfBrith(personalInfo.getPlaceOfBirth());
-        personalInfoToUpdate.setLocalBirthDate(personalInfo.getLocalBirthDate());
+        personalInfoToUpdate.setBirthDate(
+            FlexibleDateConverter.fromDTONullable(personalInfo.getBirthDate()));
         personalInfoToUpdate.setSex(personalInfo.getSex());
         IdentifierUtil.setUris(personalInfoToUpdate.getUris(), personalInfo.getUris());
         personalInfoToUpdate.setDisplayTitle(
@@ -1427,12 +1436,8 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
         indexPersonBiography(personIndex, savedPerson);
         setPersonIndexKeywords(personIndex, savedPerson);
 
-        if (Objects.nonNull(savedPerson.getPersonalInfo().getLocalBirthDate())) {
-            personIndex.setBirthdate(
-                savedPerson.getPersonalInfo().getLocalBirthDate().toString());
-        } else {
-            personIndex.setBirthdate(null);
-        }
+        personIndex.setBirthdate(
+            FlexibleDate.toISOString(savedPerson.getPersonalInfo().getBirthDate()));
         personIndex.setBirthdateSortable(personIndex.getBirthdate());
 
         if (Objects.nonNull(savedPerson.getUser())) {

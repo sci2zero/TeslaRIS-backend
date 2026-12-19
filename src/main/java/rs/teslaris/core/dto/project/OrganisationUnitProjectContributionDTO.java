@@ -3,7 +3,6 @@ package rs.teslaris.core.dto.project;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -12,11 +11,14 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import rs.teslaris.core.annotation.ValidDateRange;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MonetaryAmountDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.funding.FundingPartDTO;
 import rs.teslaris.core.model.project.OrganisationUnitProjectContributionType;
 
+@ValidDateRange(from = "dateFrom", to = "dateTo")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -43,9 +45,11 @@ public class OrganisationUnitProjectContributionDTO {
     @Positive(message = "Order number must be a positive number.")
     private Integer orderNumber;
 
-    private LocalDate dateFrom;
+    @Valid
+    private FlexibleDateDTO dateFrom;
 
-    private LocalDate dateTo;
+    @Valid
+    private FlexibleDateDTO dateTo;
 
     private Set<String> uris = new HashSet<>();
 

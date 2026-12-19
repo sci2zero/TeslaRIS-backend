@@ -192,7 +192,7 @@ public class PersonController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PersonEditCheck
     public void updatePersonMainName(@PathVariable Integer personId,
-                                     @RequestBody PersonNameDTO personNameDTO) {
+                                     @RequestBody @Valid PersonNameDTO personNameDTO) {
         personService.updatePersonMainName(personId, personNameDTO);
     }
 

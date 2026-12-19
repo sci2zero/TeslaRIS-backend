@@ -1,7 +1,6 @@
 package rs.teslaris.assessment.service.impl.classification;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
@@ -16,6 +15,7 @@ import rs.teslaris.assessment.service.interfaces.CommissionService;
 import rs.teslaris.assessment.service.interfaces.classification.AssessmentClassificationService;
 import rs.teslaris.assessment.service.interfaces.classification.PrizeAssessmentClassificationService;
 import rs.teslaris.core.applicationevent.ResearcherPointsReindexingEvent;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.repository.person.PrizeRepository;
 import rs.teslaris.core.service.interfaces.document.ConferenceService;
 import rs.teslaris.core.service.interfaces.document.CourseService;
@@ -81,7 +81,7 @@ public class PrizeAssessmentClassificationServiceImpl
                     "Prize with ID " + prizeAssessmentClassificationDTO.getPrizeId() +
                         " does not exist."));
 
-        if (Objects.isNull(prize.getDate())) {
+        if (!FlexibleDate.isDatePresentAndValid(prize.getDateFrom())) {
             throw new CantEditException("Prize does not have an acquisition date.");
         }
 
@@ -89,7 +89,7 @@ public class PrizeAssessmentClassificationServiceImpl
             prizeAssessmentClassificationDTO.getPrizeId(),
             prizeAssessmentClassificationDTO.getCommissionId(), true);
 
-        newPrizeClassification.setClassificationYear(prize.getDate().getYear());
+        newPrizeClassification.setClassificationYear(prize.getDateFrom().getYear());
         newPrizeClassification.setPrize(prize);
 
         var savedPrizeClassification =

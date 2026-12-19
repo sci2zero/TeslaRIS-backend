@@ -75,7 +75,7 @@ public class PrizeController {
     @Idempotent
     @ResponseStatus(HttpStatus.CREATED)
     public PrizeResponseDTO addPrize(
-        @RequestBody PrizeDTO prize, @PathVariable Integer personId) {
+        @RequestBody @Valid PrizeDTO prize, @PathVariable Integer personId) {
         return prizeService.addPrize(personId, prize);
     }
 
@@ -84,7 +84,7 @@ public class PrizeController {
     @PersonEditCheck
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public PrizeResponseDTO updatePrize(
-        @RequestBody PrizeDTO prize,
+        @RequestBody @Valid PrizeDTO prize,
         @PathVariable Integer prizeId) {
         return prizeService.updatePrize(prizeId, prize);
     }

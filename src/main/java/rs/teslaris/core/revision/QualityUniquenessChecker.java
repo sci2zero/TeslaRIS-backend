@@ -41,4 +41,16 @@ public interface QualityUniquenessChecker {
                                                          Integer projectId, Integer entityId) {
         return false;
     }
+
+    /**
+     * Not a uniqueness check: tells whether the record has an other identifier of the given type,
+     * which lives outside the revision snapshot.
+     *
+     * @param identifierCode the {@code Identifier} code, e.g. {@code SciPROJ_Funding_Id}
+     * @return whether the record has a value for that identifier, {@code false} for an entity type
+     * that carries no other identifiers
+     */
+    default boolean hasOtherIdentifier(Integer entityId, String identifierCode) {
+        return false;
+    }
 }

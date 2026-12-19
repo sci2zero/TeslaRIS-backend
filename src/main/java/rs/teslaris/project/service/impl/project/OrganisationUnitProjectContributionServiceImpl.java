@@ -5,6 +5,7 @@ import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Service;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.dto.funding.FundingPartDTO;
 import rs.teslaris.core.dto.project.OrganisationUnitProjectContributionDTO;
 import rs.teslaris.core.model.commontypes.ApproveStatus;
@@ -67,8 +68,8 @@ public class OrganisationUnitProjectContributionServiceImpl
                 dto.getContributionDescription()));
         contribution.setOrderNumber(dto.getOrderNumber());
         contribution.setApproveStatus(ApproveStatus.APPROVED);
-        contribution.setDateFrom(dto.getDateFrom());
-        contribution.setDateTo(dto.getDateTo());
+        contribution.setDateFrom(FlexibleDateConverter.fromDTONullable(dto.getDateFrom()));
+        contribution.setDateTo(FlexibleDateConverter.fromDTONullable(dto.getDateTo()));
         contribution.setUris(dto.getUris());
         contribution.setMainContributor(
             Objects.requireNonNullElse(dto.getIsMainContributor(), false));

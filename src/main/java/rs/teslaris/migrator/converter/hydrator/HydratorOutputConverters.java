@@ -1,7 +1,6 @@
 package rs.teslaris.migrator.converter.hydrator;
 
 import java.time.LocalDate;
-import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -858,8 +857,6 @@ public class HydratorOutputConverters {
                                                                  HydratorCVModel.DateInfo date,
                                                                  Boolean invited) {
         var flexibleDate = conversionUtil.flexibleDate(date);
-        var dateFrom = firstDay(flexibleDate);
-        var dateTo = lastDay(flexibleDate);
 
         return output.getContributions().stream()
             .filter(contribution ->
@@ -875,8 +872,8 @@ public class HydratorOutputConverters {
                 speaker.setInstitutionIds(List.of());
                 speaker.setPersonName(presenter.getPersonName());
                 speaker.setPersonId(presenter.getPersonId());
-                speaker.setDateFrom(dateFrom);
-                speaker.setDateTo(dateTo);
+                speaker.setDateFrom(flexibleDate);
+                speaker.setDateTo(flexibleDate);
                 return speaker;
             })
             .toList();
@@ -912,31 +909,6 @@ public class HydratorOutputConverters {
         var contributions = new ArrayList<>(dto.getContributions());
         contributions.addAll(added);
         dto.setContributions(contributions);
-    }
-
-    private LocalDate firstDay(FlexibleDateDTO date) {
-        if (Objects.isNull(date)) {
-            return null;
-        }
-
-        return LocalDate.of(date.year(), Objects.requireNonNullElse(date.month(), 1),
-            Objects.requireNonNullElse(date.day(), 1));
-    }
-
-    private LocalDate lastDay(FlexibleDateDTO date) {
-        if (Objects.isNull(date)) {
-            return null;
-        }
-
-        if (Objects.nonNull(date.day())) {
-            return LocalDate.of(date.year(), date.month(), date.day());
-        }
-
-        if (Objects.nonNull(date.month())) {
-            return YearMonth.of(date.year(), date.month()).atEndOfMonth();
-        }
-
-        return LocalDate.of(date.year(), 12, 31);
     }
 
     // CW-001-MAP-000844…853; the program is the event's name
@@ -1032,9 +1004,10 @@ public class HydratorOutputConverters {
                 MigrationEntityType.PERFORMANCE_RELATED_OUTPUT.name(), key, rule, reason)));
     }
 
-    private LocalDate supervisionDate(String key, HydratorCVModel.DateInfo date, String rule) {
+    private FlexibleDateDTO supervisionDate(String key, HydratorCVModel.DateInfo date,
+                                            String rule) {
         try {
-            return conversionUtil.localDate(date);
+            return conversionUtil.validatedFlexibleDate(date);
         } catch (InvalidSourceValueException e) {
             migrationLog.valueDropped(HydratorSource.NAME,
                 MigrationEntityType.THESIS_SUPERVISION.name(), key, rule, e.getMessage());

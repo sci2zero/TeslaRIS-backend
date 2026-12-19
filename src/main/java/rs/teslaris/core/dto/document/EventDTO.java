@@ -1,5 +1,6 @@
 package rs.teslaris.core.dto.document;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import java.time.LocalDate;
@@ -54,6 +55,7 @@ public class EventDTO {
     private List<MultilingualContentDTO> displayOrganizer = new ArrayList<>();
 
     @NotNull(message = "You have to provide contribution list.")
+    @Valid
     private List<PersonEventContributionDTO> contributions = new ArrayList<>();
 
     private Set<String> uris;

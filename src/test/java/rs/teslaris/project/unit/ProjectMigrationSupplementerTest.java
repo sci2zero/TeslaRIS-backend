@@ -24,9 +24,11 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.person.PersonNameDTO;
 import rs.teslaris.core.dto.project.PersonProjectContributionDTO;
 import rs.teslaris.core.dto.project.ProjectDTO;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.document.AffiliationStatement;
 import rs.teslaris.core.model.person.Person;
 import rs.teslaris.core.model.person.PersonName;
@@ -113,7 +115,7 @@ public class ProjectMigrationSupplementerTest {
         dto.setPersonId(personId);
         dto.setContributionType(PersonProjectContributionType.TEAM_MEMBER);
         dto.setInvestigationRole(PersonProjectInvestigationRole.RESEARCHER);
-        dto.setDateFrom(LocalDate.of(2019, 1, 1));
+        dto.setDateFrom(new FlexibleDateDTO(2019, 1, 1, null));
         if (name != null) {
             var personName = new PersonNameDTO();
             personName.setLastname(name);
@@ -211,7 +213,7 @@ public class ProjectMigrationSupplementerTest {
     @Test
     void shouldFillMissingRoleOfExistingMemberAndAppendNewOnes() {
         var existingOwner = contribution(5, "Test Owner", 1);
-        existingOwner.setDateFrom(LocalDate.of(2015, 1, 1));
+        existingOwner.setDateFrom(new FlexibleDate(2015, 1, 1));
         var existingByName = contribution(null, "Jane Roe", 2);
         team(existingOwner, existingByName);
 
@@ -220,7 +222,8 @@ public class ProjectMigrationSupplementerTest {
 
         assertEquals(PersonProjectInvestigationRole.RESEARCHER,
             existingOwner.getInvestigationRole());
-        assertEquals(LocalDate.of(2015, 1, 1), existingOwner.getDateFrom());
+        assertEquals(LocalDate.of(2015, 1, 1),
+            FlexibleDate.toLocalDate(existingOwner.getDateFrom()));
         assertEquals(PersonProjectInvestigationRole.RESEARCHER,
             existingByName.getInvestigationRole());
         assertTrue(dropped.isEmpty());

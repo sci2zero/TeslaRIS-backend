@@ -3,6 +3,7 @@ package rs.teslaris.assessment.converter;
 import java.util.Objects;
 import rs.teslaris.assessment.dto.AssessmentRulebookResponseDTO;
 import rs.teslaris.assessment.model.AssessmentRulebook;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.commontypes.MultilingualContentConverter;
 import rs.teslaris.core.converter.document.DocumentFileConverter;
 
@@ -14,7 +15,7 @@ public class AssessmentRulebookConverter {
             MultilingualContentConverter.getMultilingualContentDTO(assessmentRulebook.getName()),
             MultilingualContentConverter.getMultilingualContentDTO(
                 assessmentRulebook.getDescription()),
-            assessmentRulebook.getIssueDate(),
+            FlexibleDateConverter.toDTO(assessmentRulebook.getIssueDate()),
             Objects.nonNull(assessmentRulebook.getPdfFile()) ?
                 DocumentFileConverter.toDTO(assessmentRulebook.getPdfFile()) : null,
             Objects.nonNull(assessmentRulebook.getPublisher()) ?

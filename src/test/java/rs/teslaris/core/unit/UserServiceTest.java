@@ -23,7 +23,6 @@ import static org.mockito.Mockito.when;
 import com.google.common.cache.Cache;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -66,6 +65,7 @@ import rs.teslaris.core.dto.user.ResetPasswordRequestDTO;
 import rs.teslaris.core.dto.user.UserUpdateRequestDTO;
 import rs.teslaris.core.indexmodel.UserAccountIndex;
 import rs.teslaris.core.indexrepository.UserAccountIndexRepository;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.LanguageTag;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.institution.Commission;
@@ -283,8 +283,8 @@ public class UserServiceTest {
             Optional.of(authority));
 
         var person = new Person();
-        person.setName(new PersonName("John", "Something", "Doe", LocalDate.of(1995, 12, 3), null,
-            PersonNameType.FULL_NAME));
+        person.setName(new PersonName("John", "Something", "Doe", new FlexibleDate(1995, 12, 3),
+            null, PersonNameType.FULL_NAME));
         when(personService.findOne(1)).thenReturn(person);
         when(organisationUnitService.findOrganisationUnitById(1)).thenReturn(
             new OrganisationUnit());
@@ -1565,7 +1565,7 @@ public class UserServiceTest {
         registrationRequest.setOrganisationUnitId(2);
 
         var person = new Person();
-        person.setName(new PersonName("Jane", "", "Doe", LocalDate.of(1990, 5, 12), null,
+        person.setName(new PersonName("Jane", "", "Doe", new FlexibleDate(1990, 5, 12), null,
             PersonNameType.FULL_NAME));
         person.setOrcid("orcid-identifier");
         when(personService.findOne(1)).thenReturn(person);
@@ -2153,7 +2153,7 @@ public class UserServiceTest {
 
         var person = new Person();
         person.setName(
-            new PersonName("Admin", null, "User", LocalDate.of(1990, 1, 1), null,
+            new PersonName("Admin", null, "User", new FlexibleDate(1990, 1, 1), null,
                 PersonNameType.PRESENTED_NAME)
         );
         when(personService.findOne(1)).thenReturn(person);

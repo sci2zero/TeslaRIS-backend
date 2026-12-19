@@ -14,7 +14,6 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
@@ -28,6 +27,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.document.DocumentFileDTO;
 import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
@@ -123,10 +123,10 @@ public class PrizeServiceTest {
         // Given
         var dto = new PrizeDTO();
         dto.setTitle(List.of(new MultilingualContentDTO(1, "EN", " Best Paper Award ", 1)));
-        dto.setDate(LocalDate.of(2024, 5, 1));
+        dto.setDateFrom(new FlexibleDateDTO(2024, 5, 1, null));
 
         when(personService.findOne(1)).thenReturn(new Person());
-        when(prizeRepository.existsForPersonWithTitleAndDate(1, LocalDate.of(2024, 5, 1),
+        when(prizeRepository.existsForPersonWithTitleAndDate(1, 2024, 5, 1,
             Set.of("best paper award"))).thenReturn(true);
 
         // When

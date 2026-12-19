@@ -19,6 +19,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MonetaryAmountDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.project.OrganisationUnitProjectContributionDTO;
@@ -128,8 +129,8 @@ public class ProjectControllerTest extends BaseTest {
 
         member.setFavorite(true);
         member.setKeywords(List.of(buildMultilingualContent("machine learning")));
-        member.setDateFrom(LocalDate.of(2025, 1, 1));
-        member.setDateTo(LocalDate.of(2026, 3, 1));
+        member.setDateFrom(new FlexibleDateDTO(2025, 1, 1, null));
+        member.setDateTo(new FlexibleDateDTO(2026, 3, 1, null));
         member.setUris(Set.of("https://example.com/contribution-proof"));
         member.setIsMainContributor(true);
         member.setIsInvitedContributor(false);
@@ -150,8 +151,8 @@ public class ProjectControllerTest extends BaseTest {
         member.setContributionType(contributionType);
         member.setContributionDescription(
             List.of(buildMultilingualContent(contributionDescription)));
-        member.setDateFrom(LocalDate.of(2025, 1, 1));
-        member.setDateTo(LocalDate.of(2026, 3, 1));
+        member.setDateFrom(new FlexibleDateDTO(2025, 1, 1, null));
+        member.setDateTo(new FlexibleDateDTO(2026, 3, 1, null));
         member.setUris(Set.of("https://example.com/consortium-proof"));
         member.setIsMainContributor(true);
         member.setFavorite(false);

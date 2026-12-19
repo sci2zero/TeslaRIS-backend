@@ -67,7 +67,7 @@ public class AssessmentRulebookController {
     @Idempotent
     @ResponseStatus(HttpStatus.CREATED)
     public AssessmentRulebookResponseDTO createAssessmentRulebook(
-        @RequestBody AssessmentRulebookDTO assessmentRulebookDTO) {
+        @RequestBody @Valid AssessmentRulebookDTO assessmentRulebookDTO) {
         var createdAssessmentRulebook =
             assessmentRulebookService.createAssessmentRulebook(assessmentRulebookDTO);
 
@@ -77,8 +77,9 @@ public class AssessmentRulebookController {
     @PutMapping("/{assessmentRulebookId}")
     @PreAuthorize("hasAuthority('EDIT_ASSESSMENT_RULEBOOKS')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void updateAssessmentRulebook(@RequestBody AssessmentRulebookDTO assessmentRulebookDTO,
-                                         @PathVariable Integer assessmentRulebookId) {
+    public void updateAssessmentRulebook(
+        @RequestBody @Valid AssessmentRulebookDTO assessmentRulebookDTO,
+        @PathVariable Integer assessmentRulebookId) {
         assessmentRulebookService.updateAssessmentRulebook(assessmentRulebookId,
             assessmentRulebookDTO);
     }

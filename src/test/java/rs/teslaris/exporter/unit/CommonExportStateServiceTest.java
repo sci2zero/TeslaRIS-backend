@@ -34,29 +34,21 @@ import rs.teslaris.exporter.service.impl.CommonExportStateServiceImpl;
 @ExtendWith(MockitoExtension.class)
 public class CommonExportStateServiceTest {
 
+    private final QualityScopeResolver projectResolver = mock(QualityScopeResolver.class);
     @Mock
     private CommonExportStateRepository commonExportStateRepository;
-
     @Mock
     private PersonIndexRepository personIndexRepository;
-
     @Mock
     private OrganisationUnitIndexRepository organisationUnitIndexRepository;
-
     @Mock
     private EventIndexRepository eventIndexRepository;
-
     @Mock
     private DocumentPublicationIndexRepository documentPublicationIndexRepository;
-
     @Mock
     private PublicationSeriesLookupService publicationSeriesLookupService;
-
     @Mock
     private ResearchAreaRepository researchAreaRepository;
-
-    private final QualityScopeResolver projectResolver = mock(QualityScopeResolver.class);
-
     private CommonExportStateServiceImpl commonExportStateService;
 
 

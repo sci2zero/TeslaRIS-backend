@@ -37,6 +37,7 @@ import rs.teslaris.core.converter.person.PostalAddressConverter;
 import rs.teslaris.core.dto.person.ContactDTO;
 import rs.teslaris.core.indexmodel.OrganisationUnitIndex;
 import rs.teslaris.core.indexrepository.DocumentPublicationIndexRepository;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.document.DocumentContributionType;
 import rs.teslaris.core.model.document.PersonContribution;
@@ -942,7 +943,10 @@ public class RegistryBookServiceImpl extends JPAServiceImpl<RegistryBookEntry>
                 var person = author.getPerson();
                 if (Objects.nonNull(person) && Objects.nonNull(person.getPersonalInfo())) {
                     var info = person.getPersonalInfo();
-                    dto.setLocalBirthDate(info.getLocalBirthDate());
+                    if (Objects.nonNull(info.getBirthDate()) &&
+                        Objects.nonNull(info.getBirthDate().getDay())) {
+                        dto.setLocalBirthDate(FlexibleDate.toLocalDate(info.getBirthDate()));
+                    }
                     dto.setPlaceOfBirth(info.getPlaceOfBrith());
                     dto.setPostalAddress(
                         PostalAddressConverter.toDto(info.getProfessionalPostalAddress()));

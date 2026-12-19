@@ -21,6 +21,7 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import rs.teslaris.core.annotation.Traceable;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.document.DocumentFileConverter;
 import rs.teslaris.core.converter.person.PrizeConverter;
 import rs.teslaris.core.dto.document.DocumentFileDTO;
@@ -30,6 +31,7 @@ import rs.teslaris.core.dto.person.PrizeResponseDTO;
 import rs.teslaris.core.indexmodel.PrizeIndex;
 import rs.teslaris.core.indexrepository.PersonIndexRepository;
 import rs.teslaris.core.indexrepository.PrizeIndexRepository;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.person.Prize;
 import rs.teslaris.core.repository.institution.CommissionRepository;
@@ -263,9 +265,12 @@ public class PrizeServiceImpl extends JPAServiceImpl<Prize> implements PrizeServ
             return;
         }
 
-        var duplicateExists = Objects.isNull(dto.getDate())
+        var date = dto.getDateFrom();
+        var duplicateExists = Objects.isNull(date) || Objects.isNull(date.year())
             ? prizeRepository.existsForPersonWithTitleAndNoDate(personId, titles)
-            : prizeRepository.existsForPersonWithTitleAndDate(personId, dto.getDate(), titles);
+            : prizeRepository.existsForPersonWithTitleAndDate(personId, date.year(),
+            Objects.requireNonNullElse(date.month(), 0),
+            Objects.requireNonNullElse(date.day(), 0), titles);
 
         if (duplicateExists) {
             throw new PrizeAlreadyExistsException("prizeAlreadyExistsMessage");
@@ -279,8 +284,8 @@ public class PrizeServiceImpl extends JPAServiceImpl<Prize> implements PrizeServ
         prize.setKeywords(
             multilingualContentService.getMultilingualContent(dto.getKeywords()));
 
-        prize.setDate(dto.getDate());
-        prize.setEndDate(dto.getEndDate());
+        prize.setDateFrom(FlexibleDateConverter.fromDTONullable(dto.getDateFrom()));
+        prize.setDateTo(FlexibleDateConverter.fromDTONullable(dto.getDateTo()));
 
         prize.setType(dto.getPrizeType());
         prize.setFavorite(Objects.requireNonNullElse(dto.getFavorite(), false));
@@ -301,7 +306,7 @@ public class PrizeServiceImpl extends JPAServiceImpl<Prize> implements PrizeServ
         indexMultilingualContent(index, prize, Prize::getDescription, PrizeIndex::setDescriptionSr,
             PrizeIndex::setDescriptionOther);
 
-        index.setDateOfAcquisition(prize.getDate());
+        index.setDateOfAcquisition(FlexibleDate.toLocalDate(prize.getDateFrom()));
 
         index.setPersonId(prize.getPerson().getId());
         index.setPersonName(prize.getPerson().getName().toText());

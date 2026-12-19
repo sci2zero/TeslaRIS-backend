@@ -5,6 +5,8 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import java.time.DateTimeException;
 import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.Comparator;
 import java.util.Objects;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -133,5 +135,60 @@ public class FlexibleDate {
             // A day the month does not have, such as 30 February.
             return null;
         }
+    }
+
+    @Nullable
+    public static LocalDate toLocalDateEnd(FlexibleDate flexibleDate) {
+        if (!isDatePresentAndValid(flexibleDate) || hasMalformedComponents(flexibleDate)) {
+            return null;
+        }
+
+        try {
+            if (Objects.isNull(flexibleDate.getMonth())) {
+                return LocalDate.of(flexibleDate.getYear(), 12, 31);
+            }
+
+            var yearMonth = YearMonth.of(flexibleDate.getYear(), flexibleDate.getMonth());
+            if (Objects.isNull(flexibleDate.getDay())) {
+                return yearMonth.atEndOfMonth();
+            }
+
+            return yearMonth.atDay(flexibleDate.getDay());
+        } catch (DateTimeException e) {
+            return null;
+        }
+    }
+
+    @Nullable
+    public static FlexibleDate of(@Nullable LocalDate localDate) {
+        return Objects.isNull(localDate) ? null : new FlexibleDate(localDate);
+    }
+
+    public static boolean isValidCalendarDate(FlexibleDate flexibleDate) {
+        return Objects.nonNull(toLocalDate(flexibleDate));
+    }
+
+    public static boolean isRangeOrdered(FlexibleDate from, FlexibleDate to) {
+        var start = toLocalDate(from);
+        var end = toLocalDateEnd(to);
+
+        if (Objects.isNull(start) || Objects.isNull(end)) {
+            return true;
+        }
+
+        return !start.isAfter(end);
+    }
+
+    public static boolean isActiveOn(FlexibleDate from, FlexibleDate to, LocalDate day) {
+        var start = toLocalDate(from);
+        var end = toLocalDateEnd(to);
+
+        return (Objects.isNull(start) || !start.isAfter(day)) &&
+            (Objects.isNull(end) || !end.isBefore(day));
+    }
+
+    public static int compareByStart(FlexibleDate first, FlexibleDate second) {
+        return Comparator.nullsLast(Comparator.<LocalDate>naturalOrder())
+            .compare(toLocalDate(first), toLocalDate(second));
     }
 }

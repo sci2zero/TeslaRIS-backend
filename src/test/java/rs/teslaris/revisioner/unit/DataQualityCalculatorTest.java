@@ -295,7 +295,7 @@ public class DataQualityCalculatorTest {
             IntStream.range(0, 5)
                 .mapToObj(index -> {
                     var prize = new PrizeResponseDTO();
-                    prize.setDate(null);
+                    prize.setDateFrom(null);
                     prize.setResearchAreas(new ArrayList<>());
                     return prize;
                 })

@@ -1,10 +1,11 @@
 package rs.teslaris.core.dto.document;
 
-import java.time.LocalDate;
+import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.model.document.PublicationSeriesContributionType;
 
 @Getter
@@ -15,9 +16,11 @@ public class PersonPublicationSeriesContributionDTO extends PersonContributionDT
 
     private PublicationSeriesContributionType contributionType;
 
-    private LocalDate dateFrom;
+    @Valid
+    private FlexibleDateDTO dateFrom;
 
-    private LocalDate dateTo;
+    @Valid
+    private FlexibleDateDTO dateTo;
 
     private Boolean isMainContributor;
 }

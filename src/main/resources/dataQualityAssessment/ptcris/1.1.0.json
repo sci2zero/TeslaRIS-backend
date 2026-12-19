@@ -5348,6 +5348,30 @@
       "points": 5,
       "usedForFairCompliance": true
     },
+    "fundingSciProjIdMissing": {
+      "title": {
+        "sr": "Nedostaje SciPROJ identifikator finansiranja",
+        "sr-cyr": "Недостаје SciPROJ идентификатор финансирања",
+        "en": "Missing SciPROJ funding identifier",
+        "pt": "Valor obrigatório em falta: Funding.otherIdentifiers (SciPROJ_Funding_Id)"
+      },
+      "message": {
+        "sr": "Finansiranje mora sadržati identifikator \"{0}\".",
+        "sr-cyr": "Финансирање мора садржати идентификатор \"{0}\".",
+        "en": "The funding must contain the \"{0}\" identifier.",
+        "pt": "É obrigatório indicar um valor para o identificador \"{0}\" do financiamento."
+      },
+      "target": "Funding.identifier",
+      "severity": "ERROR",
+      "dimension": "CONSISTENCY",
+      "metric": "PTCRIS-F1-01DCONSIST-03",
+      "blocking": true,
+      "points": 5,
+      "usedForFairCompliance": false,
+      "constraints": {
+        "identifierCode": "SciPROJ_Funding_Id"
+      }
+    },
     "fundingAmountMissing": {
       "title": {
         "sr": "Nedostaje iznos finansiranja",

@@ -49,6 +49,7 @@ public class DocumentDTO {
     @NotNull(message = "You have to provide a list of URIs.")
     private Set<String> uris;
 
+    @Valid
     private FlexibleDateDTO documentDate;
 
     private String doi;

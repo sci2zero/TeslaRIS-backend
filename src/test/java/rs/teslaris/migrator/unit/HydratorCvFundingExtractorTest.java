@@ -22,6 +22,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.model.funding.FundingType;
 import rs.teslaris.core.model.project.OrganisationUnitProjectContributionType;
 import rs.teslaris.core.model.project.PersonProjectContributionType;
@@ -114,8 +115,8 @@ public class HydratorCvFundingExtractorTest {
         var owner = item.owner();
         assertEquals(PersonProjectContributionType.TEAM_MEMBER, owner.getContributionType());
         assertEquals(PersonProjectInvestigationRole.RESEARCH_FELLOW, owner.getInvestigationRole());
-        assertEquals(LocalDate.of(2019, 3, 1), owner.getDateFrom());
-        assertEquals(LocalDate.of(2020, 1, 1), owner.getDateTo());
+        assertEquals(new FlexibleDateDTO(2019, 3, null, null), owner.getDateFrom());
+        assertEquals(new FlexibleDateDTO(2020, null, null, null), owner.getDateTo());
 
         var funding = item.funding();
         assertEquals("Test Project", funding.getName().getFirst().getContent());

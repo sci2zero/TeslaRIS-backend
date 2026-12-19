@@ -13,7 +13,6 @@ import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.OneToMany;
-import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.Set;
 import lombok.AllArgsConstructor;
@@ -22,6 +21,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 
 @Getter
@@ -31,8 +31,14 @@ import rs.teslaris.core.model.commontypes.MultiLingualContent;
 @Embeddable
 public class PersonalInfo {
 
-    @Column(name = "birth_date")
-    private LocalDate localBirthDate;
+    @Embedded
+    @AttributeOverrides({
+        @AttributeOverride(name = "year", column = @Column(name = "birth_date_year")),
+        @AttributeOverride(name = "month", column = @Column(name = "birth_date_month")),
+        @AttributeOverride(name = "day", column = @Column(name = "birth_date_day")),
+        @AttributeOverride(name = "text", column = @Column(name = "birth_date_text"))
+    })
+    private FlexibleDate birthDate;
 
     @Column(name = "place_of_birth")
     private String placeOfBrith;

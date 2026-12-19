@@ -1,5 +1,7 @@
 package rs.teslaris.core.model.institution;
 
+import jakarta.persistence.AttributeOverride;
+import jakarta.persistence.AttributeOverrides;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
@@ -10,7 +12,6 @@ import jakarta.persistence.ManyToMany;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
-import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -26,6 +27,7 @@ import org.hibernate.annotations.SQLRestriction;
 import org.hibernate.type.SqlTypes;
 import rs.teslaris.core.model.commontypes.ApproveStatus;
 import rs.teslaris.core.model.commontypes.BaseEntity;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.GeoLocation;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.commontypes.ProfilePhotoOrLogo;
@@ -182,11 +184,23 @@ public class OrganisationUnit extends BaseEntity
     @Column(name = "startup")
     private Boolean startup;
 
-    @Column(name = "date_established")
-    private LocalDate dateEstablished;
+    @Embedded
+    @AttributeOverrides({
+        @AttributeOverride(name = "year", column = @Column(name = "date_established_year")),
+        @AttributeOverride(name = "month", column = @Column(name = "date_established_month")),
+        @AttributeOverride(name = "day", column = @Column(name = "date_established_day")),
+        @AttributeOverride(name = "text", column = @Column(name = "date_established_text"))
+    })
+    private FlexibleDate dateEstablished;
 
-    @Column(name = "date_dissolved")
-    private LocalDate dateDissolved;
+    @Embedded
+    @AttributeOverrides({
+        @AttributeOverride(name = "year", column = @Column(name = "date_dissolved_year")),
+        @AttributeOverride(name = "month", column = @Column(name = "date_dissolved_month")),
+        @AttributeOverride(name = "day", column = @Column(name = "date_dissolved_day")),
+        @AttributeOverride(name = "text", column = @Column(name = "date_dissolved_text"))
+    })
+    private FlexibleDate dateDissolved;
 
     @Column(name = "active")
     private Boolean active;

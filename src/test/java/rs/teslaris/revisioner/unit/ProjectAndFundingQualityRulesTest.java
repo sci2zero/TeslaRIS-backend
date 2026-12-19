@@ -61,6 +61,13 @@ public class ProjectAndFundingQualityRulesTest {
     private static final String GRANT_LINKED_TO_MULTIPLE_PROJECTS =
         "fundingGrantAgreementIdLinkedToMultipleProjects";
 
+    private static final String SCIPROJ_ID_MISSING = "fundingSciProjIdMissing";
+
+    private static final String SCIPROJ_ID_CODE = "SciPROJ_Funding_Id";
+
+    // Declares the SciPROJ rule without an identifier code, so the check has nothing to look for
+    private static final String VERSION_WITHOUT_IDENTIFIER_CODE = "1.0.9";
+
     private static final String PROFILE_JSON = """
         {
           "minimumRequiredScore": 60.0,
@@ -83,6 +90,28 @@ public class ProjectAndFundingQualityRulesTest {
               "target": "Funding.grantAgreementId", "severity": "ERROR",
               "dimension": "ACCURACY", "blocking": true, "points": 5,
               "usedForFairCompliance": false
+            },
+            "fundingSciProjIdMissing": {
+              "title": {"en": "t"}, "message": {"en": "m"},
+              "target": "Funding.identifier", "severity": "ERROR",
+              "dimension": "CONSISTENCY", "blocking": true, "points": 5,
+              "usedForFairCompliance": false,
+              "constraints": {"identifierCode": "SciPROJ_Funding_Id"}
+            }
+          }
+        }
+        """;
+
+    private static final String PROFILE_WITHOUT_IDENTIFIER_CODE_JSON = """
+        {
+          "minimumRequiredScore": 60.0,
+          "targetWeights": {},
+          "dataQualityRemarks": {
+            "fundingSciProjIdMissing": {
+              "title": {"en": "t"}, "message": {"en": "m"},
+              "target": "Funding.identifier", "severity": "ERROR",
+              "dimension": "CONSISTENCY", "blocking": true, "points": 5,
+              "usedForFairCompliance": false
             }
           }
         }
@@ -103,6 +132,8 @@ public class ProjectAndFundingQualityRulesTest {
         var profileDirectory =
             Files.createDirectories(configurationDirectory.resolve(PROFILE));
         Files.writeString(profileDirectory.resolve(VERSION + ".json"), PROFILE_JSON);
+        Files.writeString(profileDirectory.resolve(VERSION_WITHOUT_IDENTIFIER_CODE + ".json"),
+            PROFILE_WITHOUT_IDENTIFIER_CODE_JSON);
 
         new DataQualityAssessmentConfigurationLoader(mock(LanguageTagService.class),
             configurationDirectory.toString());
@@ -120,7 +151,11 @@ public class ProjectAndFundingQualityRulesTest {
         fundingChecker = mock(QualityUniquenessChecker.class);
         when(fundingChecker.entityType()).thenReturn(EntityType.FUNDING.name());
 
-        dataQualityCalculator = new DataQualityCalculator(
+        dataQualityCalculator = calculator(List.of(fundingChecker));
+    }
+
+    private DataQualityCalculator calculator(List<QualityUniquenessChecker> checkers) {
+        return new DataQualityCalculator(
             revisionHydratorRegistry,
             mock(DocumentRepository.class),
             mock(PersonRepository.class),
@@ -131,7 +166,7 @@ public class ProjectAndFundingQualityRulesTest {
             mock(PublisherRepository.class),
             mock(RestTemplateProvider.class),
             mock(DataQualityAssessmentIndexer.class),
-            List.of(fundingChecker),
+            checkers,
             List.of(),
             mock(InvolvementRepository.class)
         );
@@ -210,6 +245,53 @@ public class ProjectAndFundingQualityRulesTest {
         verify(fundingChecker, never()).isGrantAgreementLinkedToOtherProject(any(), any(), any());
     }
 
+    @Test
+    public void shouldReportMissingSciProjIdentifierAsBlocking() {
+        var assessment = assess(funding(null, null));
+
+        verify(fundingChecker).hasOtherIdentifier(1, SCIPROJ_ID_CODE);
+        var issue = issue(assessment, SCIPROJ_ID_MISSING);
+        assertTrue(issue.isBlocking());
+        assertEquals(List.of(SCIPROJ_ID_CODE), issue.getParameters());
+        assertFalse(assessment.getValid());
+    }
+
+    @Test
+    public void shouldNotReportSciProjIdentifierWhenTheFundingHasIt() {
+        when(fundingChecker.hasOtherIdentifier(1, SCIPROJ_ID_CODE)).thenReturn(true);
+
+        assertFalse(hasIssue(assess(funding(null, null)), SCIPROJ_ID_MISSING));
+    }
+
+    @Test
+    public void shouldReportMissingSciProjIdentifierWhenNoCheckerAnswersForFundings() {
+        var projectChecker = mock(QualityUniquenessChecker.class);
+        when(projectChecker.entityType()).thenReturn(EntityType.PROJECT.name());
+        when(projectChecker.hasOtherIdentifier(any(), any())).thenReturn(true);
+        dataQualityCalculator = calculator(List.of(projectChecker));
+
+        assertTrue(hasIssue(assess(funding(null, null)), SCIPROJ_ID_MISSING));
+        verify(projectChecker, never()).hasOtherIdentifier(any(), any());
+    }
+
+    @Test
+    public void shouldNotCheckSciProjIdentifierOfAFundingWithoutId() {
+        var funding = funding(null, null);
+        funding.setId(null);
+
+        assertFalse(hasIssue(assess(funding), SCIPROJ_ID_MISSING));
+        verify(fundingChecker, never()).hasOtherIdentifier(any(), any());
+    }
+
+    @Test
+    public void shouldNotCheckSciProjIdentifierWhenTheProfileGivesNoIdentifierCode() {
+        var assessment = assess(funding(null, null), EntityType.FUNDING, "Funding",
+            VERSION_WITHOUT_IDENTIFIER_CODE);
+
+        assertFalse(hasIssue(assessment, SCIPROJ_ID_MISSING));
+        verify(fundingChecker, never()).hasOtherIdentifier(any(), any());
+    }
+
     private FundingQualityViewDTO funding(String grantAgreementId, Integer projectId) {
         var funding = new FundingQualityViewDTO();
         funding.setId(1);
@@ -232,6 +314,11 @@ public class ProjectAndFundingQualityRulesTest {
     }
 
     private DataQualityAssessment assess(Object dto, EntityType entityType, String target) {
+        return assess(dto, entityType, target, VERSION);
+    }
+
+    private DataQualityAssessment assess(Object dto, EntityType entityType, String target,
+                                         String version) {
         var objectMapper = ObjectMapperProvider.provideObjectmapper();
 
         when(revisionHydratorRegistry.getAssessmentDtoClass(entityType.name()))
@@ -241,7 +328,7 @@ public class ProjectAndFundingQualityRulesTest {
             .revision(
                 EntityRevision.builder().entityType(entityType.name()).entityId(1).build())
             .profileName(PROFILE)
-            .profileVersion(VERSION)
+            .profileVersion(version)
             .startedAt(Instant.now())
             .activitiesCount(0)
             .build();

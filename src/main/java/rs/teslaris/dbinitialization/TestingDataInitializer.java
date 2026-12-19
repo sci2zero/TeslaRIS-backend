@@ -275,7 +275,7 @@ public class TestingDataInitializer {
         var postalAddress = new PostalAddress(country, new HashSet<>(),
             new HashSet<>(), new HashSet<>(), null);
         var personalInfo =
-            new PersonalInfo(LocalDate.of(
+            new PersonalInfo(new FlexibleDate(
                 2000, 1, 25), "Serbia", Sex.MALE,
                 postalAddress, new PostalAddress(),
                 new Contact("john@ftn.uns.ac.com", "021555666", null, null),
@@ -287,7 +287,7 @@ public class TestingDataInitializer {
         }
 
         person1.setName(
-            new PersonName("Ivan", "Radomir", "Mrsulja", LocalDate.of(2000, 1, 25), null,
+            new PersonName("Ivan", "Radomir", "Mrsulja", new FlexibleDate(2000, 1, 25), null,
                 PersonNameType.FULL_NAME));
         person1.setApproveStatus(ApproveStatus.APPROVED);
         person1.setPersonalInfo(personalInfo);
@@ -421,14 +421,14 @@ public class TestingDataInitializer {
         var postalAddress2 = new PostalAddress(country, new HashSet<>(),
             new HashSet<>(), new HashSet<>(), null);
         var personalInfo2 =
-            new PersonalInfo(LocalDate.of(2000, 1, 31), "Germany", Sex.MALE,
+            new PersonalInfo(new FlexibleDate(2000, 1, 31), "Germany", Sex.MALE,
                 postalAddress2, new PostalAddress(),
                 new Contact("joakim@email.com", "021555769", null, null), new Contact(),
                 new HashSet<>(), new HashSet<>());
         person2.setApproveStatus(ApproveStatus.APPROVED);
         person2.setPersonalInfo(personalInfo2);
         person2.setName(
-            new PersonName("Schöpfel", "", "Joachim", LocalDate.of(2000, 1, 31), null,
+            new PersonName("Schöpfel", "", "Joachim", new FlexibleDate(2000, 1, 31), null,
                 PersonNameType.FULL_NAME));
         person2.setScopusAuthorId("14619562900");
         person2.setOrcid("0000-0002-8096-5149");
@@ -606,7 +606,7 @@ public class TestingDataInitializer {
                 new HashSet<>(), "application/pdf", 127L, ResourceType.SUPPLEMENT,
                 AccessRights.OPEN_ACCESS, License.BY_NC, ApproveStatus.APPROVED, true,
                 LocalDateTime.now(), false, false, null, null, person1, false)),
-            LocalDate.of(2023, 4, 17), null, person1, PrizeType.AWARD, new HashSet<>(), true));
+            new FlexibleDate(2023, 4, 17), null, person1, PrizeType.AWARD, new HashSet<>(), true));
         personRepository.save(person1);
 
         country.getName().add(new MultiLingualContent(serbianTag, "Srbija", 1));
@@ -616,7 +616,7 @@ public class TestingDataInitializer {
         countryRepository.saveAll(List.of(country, country2));
 
         datasetContribution.getAffiliationStatement().setDisplayPersonName(
-            new PersonName("Ivan", "R.", "M.", LocalDate.of(2000, 1, 31), null,
+            new PersonName("Ivan", "R.", "M.", new FlexibleDate(2000, 1, 31), null,
                 PersonNameType.DISPLAY_NAME));
         personContributionRepository.save(datasetContribution);
 
@@ -634,7 +634,7 @@ public class TestingDataInitializer {
                 new PostalAddress(country, new HashSet<>(), new HashSet<>(), new HashSet<>(), null),
                 new Contact("", "", "", "")));
         intangibleProductContribution.getAffiliationStatement().setDisplayPersonName(
-            new PersonName("Ivan", "", "M.", LocalDate.of(2000, 1, 31), null,
+            new PersonName("Ivan", "", "M.", new FlexibleDate(2000, 1, 31), null,
                 PersonNameType.DISPLAY_NAME));
         personContributionRepository.save(intangibleProductContribution);
 
@@ -688,7 +688,7 @@ public class TestingDataInitializer {
         var postalAddress3 = new PostalAddress(country, new HashSet<>(),
             new HashSet<>(), new HashSet<>(), null);
         var personalInfo3 =
-            new PersonalInfo(LocalDate.of(2000, 1, 31), "Serbia", Sex.MALE, postalAddress3,
+            new PersonalInfo(new FlexibleDate(2000, 1, 31), "Serbia", Sex.MALE, postalAddress3,
                 new PostalAddress(),
                 new Contact("test@email.com", "021555769", "", ""),
                 new Contact("private@email.com", "021111222", "", "067211332"),
@@ -696,7 +696,7 @@ public class TestingDataInitializer {
         person3.setApproveStatus(ApproveStatus.APPROVED);
         person3.setPersonalInfo(personalInfo3);
         person3.setName(
-            new PersonName("Dusan", "", "Nikolic", LocalDate.of(1976, 7, 16), null,
+            new PersonName("Dusan", "", "Nikolic", new FlexibleDate(1976, 7, 16), null,
                 PersonNameType.DISPLAY_NAME));
         person3.setScopusAuthorId("14419566900");
         personRepository.save(person3);
@@ -724,14 +724,14 @@ public class TestingDataInitializer {
         var postalAddress4 = new PostalAddress(country, new HashSet<>(),
             new HashSet<>(), new HashSet<>(), null);
         var personalInfo4 =
-            new PersonalInfo(LocalDate.of(1976, 6, 24), "Serbia", Sex.FEMALE, postalAddress4,
+            new PersonalInfo(new FlexibleDate(1976, 6, 24), "Serbia", Sex.FEMALE, postalAddress4,
                 new PostalAddress(),
                 new Contact("test1@email.com", "021555769", "", "065342221"),
                 null, new HashSet<>(), new HashSet<>());
         person4.setApproveStatus(ApproveStatus.APPROVED);
         person4.setPersonalInfo(personalInfo4);
         person4.setName(
-            new PersonName("Jovana", "", "Stankovic", LocalDate.of(1976, 7, 16), null,
+            new PersonName("Jovana", "", "Stankovic", new FlexibleDate(1976, 7, 16), null,
                 PersonNameType.DISPLAY_NAME));
         person4.setScopusAuthorId("14419566900");
         personRepository.save(person4);
@@ -743,14 +743,14 @@ public class TestingDataInitializer {
         var postalAddress5 = new PostalAddress(country, new HashSet<>(),
             new HashSet<>(), new HashSet<>(), null);
         var personalInfo5 =
-            new PersonalInfo(LocalDate.of(1983, 3, 11), "Serbia", Sex.MALE, postalAddress5,
+            new PersonalInfo(new FlexibleDate(1983, 3, 11), "Serbia", Sex.MALE, postalAddress5,
                 new PostalAddress(),
                 new Contact("deletable@email.com", "021555770", "", ""),
                 null, new HashSet<>(), new HashSet<>());
         person5.setApproveStatus(ApproveStatus.APPROVED);
         person5.setPersonalInfo(personalInfo5);
         person5.setName(
-            new PersonName("Nenad", "", "Deletic", LocalDate.of(1983, 3, 11), null,
+            new PersonName("Nenad", "", "Deletic", new FlexibleDate(1983, 3, 11), null,
                 PersonNameType.DISPLAY_NAME));
         personRepository.save(person5);
 
@@ -923,7 +923,7 @@ public class TestingDataInitializer {
         assessmentRulebook1.setDescription(
             Set.of(new MultiLingualContent(englishTag, "Description 1", 1),
                 new MultiLingualContent(serbianTag, "Opis 1", 2)));
-        assessmentRulebook1.setIssueDate(LocalDate.of(2023, 10, 1));
+        assessmentRulebook1.setIssueDate(new FlexibleDate(2023, 10, 1));
 
         var assessmentRulebook2 = new AssessmentRulebook();
         assessmentRulebook2.setName(
@@ -932,7 +932,7 @@ public class TestingDataInitializer {
         assessmentRulebook2.setDescription(
             Set.of(new MultiLingualContent(englishTag, "Description 2", 1),
                 new MultiLingualContent(serbianTag, "Opis 2", 2)));
-        assessmentRulebook2.setIssueDate(LocalDate.of(2023, 10, 1));
+        assessmentRulebook2.setIssueDate(new FlexibleDate(2023, 10, 1));
         assessmentRulebook2.setAssessmentMeasures(List.of(assessmentMeasure3));
         assessmentMeasure3.setRulebook(assessmentRulebook2);
 
@@ -1097,7 +1097,7 @@ public class TestingDataInitializer {
                 new PostalAddress(country, new HashSet<>(), new HashSet<>(), new HashSet<>(), null),
                 new Contact("", "", "", "")));
         intangibleProductContribution3.getAffiliationStatement().setDisplayPersonName(
-            new PersonName("Ivan", "", "R. M.", LocalDate.of(2000, 1, 31), null,
+            new PersonName("Ivan", "", "R. M.", new FlexibleDate(2000, 1, 31), null,
                 PersonNameType.DISPLAY_NAME));
         personContributionRepository.save(intangibleProductContribution3);
 
@@ -1160,7 +1160,7 @@ public class TestingDataInitializer {
         publicationSeriesContribution.setPerson(person1);
         publicationSeriesContribution.setContributionType(
             PublicationSeriesContributionType.SCIENTIFIC_BOARD_MEMBER);
-        publicationSeriesContribution.setDateFrom(LocalDate.of(2020, 1, 12));
+        publicationSeriesContribution.setDateFrom(new FlexibleDate(2020, 1, 12));
         publicationSeriesContribution.setOrderNumber(1);
         publicationSeriesContribution.setPublicationSeries(yetAnotherJournal);
         publicationSeriesContribution.setApproveStatus(ApproveStatus.APPROVED);
@@ -1176,7 +1176,7 @@ public class TestingDataInitializer {
         publicationSeriesContribution2.setPerson(person2);
         publicationSeriesContribution2.setContributionType(
             PublicationSeriesContributionType.SCIENTIFIC_BOARD_MEMBER);
-        publicationSeriesContribution2.setDateFrom(LocalDate.of(2020, 3, 23));
+        publicationSeriesContribution2.setDateFrom(new FlexibleDate(2020, 3, 23));
         publicationSeriesContribution2.setOrderNumber(2);
         publicationSeriesContribution2.setPublicationSeries(yetAnotherJournal);
         publicationSeriesContribution2.setApproveStatus(ApproveStatus.APPROVED);
@@ -1444,8 +1444,8 @@ public class TestingDataInitializer {
         conferenceEvent2.addContribution(speaker);
 
         var keynoteSpeaker = eventContribution(person1, dummyOU, country,
-            EventContributionType.KEYNOTE_SPEAKER, LocalDate.of(2020, 6, 19),
-            LocalDate.of(2020, 6, 13), Set.of(), 2);
+            EventContributionType.KEYNOTE_SPEAKER, LocalDate.of(2020, 6, 13),
+            LocalDate.of(2020, 6, 19), Set.of(), 2);
         conferenceEvent2.addContribution(keynoteSpeaker);
 
         var teacher = eventContribution(person1, dummyOU, country,
@@ -1588,8 +1588,8 @@ public class TestingDataInitializer {
                                   LocalDate dateFrom, LocalDate dateTo,
                                   Set<ResearchArea> researchAreas, int orderNumber) {
         contribution.setPerson(person);
-        contribution.setDateFrom(dateFrom);
-        contribution.setDateTo(dateTo);
+        contribution.setDateFrom(FlexibleDate.of(dateFrom));
+        contribution.setDateTo(FlexibleDate.of(dateTo));
         contribution.setResearchAreas(new HashSet<>(researchAreas));
         contribution.setOrderNumber(orderNumber);
         contribution.setApproveStatus(ApproveStatus.APPROVED);

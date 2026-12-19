@@ -3,6 +3,7 @@ package rs.teslaris.core.converter.institution;
 import java.util.Objects;
 import java.util.stream.Collectors;
 import org.springframework.security.core.context.SecurityContextHolder;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.commontypes.GeoLocationConverter;
 import rs.teslaris.core.converter.commontypes.MultilingualContentConverter;
 import rs.teslaris.core.converter.commontypes.ResearchAreaConverter;
@@ -54,8 +55,8 @@ public class OrganisationUnitConverter {
         dto.setSector(organisationUnit.getSector());
         dto.setStartup(organisationUnit.getStartup());
         dto.setNumberOfEmployees(organisationUnit.getNumberOfEmployees());
-        dto.setDateEstablished(organisationUnit.getDateEstablished());
-        dto.setDateDissolved(organisationUnit.getDateDissolved());
+        dto.setDateEstablished(FlexibleDateConverter.toDTO(organisationUnit.getDateEstablished()));
+        dto.setDateDissolved(FlexibleDateConverter.toDTO(organisationUnit.getDateDissolved()));
         dto.setActive(Objects.requireNonNullElse(organisationUnit.getActive(), false));
 
         if (Objects.nonNull(organisationUnit.getPostalAddress())) {

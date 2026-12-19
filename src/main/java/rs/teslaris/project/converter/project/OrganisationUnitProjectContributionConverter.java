@@ -1,6 +1,7 @@
 package rs.teslaris.project.converter.project;
 
 import java.util.Objects;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.commontypes.MultilingualContentConverter;
 import rs.teslaris.core.dto.project.OrganisationUnitProjectContributionDTO;
 import rs.teslaris.project.converter.funding.FundingPartConverter;
@@ -26,8 +27,8 @@ public class OrganisationUnitProjectContributionConverter {
             organisation.getContributionDescription()));
         dto.setContributionType(organisation.getContributionType());
         dto.setOrderNumber(organisation.getOrderNumber());
-        dto.setDateFrom(organisation.getDateFrom());
-        dto.setDateTo(organisation.getDateTo());
+        dto.setDateFrom(FlexibleDateConverter.toDTO(organisation.getDateFrom()));
+        dto.setDateTo(FlexibleDateConverter.toDTO(organisation.getDateTo()));
         dto.setUris(organisation.getUris());
         dto.setIsMainContributor(organisation.isMainContributor());
         dto.setFavorite(organisation.getFavorite());

@@ -10,6 +10,7 @@ import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.dto.project.PersonProjectContributionDTO;
 import rs.teslaris.core.dto.project.ProjectDTO;
 import rs.teslaris.core.migration.ProjectMigrationSupplementer;
@@ -134,10 +135,10 @@ public class ProjectMigrationSupplementerImpl implements ProjectMigrationSupplem
         }
 
         if (Objects.isNull(contribution.getDateFrom())) {
-            contribution.setDateFrom(member.getDateFrom());
+            contribution.setDateFrom(FlexibleDateConverter.fromDTONullable(member.getDateFrom()));
         }
         if (Objects.isNull(contribution.getDateTo())) {
-            contribution.setDateTo(member.getDateTo());
+            contribution.setDateTo(FlexibleDateConverter.fromDTONullable(member.getDateTo()));
         }
     }
 
