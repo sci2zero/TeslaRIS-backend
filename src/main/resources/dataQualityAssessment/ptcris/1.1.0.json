@@ -3206,7 +3206,7 @@
       "severity": "ERROR",
       "dimension": "STRUCTURAL_CONSISTENCY",
       "metric": "PTCRIS-F1-01DSTRUCT-01",
-      "blocking": true,
+      "blocking": false,
       "points": 3,
       "usedForFairCompliance": false,
       "constraints": {
@@ -3254,7 +3254,7 @@
       "severity": "ERROR",
       "dimension": "STRUCTURAL_CONSISTENCY",
       "metric": "PTCRIS-F1-01DSTRUCT-01",
-      "blocking": true,
+      "blocking": false,
       "points": 3,
       "usedForFairCompliance": false,
       "constraints": {
@@ -3302,7 +3302,7 @@
       "severity": "ERROR",
       "dimension": "STRUCTURAL_CONSISTENCY",
       "metric": "PTCRIS-F1-01DSTRUCT-01",
-      "blocking": true,
+      "blocking": false,
       "points": 3,
       "usedForFairCompliance": false,
       "constraints": {
@@ -4621,7 +4621,7 @@
       "points": 1,
       "usedForFairCompliance": false,
       "constraints": {
-        "maxLength": 255
+        "maxLength": 350
       }
     },
     "invalidProjectNameFormat": {
@@ -4645,7 +4645,7 @@
       "points": 3,
       "usedForFairCompliance": false,
       "constraints": {
-        "pattern": "^[\\p{L}\\p{M}\\p{N}][\\p{L}\\p{M}\\p{N}\\s\\-_.,:;/()&+']{1,254}$"
+        "pattern": "^[\\p{L}\\p{M}\\p{N}][\\p{L}\\p{M}\\p{N}\\s\\-_.,:;/()&+'|?\"%=]{1,254}$"
       }
     },
     "projectDescriptionMissing": {
@@ -4846,7 +4846,7 @@
       "severity": "WARNING",
       "dimension": "CONSISTENCY",
       "metric": "PTCRIS-F1-01DCONSIST-03",
-      "blocking": false,
+      "blocking": true,
       "points": 3,
       "usedForFairCompliance": false
     },
@@ -4867,11 +4867,11 @@
       "severity": "ERROR",
       "dimension": "STRUCTURAL_CONSISTENCY",
       "metric": "PTCRIS-F1-01DSTRUCT-01",
-      "blocking": true,
+      "blocking": false,
       "points": 3,
       "usedForFairCompliance": false,
       "constraints": {
-        "minLength": 10
+        "minLength": 5
       }
     },
     "projectNationalIdTooLong": {
@@ -5141,7 +5141,7 @@
       "points": 1,
       "usedForFairCompliance": false,
       "constraints": {
-        "maxLength": 255
+        "maxLength": 350
       }
     },
     "invalidFundingNameFormat": {
@@ -5165,7 +5165,7 @@
       "points": 3,
       "usedForFairCompliance": false,
       "constraints": {
-        "pattern": "^[\\p{L}\\p{M}\\p{N}][\\p{L}\\p{M}\\p{N}\\s\\-_.,:;/()&+']{1,254}$"
+        "pattern": "^[\\p{L}\\p{M}\\p{N}][\\p{L}\\p{M}\\p{N}\\s\\-_.,:;/()&+'|?\"%=]{1,254}$"
       }
     },
     "fundingDescriptionMissing": {
