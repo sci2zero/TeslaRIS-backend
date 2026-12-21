@@ -7,7 +7,6 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.Index;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
-import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.Set;
 import lombok.AllArgsConstructor;
@@ -17,6 +16,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.SQLRestriction;
 import rs.teslaris.core.model.commontypes.ApproveStatus;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.commontypes.ResearchArea;
 import rs.teslaris.core.model.document.DocumentFile;
@@ -47,7 +47,7 @@ public class Membership extends Involvement {
     private MembershipType membershipType;
 
 
-    public Membership(LocalDate dateFrom, LocalDate dateTo, ApproveStatus approveStatus,
+    public Membership(FlexibleDate dateFrom, FlexibleDate dateTo, ApproveStatus approveStatus,
                       Set<DocumentFile> proofs, InvolvementType involvementType,
                       Set<MultiLingualContent> displayOrganisationUnit, Person personInvolved,
                       OrganisationUnit organisationUnit, Boolean favorite, Set<String> uris,

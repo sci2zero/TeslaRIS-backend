@@ -18,6 +18,7 @@ import rs.teslaris.core.annotation.Traceable;
 import rs.teslaris.core.applicationevent.PersonEmploymentOUHierarchyStructureChangedEvent;
 import rs.teslaris.core.applicationevent.RevisionCreateEvent;
 import rs.teslaris.core.applicationevent.RevisionType;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.commontypes.MultilingualContentConverter;
 import rs.teslaris.core.converter.document.DocumentFileConverter;
 import rs.teslaris.core.converter.person.InvolvementConverter;
@@ -34,6 +35,7 @@ import rs.teslaris.core.dto.person.involvement.InvolvementDTO;
 import rs.teslaris.core.dto.person.involvement.MembershipDTO;
 import rs.teslaris.core.indexmodel.EntityType;
 import rs.teslaris.core.model.commontypes.ApproveStatus;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.commontypes.ResearchArea;
 import rs.teslaris.core.model.document.EmploymentTitle;
@@ -472,7 +474,7 @@ public class InvolvementServiceImpl extends JPAServiceImpl<Involvement>
 
         var personBeforeChange = personSnapshot(personId);
 
-        employment.get().setDateTo(LocalDate.now());
+        employment.get().setDateTo(FlexibleDate.now());
         employmentRepository.save(employment.get());
 
         publishPersonRevision(personId, personBeforeChange);
@@ -590,8 +592,8 @@ public class InvolvementServiceImpl extends JPAServiceImpl<Involvement>
             involvement.setDisplayOrganisationUnit(affiliationStatements);
         }
 
-        involvement.setDateFrom(commonFields.getDateFrom());
-        involvement.setDateTo(commonFields.getDateTo());
+        involvement.setDateFrom(FlexibleDateConverter.fromDTONullable(commonFields.getDateFrom()));
+        involvement.setDateTo(FlexibleDateConverter.fromDTONullable(commonFields.getDateTo()));
         involvement.setApproveStatus(ApproveStatus.APPROVED);
         involvement.setInvolvementType(commonFields.getInvolvementType());
         involvement.setFavorite(

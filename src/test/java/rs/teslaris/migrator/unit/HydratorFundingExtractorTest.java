@@ -9,7 +9,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -22,6 +21,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.model.funding.FundingType;
 import rs.teslaris.core.service.interfaces.commontypes.LanguageService;
@@ -117,8 +117,8 @@ public class HydratorFundingExtractorTest {
         assertEquals("GA-1", dto.getGrantAgreementId());
         assertEquals(1500.50, dto.getAmount().getAmount());
         assertEquals("EUR", dto.getAmount().getCurrencyCode());
-        assertEquals(LocalDate.of(2020, 1, 1), dto.getDateFrom());
-        assertEquals(LocalDate.of(2021, 12, 31), dto.getDateTo());
+        assertEquals(new FlexibleDateDTO(2020, 1, 1, null), dto.getDateFrom());
+        assertEquals(new FlexibleDateDTO(2021, 12, 31, null), dto.getDateTo());
         assertEquals(Boolean.TRUE, dto.getOaMandated());
         assertEquals("https://example.com/oa-policy", dto.getOaMandateUrl());
         assertEquals(Set.of(FundingType.FUNDING_PROGRAM), dto.getFundingTypes());

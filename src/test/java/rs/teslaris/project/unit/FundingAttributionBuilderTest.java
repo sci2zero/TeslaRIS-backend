@@ -22,6 +22,7 @@ import org.mockito.Mock;
 import org.springframework.boot.test.context.SpringBootTest;
 import rs.teslaris.core.dto.person.InvolvementPeriodDTO;
 import rs.teslaris.core.model.commontypes.Currency;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.MonetaryAmount;
 import rs.teslaris.core.model.institution.OrganisationUnit;
 import rs.teslaris.core.model.person.InvolvementType;
@@ -81,7 +82,7 @@ public class FundingAttributionBuilderTest {
     private static Funding funding(String dateFrom) {
         var funding = new Funding();
         funding.setId(50);
-        funding.setDateFrom(dateFrom == null ? null : LocalDate.parse(dateFrom));
+        funding.setDateFrom(dateFrom == null ? null : FlexibleDate.of(LocalDate.parse(dateFrom)));
         funding.setProject(new Project());
         return funding;
     }
@@ -194,9 +195,9 @@ public class FundingAttributionBuilderTest {
             .thenReturn(List.of(investigator(PERSON_ID)));
         when(involvementRepository.findInvolvementPeriods(PERSON_ID,
             Set.of(InvolvementType.EMPLOYED_AT, InvolvementType.HIRED_BY))).thenReturn(List.of(
-            new InvolvementPeriodDTO(UNIT_A, LocalDate.of(2020, 1, 1), LocalDate.of(2025, 12, 31)),
-            new InvolvementPeriodDTO(UNIT_B, LocalDate.of(2010, 1, 1),
-                LocalDate.of(2015, 12, 31))));
+            new InvolvementPeriodDTO(UNIT_A, new FlexibleDate(2020), new FlexibleDate(2025)),
+            new InvolvementPeriodDTO(UNIT_B, new FlexibleDate(2010, 1, 1),
+                new FlexibleDate(2015, 12, 31))));
         var parts = List.of(unitPart(1, 100.0, "EUR", UNIT_A),
             unitPart(2, 200.0, "EUR", UNIT_B));
 

@@ -32,6 +32,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.document.ConferenceBasicAdditionDTO;
 import rs.teslaris.core.dto.document.ConferenceDTO;
@@ -41,6 +42,7 @@ import rs.teslaris.core.indexmodel.EventType;
 import rs.teslaris.core.indexrepository.DocumentPublicationIndexRepository;
 import rs.teslaris.core.indexrepository.EventIndexRepository;
 import rs.teslaris.core.model.commontypes.Country;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.document.Conference;
 import rs.teslaris.core.repository.document.ConferenceRepository;
 import rs.teslaris.core.repository.document.EventRepository;
@@ -184,13 +186,13 @@ public class ConferenceServiceTest {
         conferenceDTO.setNameAbbreviation(new ArrayList<>());
         conferenceDTO.setPlace(new ArrayList<>());
         conferenceDTO.setCountryId(1);
-        conferenceDTO.setDateFrom(LocalDate.now());
-        conferenceDTO.setDateTo(LocalDate.now());
+        conferenceDTO.setDateFrom(FlexibleDateDTO.of(LocalDate.now()));
+        conferenceDTO.setDateTo(FlexibleDateDTO.of(LocalDate.now()));
         conferenceDTO.setContributions(new ArrayList<>());
 
         var conference = new Conference();
-        conference.setDateFrom(LocalDate.now());
-        conference.setDateTo(LocalDate.now());
+        conference.setDateFrom(FlexibleDate.of(LocalDate.now()));
+        conference.setDateTo(FlexibleDate.of(LocalDate.now()));
 
         when(conferenceJPAService.save(any())).thenReturn(conference);
         when(countryService.findOne(1)).thenReturn(new Country());
@@ -229,13 +231,13 @@ public class ConferenceServiceTest {
         var conferenceDTO = new ConferenceBasicAdditionDTO();
         conferenceDTO.setName(
             new ArrayList<>(List.of(new MultilingualContentDTO(1, "EN", "Content", 1))));
-        conferenceDTO.setDateFrom(LocalDate.now());
-        conferenceDTO.setDateTo(LocalDate.now());
+        conferenceDTO.setDateFrom(FlexibleDateDTO.of(LocalDate.now()));
+        conferenceDTO.setDateTo(FlexibleDateDTO.of(LocalDate.now()));
 
         var conference = new Conference();
         conference.setId(1);
-        conference.setDateFrom(LocalDate.now());
-        conference.setDateTo(LocalDate.now());
+        conference.setDateFrom(FlexibleDate.of(LocalDate.now()));
+        conference.setDateTo(FlexibleDate.of(LocalDate.now()));
 
         when(conferenceJPAService.save(any())).thenReturn(conference);
 
@@ -252,8 +254,8 @@ public class ConferenceServiceTest {
         // given
         var conference = new Conference();
         conference.setId(1);
-        conference.setDateFrom(LocalDate.now());
-        conference.setDateTo(LocalDate.now());
+        conference.setDateFrom(FlexibleDate.of(LocalDate.now()));
+        conference.setDateTo(FlexibleDate.of(LocalDate.now()));
 
         when(conferenceJPAService.findOne(1)).thenReturn(conference);
         when(eventIndexRepository.findByDatabaseId(1)).thenReturn(Optional.of(new EventIndex()));
@@ -276,8 +278,8 @@ public class ConferenceServiceTest {
         conferenceDTO.setDescription(new ArrayList<>());
         conferenceDTO.setKeywords(new ArrayList<>());
         conferenceDTO.setPlace(new ArrayList<>());
-        conferenceDTO.setDateFrom(LocalDate.now());
-        conferenceDTO.setDateTo(LocalDate.now());
+        conferenceDTO.setDateFrom(FlexibleDateDTO.of(LocalDate.now()));
+        conferenceDTO.setDateTo(FlexibleDateDTO.of(LocalDate.now()));
         conferenceDTO.setContributions(new ArrayList<>());
         conferenceDTO.setCountryId(1);
 
@@ -338,14 +340,14 @@ public class ConferenceServiceTest {
     public void shouldReindexConferences() {
         // Given
         var conference1 = new Conference();
-        conference1.setDateFrom(LocalDate.now());
-        conference1.setDateTo(LocalDate.now());
+        conference1.setDateFrom(FlexibleDate.of(LocalDate.now()));
+        conference1.setDateTo(FlexibleDate.of(LocalDate.now()));
         var conference2 = new Conference();
-        conference2.setDateFrom(LocalDate.now());
-        conference2.setDateTo(LocalDate.now());
+        conference2.setDateFrom(FlexibleDate.of(LocalDate.now()));
+        conference2.setDateTo(FlexibleDate.of(LocalDate.now()));
         var conference3 = new Conference();
-        conference3.setDateFrom(LocalDate.now());
-        conference3.setDateTo(LocalDate.now());
+        conference3.setDateFrom(FlexibleDate.of(LocalDate.now()));
+        conference3.setDateTo(FlexibleDate.of(LocalDate.now()));
         var conferences = Arrays.asList(conference1, conference2, conference3);
         var page1 =
             new PageImpl<>(conferences.subList(0, 2), PageRequest.of(0, 10), conferences.size());

@@ -32,6 +32,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import rs.teslaris.core.converter.document.DocumentFileConverter;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MonetaryAmountDTO;
 import rs.teslaris.core.dto.document.DocumentFileDTO;
 import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
@@ -211,8 +212,8 @@ public class FundingCallServiceTest {
         monetaryAmountDTO.setAmount(10000.0);
         fundingCallDTO.setMonetaryAmount(monetaryAmountDTO);
 
-        fundingCallDTO.setDateFrom(LocalDate.now());
-        fundingCallDTO.setDateTo(LocalDate.now().plusYears(1));
+        fundingCallDTO.setDateFrom(FlexibleDateDTO.of(LocalDate.now()));
+        fundingCallDTO.setDateTo(FlexibleDateDTO.of(LocalDate.now().plusYears(1)));
         fundingCallDTO.setUris(Set.of("https://example.com"));
         fundingCallDTO.setOaMandated(true);
         fundingCallDTO.setOaMandateUrl("https://example.com/mandate");
@@ -262,8 +263,8 @@ public class FundingCallServiceTest {
         fundingCallDTO.setFunderId(5);
         fundingCallDTO.setFundingTypes(Set.of(FundingType.GRANT));
 
-        fundingCallDTO.setDateFrom(LocalDate.now());
-        fundingCallDTO.setDateTo(LocalDate.now().plusDays(10));
+        fundingCallDTO.setDateFrom(FlexibleDateDTO.of(LocalDate.now()));
+        fundingCallDTO.setDateTo(FlexibleDateDTO.of(LocalDate.now().plusDays(10)));
         fundingCallDTO.setUris(Set.of("https://example.com"));
 
         var savedFundingCall = new FundingCall();
@@ -304,8 +305,8 @@ public class FundingCallServiceTest {
         fundingCallDTO.setResearchAreasId(Set.of(1, 2));
         fundingCallDTO.setFundingTypes(Set.of(FundingType.GRANT));
 
-        fundingCallDTO.setDateFrom(LocalDate.now());
-        fundingCallDTO.setDateTo(LocalDate.now().plusDays(10));
+        fundingCallDTO.setDateFrom(FlexibleDateDTO.of(LocalDate.now()));
+        fundingCallDTO.setDateTo(FlexibleDateDTO.of(LocalDate.now().plusDays(10)));
 
         // when & then
         assertThrows(ReferenceConstraintException.class,
@@ -328,8 +329,8 @@ public class FundingCallServiceTest {
         fundingCallDTO.setFundingProgramId(10);
         fundingCallDTO.setFundingTypes(Set.of(FundingType.GRANT));
 
-        fundingCallDTO.setDateTo(LocalDate.now());
-        fundingCallDTO.setDateFrom(LocalDate.now().plusYears(1));
+        fundingCallDTO.setDateTo(FlexibleDateDTO.of(LocalDate.now()));
+        fundingCallDTO.setDateFrom(FlexibleDateDTO.of(LocalDate.now().plusYears(1)));
         fundingCallDTO.setUris(Set.of("https://example.com"));
         fundingCallDTO.setOaMandated(true);
         fundingCallDTO.setOaMandateUrl("https://example.com/mandate");

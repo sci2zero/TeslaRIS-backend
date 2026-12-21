@@ -44,6 +44,7 @@ import rs.teslaris.core.dto.person.involvement.ExtraEmploymentMigrationDTO;
 import rs.teslaris.core.dto.person.involvement.MembershipDTO;
 import rs.teslaris.core.indexmodel.EntityType;
 import rs.teslaris.core.indexmodel.OrganisationUnitIndex;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.LanguageTag;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.document.DocumentFile;
@@ -463,7 +464,7 @@ public class InvolvementServiceTest {
 
         // then
         assertNotNull(employment.getDateTo());
-        assertEquals(LocalDate.now(), employment.getDateTo());
+        assertEquals(FlexibleDate.now(), employment.getDateTo());
         verify(employmentRepository).save(employment);
         verify(personService).indexPerson(employment.getPersonInvolved());
     }
@@ -509,7 +510,7 @@ public class InvolvementServiceTest {
         // Given
         Integer personId = 99;
         Employment oldEmployment = new Employment();
-        oldEmployment.setDateTo(LocalDate.now()); // Already ended
+        oldEmployment.setDateTo(FlexibleDate.now()); // Already ended
 
         when(employmentRepository.findByPersonInvolvedId(personId))
             .thenReturn(List.of(oldEmployment));
@@ -806,7 +807,7 @@ public class InvolvementServiceTest {
         var existingEmployment = new Employment();
         existingEmployment.setId(500);
         existingEmployment.setEmploymentPosition(EmploymentPosition.FULL_PROFESSOR);
-        existingEmployment.setDateFrom(LocalDate.of(2019, 1, 1));
+        existingEmployment.setDateFrom(new FlexibleDate(2019, 1, 1));
 
         var organisationUnit = new OrganisationUnit();
         organisationUnit.setId(1);

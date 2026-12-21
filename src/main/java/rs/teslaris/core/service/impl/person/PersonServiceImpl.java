@@ -72,6 +72,7 @@ import rs.teslaris.core.indexmodel.EntityType;
 import rs.teslaris.core.indexmodel.PersonIndex;
 import rs.teslaris.core.indexrepository.DocumentPublicationIndexRepository;
 import rs.teslaris.core.indexrepository.PersonIndexRepository;
+import rs.teslaris.core.indexrepository.PrizeIndexRepository;
 import rs.teslaris.core.model.commontypes.ApproveStatus;
 import rs.teslaris.core.model.commontypes.Country;
 import rs.teslaris.core.model.commontypes.FlexibleDate;
@@ -205,6 +206,8 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
     private final ExpertiseOrSkillRepository expertiseOrSkillRepository;
 
     private final PrizeRepository prizeRepository;
+
+    private final PrizeIndexRepository prizeIndexRepository;
 
     private final PersonFieldVisibilityRepository personFieldVisibilityRepository;
 
@@ -1055,6 +1058,8 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
         person.getPrizes().forEach(prize -> {
             prize.setDeleted(true);
             prizeRepository.save(prize);
+            prizeIndexRepository.findPrizeIndexByDatabaseId(prize.getId())
+                .ifPresent(prizeIndexRepository::delete);
         });
 
         delete(personId);
@@ -1284,8 +1289,9 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
                         involvement.getInvolvementType().equals(InvolvementType.HIRED_BY) ||
                         involvement.getInvolvementType().equals(InvolvementType.MEMBER_OF))
                 .max(Comparator.comparing((involvement) -> {
-                    if (Objects.nonNull(involvement.getDateFrom())) {
-                        return involvement.getDateFrom();
+                    var start = FlexibleDate.toLocalDate(involvement.getDateFrom());
+                    if (Objects.nonNull(start)) {
+                        return start;
                     }
 
                     return LocalDate.now(); // Look at it as most recent involvement
@@ -1507,13 +1513,13 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
         var currentEmployments = savedPerson.getInvolvements().stream()
             .filter(i -> (i.getInvolvementType().equals(InvolvementType.EMPLOYED_AT) ||
                 i.getInvolvementType().equals(InvolvementType.HIRED_BY)) &&
-                (Objects.isNull(i.getDateTo()) || i.getDateTo().isAfter(LocalDate.now()))).toList();
+                FlexibleDate.endsAfter(i.getDateTo(), LocalDate.now())).toList();
 
         var employmentOrCandidateInstitutions = savedPerson.getInvolvements().stream()
             .filter(i -> (i.getInvolvementType().equals(InvolvementType.EMPLOYED_AT) ||
                 i.getInvolvementType().equals(InvolvementType.HIRED_BY) ||
                 i.getInvolvementType().equals(InvolvementType.CANDIDATE)) &&
-                (Objects.isNull(i.getDateTo()) || i.getDateTo().isAfter(LocalDate.now())) &&
+                FlexibleDate.endsAfter(i.getDateTo(), LocalDate.now()) &&
                 Objects.nonNull(i.getOrganisationUnit()))
             .map(inv -> inv.getOrganisationUnit().getId()).toList();
 
@@ -1533,7 +1539,7 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
         personIndex.setPastEmploymentInstitutionIds(savedPerson.getInvolvements().stream()
             .filter(i -> (i.getInvolvementType().equals(InvolvementType.EMPLOYED_AT) ||
                 i.getInvolvementType().equals(InvolvementType.HIRED_BY)) &&
-                (Objects.nonNull(i.getDateTo()) && i.getDateTo().isBefore(LocalDate.now())) &&
+                FlexibleDate.endsBefore(i.getDateTo(), LocalDate.now()) &&
                 Objects.nonNull(i.getOrganisationUnit()))
             .map(involvement -> involvement.getOrganisationUnit().getId())
             .filter(institutionId -> !personIndex.getEmploymentInstitutionsIdHierarchy()

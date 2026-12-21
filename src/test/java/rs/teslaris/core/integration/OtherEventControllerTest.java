@@ -14,6 +14,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.document.OtherEventDTO;
 import rs.teslaris.core.dto.document.PersonEventContributionDTO;
@@ -39,8 +40,8 @@ public class OtherEventControllerTest extends BaseTest {
         otherEventDTO.setPlace(dummyMC);
         otherEventDTO.setDescription(dummyMC);
         otherEventDTO.setKeywords(dummyMC);
-        otherEventDTO.setDateFrom(LocalDate.now());
-        otherEventDTO.setDateTo(LocalDate.now());
+        otherEventDTO.setDateFrom(FlexibleDateDTO.of(LocalDate.now()));
+        otherEventDTO.setDateTo(FlexibleDateDTO.of(LocalDate.now()));
         otherEventDTO.setSerialEvent(false);
         otherEventDTO.setType(OtherEventType.LECTURE);
 

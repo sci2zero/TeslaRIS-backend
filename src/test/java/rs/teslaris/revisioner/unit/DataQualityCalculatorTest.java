@@ -7,7 +7,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.time.Instant;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -16,6 +15,7 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.document.DocumentDTO;
 import rs.teslaris.core.dto.document.MonographDTO;
@@ -427,7 +427,7 @@ public class DataQualityCalculatorTest {
             IntStream.range(0, employmentCount)
                 .mapToObj(index -> {
                     var employment = new EmploymentDTO();
-                    employment.setDateFrom(LocalDate.of(2020, 1, 1));
+                    employment.setDateFrom(new FlexibleDateDTO(2020, 1, 1, null));
                     employment.setResearchAreasId(new HashSet<>());
                     return employment;
                 })

@@ -10,7 +10,6 @@ import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
-import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.Set;
 import lombok.AllArgsConstructor;
@@ -20,6 +19,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.SQLRestriction;
 import rs.teslaris.core.model.commontypes.ApproveStatus;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.commontypes.ResearchArea;
 import rs.teslaris.core.model.document.DocumentFile;
@@ -73,7 +73,7 @@ public class Education extends Involvement {
     private Set<MultiLingualContent> displayThesisSupervisors = new HashSet<>();
 
 
-    public Education(LocalDate dateFrom, LocalDate dateTo, ApproveStatus approveStatus,
+    public Education(FlexibleDate dateFrom, FlexibleDate dateTo, ApproveStatus approveStatus,
                      Set<DocumentFile> proofs, InvolvementType involvementType,
                      Set<MultiLingualContent> displayOrganisationUnit, Person personInvolved,
                      OrganisationUnit organisationUnit, Boolean favorite, Set<String> uris,

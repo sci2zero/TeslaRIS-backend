@@ -3,6 +3,7 @@ package rs.teslaris.project.converter.funding;
 import java.util.ArrayList;
 import java.util.Objects;
 import java.util.Set;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.commontypes.MultilingualContentConverter;
 import rs.teslaris.core.converter.commontypes.ResearchAreaConverter;
 import rs.teslaris.core.converter.document.DocumentFileConverter;
@@ -54,8 +55,8 @@ public class FundingCallConverter {
 
         dto.setFundingTypes(fundingCall.getTypes());
         dto.setUris(fundingCall.getUris());
-        dto.setDateFrom(fundingCall.getDateFrom());
-        dto.setDateTo(fundingCall.getDateTo());
+        dto.setDateFrom(FlexibleDateConverter.toDTO(fundingCall.getDateFrom()));
+        dto.setDateTo(FlexibleDateConverter.toDTO(fundingCall.getDateTo()));
 
         if (Objects.nonNull(fundingCall.getFundingProgram())) {
             dto.setFundingProgramId(fundingCall.getFundingProgram().getId());

@@ -1,5 +1,7 @@
 package rs.teslaris.core.repository.person;
 
+import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -24,7 +26,18 @@ public interface EmploymentRepository extends JpaRepository<Employment, Integer>
     List<Employment> findByEmploymentInstitutionId(Integer institutionId);
 
     @Query("SELECT e FROM Employment e JOIN FETCH e.personInvolved pe " +
-        "WHERE e.dateTo = CURRENT_DATE " +
+        "WHERE e.dateTo.year = :year AND (" +
+        "(e.dateTo.month IS NULL AND :lastDayOfYear = true) OR " +
+        "(e.dateTo.month = :month AND (e.dateTo.day = :day OR " +
+        "(e.dateTo.day IS NULL AND :lastDayOfMonth = true)))) " +
         "ORDER BY e.id")
-    List<Employment> findEmploymentsExpiringToday();
+    List<Employment> findEmploymentsEndingOn(Integer year, Integer month, Integer day,
+                                             boolean lastDayOfMonth, boolean lastDayOfYear);
+
+    default List<Employment> findEmploymentsExpiringToday() {
+        var today = LocalDate.now();
+        return findEmploymentsEndingOn(today.getYear(), today.getMonthValue(),
+            today.getDayOfMonth(), today.equals(YearMonth.from(today).atEndOfMonth()),
+            today.getDayOfYear() == today.lengthOfYear());
+    }
 }

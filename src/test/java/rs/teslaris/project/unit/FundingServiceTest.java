@@ -38,6 +38,7 @@ import rs.teslaris.core.applicationevent.FundingReindexRequestEvent;
 import rs.teslaris.core.applicationevent.RevisionCreateEvent;
 import rs.teslaris.core.applicationevent.RevisionType;
 import rs.teslaris.core.converter.document.DocumentFileConverter;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MonetaryAmountDTO;
 import rs.teslaris.core.dto.document.DocumentFileDTO;
 import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
@@ -45,6 +46,7 @@ import rs.teslaris.core.dto.funding.FundingDTO;
 import rs.teslaris.core.dto.funding.FundingPartDTO;
 import rs.teslaris.core.indexmodel.EntityType;
 import rs.teslaris.core.integration.BaseTest;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.document.AccessRights;
 import rs.teslaris.core.model.document.DocumentFile;
@@ -255,8 +257,8 @@ public class FundingServiceTest extends BaseTest {
         fundingDTO.setFundingCallId(1);
         fundingDTO.setFundingTypes(Set.of(FundingType.GRANT));
         fundingDTO.setFundingLocationType(FundingLocationType.ABROAD);
-        fundingDTO.setDateFrom(LocalDate.now());
-        fundingDTO.setDateTo(LocalDate.now().plusYears(1));
+        fundingDTO.setDateFrom(FlexibleDateDTO.of(LocalDate.now()));
+        fundingDTO.setDateTo(FlexibleDateDTO.of(LocalDate.now().plusYears(1)));
         fundingDTO.setUris(Set.of("https://example.com"));
         fundingDTO.setOaMandated(true);
         fundingDTO.setOaMandateUrl("https://example.com/mandate");
@@ -321,8 +323,8 @@ public class FundingServiceTest extends BaseTest {
         fundingDTO.setProjectId(1);
         fundingDTO.setFunderId(5);
         fundingDTO.setFundingTypes(Set.of(FundingType.GRANT));
-        fundingDTO.setDateFrom(LocalDate.now());
-        fundingDTO.setDateTo(LocalDate.now().plusYears(1));
+        fundingDTO.setDateFrom(FlexibleDateDTO.of(LocalDate.now()));
+        fundingDTO.setDateTo(FlexibleDateDTO.of(LocalDate.now().plusYears(1)));
 
         var monetaryAmountDTO = new MonetaryAmountDTO();
         monetaryAmountDTO.setCurrencyId(1);
@@ -366,8 +368,8 @@ public class FundingServiceTest extends BaseTest {
         fundingDTO.setProjectId(1);
         fundingDTO.setFundingCallId(1);
         fundingDTO.setFundingTypes(Set.of(FundingType.GRANT));
-        fundingDTO.setDateFrom(LocalDate.now());
-        fundingDTO.setDateTo(LocalDate.now().plusYears(1));
+        fundingDTO.setDateFrom(FlexibleDateDTO.of(LocalDate.now()));
+        fundingDTO.setDateTo(FlexibleDateDTO.of(LocalDate.now().plusYears(1)));
         fundingDTO.setUris(Set.of("https://example.com"));
         fundingDTO.setOaMandated(true);
         fundingDTO.setOaMandateUrl("https://example.com/mandate");
@@ -419,8 +421,8 @@ public class FundingServiceTest extends BaseTest {
         fundingDTO.setResearchAreasId(Set.of());
         fundingDTO.setProjectId(1);
         fundingDTO.setFundingTypes(Set.of(FundingType.GRANT));
-        fundingDTO.setDateTo(LocalDate.now());
-        fundingDTO.setDateFrom(LocalDate.now().plusYears(1));
+        fundingDTO.setDateTo(FlexibleDateDTO.of(LocalDate.now()));
+        fundingDTO.setDateFrom(FlexibleDateDTO.of(LocalDate.now().plusYears(1)));
 
         // when & then
         assertThrows(DateRangeException.class, () -> fundingService.createFunding(fundingDTO));
@@ -443,8 +445,8 @@ public class FundingServiceTest extends BaseTest {
         fundingDTO.setProjectId(1);
         fundingDTO.setFundingTypes(Set.of(FundingType.GRANT));
         fundingDTO.setAmount(null);
-        fundingDTO.setDateFrom(LocalDate.now());
-        fundingDTO.setDateTo(LocalDate.now().plusYears(1));
+        fundingDTO.setDateFrom(FlexibleDateDTO.of(LocalDate.now()));
+        fundingDTO.setDateTo(FlexibleDateDTO.of(LocalDate.now().plusYears(1)));
 
         var savedFunding = new Funding();
         savedFunding.setId(1);
@@ -572,8 +574,8 @@ public class FundingServiceTest extends BaseTest {
         fundingDTO.setDisplayFunder(List.of());
         fundingDTO.setResearchAreasId(Set.of());
         fundingDTO.setFundingTypes(Set.of(FundingType.GRANT));
-        fundingDTO.setDateFrom(LocalDate.now());
-        fundingDTO.setDateTo(LocalDate.now().plusYears(1));
+        fundingDTO.setDateFrom(FlexibleDateDTO.of(LocalDate.now()));
+        fundingDTO.setDateTo(FlexibleDateDTO.of(LocalDate.now().plusYears(1)));
 
         return fundingDTO;
     }
@@ -604,8 +606,8 @@ public class FundingServiceTest extends BaseTest {
         fundingDTO.setResearchAreasId(Set.of(1, 2));
         fundingDTO.setProjectId(1);
         fundingDTO.setFundingTypes(Set.of(FundingType.GRANT));
-        fundingDTO.setDateFrom(LocalDate.now());
-        fundingDTO.setDateTo(LocalDate.now().plusYears(1));
+        fundingDTO.setDateFrom(FlexibleDateDTO.of(LocalDate.now()));
+        fundingDTO.setDateTo(FlexibleDateDTO.of(LocalDate.now().plusYears(1)));
 
         var fundingIndex = new FundingIndex();
         fundingIndex.setDatabaseId(fundingId);
@@ -845,8 +847,8 @@ public class FundingServiceTest extends BaseTest {
         fundingDTO.setProjectId(1);
         fundingDTO.setInvolvementId(3);
         fundingDTO.setFundingTypes(Set.of(FundingType.GRANT));
-        fundingDTO.setDateFrom(LocalDate.now());
-        fundingDTO.setDateTo(LocalDate.now().plusYears(1));
+        fundingDTO.setDateFrom(FlexibleDateDTO.of(LocalDate.now()));
+        fundingDTO.setDateTo(FlexibleDateDTO.of(LocalDate.now().plusYears(1)));
 
         var savedFunding = new Funding();
         savedFunding.setId(1);
@@ -883,8 +885,8 @@ public class FundingServiceTest extends BaseTest {
         fundingDTO.setResearchAreasId(Set.of());
         fundingDTO.setProjectId(1);
         fundingDTO.setFundingTypes(Set.of(FundingType.GRANT));
-        fundingDTO.setDateFrom(LocalDate.now());
-        fundingDTO.setDateTo(LocalDate.now().plusYears(1));
+        fundingDTO.setDateFrom(FlexibleDateDTO.of(LocalDate.now()));
+        fundingDTO.setDateTo(FlexibleDateDTO.of(LocalDate.now().plusYears(1)));
 
         var savedFunding = new Funding();
         savedFunding.setId(1);
@@ -933,8 +935,8 @@ public class FundingServiceTest extends BaseTest {
         fundingDTO.setResearchAreasId(Set.of());
         fundingDTO.setProjectId(1);
         fundingDTO.setFundingTypes(Set.of(FundingType.GRANT));
-        fundingDTO.setDateFrom(LocalDate.now());
-        fundingDTO.setDateTo(LocalDate.now().plusYears(1));
+        fundingDTO.setDateFrom(FlexibleDateDTO.of(LocalDate.now()));
+        fundingDTO.setDateTo(FlexibleDateDTO.of(LocalDate.now().plusYears(1)));
 
         var fundingIndex = new FundingIndex();
         fundingIndex.setDatabaseId(fundingId);
@@ -964,7 +966,7 @@ public class FundingServiceTest extends BaseTest {
         // given
         var funding = new Funding();
         funding.setId(1);
-        funding.setDateFrom(LocalDate.of(2024, 3, 1));
+        funding.setDateFrom(FlexibleDate.of(LocalDate.of(2024, 3, 1)));
 
         var parts = List.of(new FundingPartIndex(1, 100000.0, "EUR", 10, null, null,
             List.of(10, 5)));

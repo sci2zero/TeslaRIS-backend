@@ -14,6 +14,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.document.ExhibitionDTO;
 import rs.teslaris.core.dto.document.PersonEventContributionDTO;
@@ -38,8 +39,8 @@ public class ExhibitionControllerTest extends BaseTest {
         exhibitionDTO.setPlace(dummyMC);
         exhibitionDTO.setDescription(dummyMC);
         exhibitionDTO.setKeywords(dummyMC);
-        exhibitionDTO.setDateFrom(LocalDate.now());
-        exhibitionDTO.setDateTo(LocalDate.now());
+        exhibitionDTO.setDateFrom(FlexibleDateDTO.of(LocalDate.now()));
+        exhibitionDTO.setDateTo(FlexibleDateDTO.of(LocalDate.now()));
         exhibitionDTO.setSerialEvent(false);
         exhibitionDTO.setNumber("1");
         exhibitionDTO.setFee("10EUR");

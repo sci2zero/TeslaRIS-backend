@@ -1,6 +1,7 @@
 package rs.teslaris.project.converter.funding;
 
 import java.util.Objects;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.commontypes.MultilingualContentConverter;
 import rs.teslaris.core.converter.document.DocumentFileConverter;
 import rs.teslaris.core.dto.commontypes.MonetaryAmountDTO;
@@ -23,10 +24,10 @@ public class FundingConverter {
         dto.setFundingLocationType(funding.getFundingLocationType());
         dto.setCompetitive(funding.getCompetitive());
         dto.setRenewable(funding.getRenewable());
-        dto.setDateSubmitted(funding.getDateSubmitted());
-        dto.setDateAwarded(funding.getDateAwarded());
-        dto.setDateFrom(funding.getDateFrom());
-        dto.setDateTo(funding.getDateTo());
+        dto.setDateSubmitted(FlexibleDateConverter.toDTO(funding.getDateSubmitted()));
+        dto.setDateAwarded(FlexibleDateConverter.toDTO(funding.getDateAwarded()));
+        dto.setDateFrom(FlexibleDateConverter.toDTO(funding.getDateFrom()));
+        dto.setDateTo(FlexibleDateConverter.toDTO(funding.getDateTo()));
         dto.setOaMandated(funding.getOaMandated());
         dto.setOaMandateUrl(funding.getOaMandateUrl());
         dto.setInternalInvestment(funding.getInternalInvestment());

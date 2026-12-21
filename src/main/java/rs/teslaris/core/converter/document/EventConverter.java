@@ -1,6 +1,7 @@
 package rs.teslaris.core.converter.document;
 
 import java.util.Objects;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.commontypes.MultilingualContentConverter;
 import rs.teslaris.core.converter.person.PersonContributionConverter;
 import rs.teslaris.core.dto.document.EventDTO;
@@ -35,8 +36,8 @@ public class EventConverter {
             MultilingualContentConverter.getMultilingualContentDTO(
                 event.getKeywords()));
 
-        dto.setDateFrom(event.getDateFrom());
-        dto.setDateTo(event.getDateTo());
+        dto.setDateFrom(FlexibleDateConverter.toDTO(event.getDateFrom()));
+        dto.setDateTo(FlexibleDateConverter.toDTO(event.getDateTo()));
 
         if (Objects.nonNull(event.getCountry())) {
             dto.setCountryId(event.getCountry().getId());

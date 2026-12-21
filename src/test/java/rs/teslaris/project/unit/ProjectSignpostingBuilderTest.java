@@ -15,10 +15,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.test.util.ReflectionTestUtils;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
 import rs.teslaris.core.dto.funding.FundingDTO;
 import rs.teslaris.core.dto.project.ProjectDTO;
 import rs.teslaris.core.model.commontypes.AccessLevel;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.funding.FundingType;
 import rs.teslaris.core.model.identifier.Identifier;
 import rs.teslaris.core.util.persistence.IdentifierUtil;
@@ -182,7 +184,7 @@ public class ProjectSignpostingBuilderTest {
         var funding = new FundingDTO();
         funding.setId(2);
         funding.setFundingTypes(types);
-        funding.setDateAwarded(dateAwarded);
+        funding.setDateAwarded(FlexibleDateDTO.of(dateAwarded));
         return funding;
     }
 
@@ -192,7 +194,7 @@ public class ProjectSignpostingBuilderTest {
         funding.setId(id);
         funding.setPublicationCandidate(publicationCandidate);
         funding.setFundingTypes(new HashSet<>(types));
-        funding.setDateAwarded(dateAwarded);
+        funding.setDateAwarded(FlexibleDate.of(dateAwarded));
         return funding;
     }
 

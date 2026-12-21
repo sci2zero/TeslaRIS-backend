@@ -20,6 +20,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.project.FundingQualityViewDTO;
 import rs.teslaris.core.dto.project.ProjectQualityViewDTO;
@@ -199,7 +200,7 @@ public class ProjectAndFundingQualityRulesTest {
     @Test
     public void shouldReportProjectEndDateBeforeTheConfiguredYear() {
         var project = new ProjectQualityViewDTO();
-        project.setDateTo(LocalDate.of(1949, 12, 31));
+        project.setDateTo(FlexibleDateDTO.of(LocalDate.of(1949, 12, 31)));
 
         var assessment = assess(project);
 
@@ -213,7 +214,7 @@ public class ProjectAndFundingQualityRulesTest {
         var project = new ProjectQualityViewDTO();
         assertFalse(hasIssue(assess(project), DATE_TO_BEFORE));
 
-        project.setDateTo(LocalDate.of(1950, 1, 1));
+        project.setDateTo(FlexibleDateDTO.of(LocalDate.of(1950, 1, 1)));
         assertFalse(hasIssue(assess(project), DATE_TO_BEFORE));
     }
 

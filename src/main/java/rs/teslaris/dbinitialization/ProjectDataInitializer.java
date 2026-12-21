@@ -1,6 +1,5 @@
 package rs.teslaris.dbinitialization;
 
-import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -9,6 +8,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import rs.teslaris.core.model.commontypes.ApproveStatus;
 import rs.teslaris.core.model.commontypes.Currency;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.LanguageTag;
 import rs.teslaris.core.model.commontypes.MonetaryAmount;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
@@ -76,15 +76,15 @@ public class ProjectDataInitializer {
         var fundingProgram1 = new FundingProgram();
         fundingProgram1.setName(
             Set.of(new MultiLingualContent(englishTag, "Horizon Europe", 1)));
-        fundingProgram1.setDateFrom(LocalDate.of(2020, 1, 1));
-        fundingProgram1.setDateTo(LocalDate.of(2035, 5, 14));
+        fundingProgram1.setDateFrom(new FlexibleDate(2020, 1, 1));
+        fundingProgram1.setDateTo(new FlexibleDate(2035, 5, 14));
         fundingProgram1.setFunder(funder1);
 
         var fundingProgram2 = new FundingProgram();
         fundingProgram2.setName(
             Set.of(new MultiLingualContent(englishTag, "Ministry of Science", 1)));
-        fundingProgram2.setDateFrom(LocalDate.of(2022, 12, 1));
-        fundingProgram2.setDateTo(LocalDate.of(2025, 2, 1));
+        fundingProgram2.setDateFrom(new FlexibleDate(2022, 12, 1));
+        fundingProgram2.setDateTo(new FlexibleDate(2025, 2, 1));
         fundingProgram2.setFunder(funder1);
 
         fundingProgramRepository.saveAll(List.of(fundingProgram1, fundingProgram2));
@@ -92,16 +92,16 @@ public class ProjectDataInitializer {
         var fundingCall1 = new FundingCall();
         fundingCall1.setName(
             Set.of(new MultiLingualContent(englishTag, "Funding Call 1", 1)));
-        fundingCall1.setDateFrom(LocalDate.of(2020, 2, 1));
-        fundingCall1.setDateTo(LocalDate.of(2021, 2, 1));
+        fundingCall1.setDateFrom(new FlexibleDate(2020, 2, 1));
+        fundingCall1.setDateTo(new FlexibleDate(2021, 2, 1));
         fundingCall1.setFundingProgram(fundingProgram1);
         fundingCall1.setFunder(fundingProgram1.getFunder());
 
         var fundingCall2 = new FundingCall();
         fundingCall2.setName(
             Set.of(new MultiLingualContent(englishTag, "Funding Call 2", 1)));
-        fundingCall2.setDateFrom(LocalDate.of(2022, 7, 6));
-        fundingCall2.setDateTo(LocalDate.of(2023, 3, 17));
+        fundingCall2.setDateFrom(new FlexibleDate(2022, 7, 6));
+        fundingCall2.setDateTo(new FlexibleDate(2023, 3, 17));
         fundingCall2.setFundingProgram(fundingProgram1);
         fundingCall2.setFunder(fundingProgram1.getFunder());
 
@@ -112,8 +112,8 @@ public class ProjectDataInitializer {
         project1.setStatus(ProjectStatus.SUBMITTED);
         project1.setCollaborationType(ProjectCollaborationType.INTERNAL);
         project1.setResearchType(ProjectResearchType.OTHER);
-        project1.setDateFrom(LocalDate.of(2023, 1, 1));
-        project1.setDateTo(LocalDate.of(2026, 12, 31));
+        project1.setDateFrom(new FlexibleDate(2023, 1, 1));
+        project1.setDateTo(new FlexibleDate(2026, 12, 31));
         project1.setNationalId("TEST-PROJ-0001");
 
         var project2 = new Project();
@@ -121,8 +121,8 @@ public class ProjectDataInitializer {
         project2.setStatus(ProjectStatus.SUBMITTED);
         project2.setCollaborationType(ProjectCollaborationType.NATIONAL);
         project2.setResearchType(ProjectResearchType.OTHER);
-        project2.setDateFrom(LocalDate.of(2020, 6, 1));
-        project2.setDateTo(LocalDate.of(2023, 5, 31));
+        project2.setDateFrom(new FlexibleDate(2020, 6, 1));
+        project2.setDateTo(new FlexibleDate(2023, 5, 31));
         project2.setNationalId("TEST-PROJ-0002");
 
         var project3 = new Project();
@@ -130,8 +130,8 @@ public class ProjectDataInitializer {
         project3.setStatus(ProjectStatus.SUBMITTED);
         project3.setCollaborationType(ProjectCollaborationType.INTERNAL);
         project3.setResearchType(ProjectResearchType.OTHER);
-        project3.setDateFrom(LocalDate.of(2023, 1, 1));
-        project3.setDateTo(LocalDate.of(2026, 12, 31));
+        project3.setDateFrom(new FlexibleDate(2023, 1, 1));
+        project3.setDateTo(new FlexibleDate(2026, 12, 31));
         project3.setNationalId("TEST-PROJ-0003");
         project3.setCosts(new MonetaryAmount(100000, currencyEuro));
 
@@ -202,8 +202,8 @@ public class ProjectDataInitializer {
 
         var funding1 = new Funding();
         funding1.setName(Set.of(new MultiLingualContent(englishTag, "Test Funding", 1)));
-        funding1.setDateFrom(LocalDate.of(2022, 7, 6));
-        funding1.setDateTo(LocalDate.of(2023, 3, 17));
+        funding1.setDateFrom(new FlexibleDate(2022, 7, 6));
+        funding1.setDateTo(new FlexibleDate(2023, 3, 17));
         funding1.setAmount(new MonetaryAmount(1000000, currencyEuro));
         funding1.setFunder(funder1);
         funding1.setFundingCall(fundingCall1);
@@ -211,8 +211,8 @@ public class ProjectDataInitializer {
 
         var funding2 = new Funding();
         funding2.setName(Set.of(new MultiLingualContent(englishTag, "Small Funding", 1)));
-        funding2.setDateFrom(LocalDate.of(2023, 7, 6));
-        funding2.setDateTo(LocalDate.of(2024, 3, 17));
+        funding2.setDateFrom(new FlexibleDate(2023, 7, 6));
+        funding2.setDateTo(new FlexibleDate(2024, 3, 17));
         funding2.setAmount(new MonetaryAmount(1000000, currencyEuro));
         funding2.setFunder(funder1);
         funding2.setFundingCall(fundingCall1);
@@ -220,8 +220,8 @@ public class ProjectDataInitializer {
 
         var funding3 = new Funding();
         funding3.setName(Set.of(new MultiLingualContent(englishTag, "Big Funding", 1)));
-        funding3.setDateFrom(LocalDate.of(2024, 7, 6));
-        funding3.setDateTo(LocalDate.of(2025, 3, 17));
+        funding3.setDateFrom(new FlexibleDate(2024, 7, 6));
+        funding3.setDateTo(new FlexibleDate(2025, 3, 17));
         funding3.setAmount(new MonetaryAmount(1000000000, currencyEuro));
         funding3.setFunder(funder1);
         funding3.setFundingCall(fundingCall1);
@@ -230,8 +230,8 @@ public class ProjectDataInitializer {
         var funding4 = new Funding();
         funding4.setName(
             Set.of(new MultiLingualContent(englishTag, "Shared Research Funding", 1)));
-        funding4.setDateFrom(LocalDate.of(2024, 3, 1));
-        funding4.setDateTo(LocalDate.of(2026, 2, 28));
+        funding4.setDateFrom(new FlexibleDate(2024, 3, 1));
+        funding4.setDateTo(new FlexibleDate(2026, 2, 28));
         funding4.setAmount(new MonetaryAmount(500000, currencyEuro));
         funding4.setFunder(funder1);
         funding4.setFundingCall(fundingCall1);
@@ -240,8 +240,8 @@ public class ProjectDataInitializer {
         var funding5 = new Funding();
         funding5.setName(
             Set.of(new MultiLingualContent(englishTag, "Infrastructure Funding", 1)));
-        funding5.setDateFrom(LocalDate.of(2022, 9, 1));
-        funding5.setDateTo(LocalDate.of(2023, 5, 31));
+        funding5.setDateFrom(new FlexibleDate(2022, 9, 1));
+        funding5.setDateTo(new FlexibleDate(2023, 5, 31));
         funding5.setAmount(new MonetaryAmount(200000, currencyDollar));
         funding5.setFunder(funder1);
         funding5.setFundingCall(fundingCall1);

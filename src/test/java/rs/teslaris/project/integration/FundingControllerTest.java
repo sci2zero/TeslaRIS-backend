@@ -19,6 +19,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MonetaryAmountDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.funding.FundingDTO;
@@ -132,10 +133,10 @@ public class FundingControllerTest extends BaseTest {
 
         dto.setCompetitive(true);
         dto.setRenewable(false);
-        dto.setDateSubmitted(LocalDate.of(2024, 11, 1));
-        dto.setDateAwarded(LocalDate.of(2025, 1, 1));
-        dto.setDateFrom(LocalDate.of(2025, 1, 1));
-        dto.setDateTo(LocalDate.of(2027, 12, 31));
+        dto.setDateSubmitted(FlexibleDateDTO.of(LocalDate.of(2024, 11, 1)));
+        dto.setDateAwarded(FlexibleDateDTO.of(LocalDate.of(2025, 1, 1)));
+        dto.setDateFrom(FlexibleDateDTO.of(LocalDate.of(2025, 1, 1)));
+        dto.setDateTo(FlexibleDateDTO.of(LocalDate.of(2027, 12, 31)));
 
         dto.setDoi("10.1234/test.funding");
         dto.setGrantAgreementId("GA-101234567");

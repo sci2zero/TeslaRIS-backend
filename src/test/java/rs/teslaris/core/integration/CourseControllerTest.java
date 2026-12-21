@@ -14,6 +14,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.document.CourseDTO;
 import rs.teslaris.core.dto.document.PersonEventContributionDTO;
@@ -38,8 +39,8 @@ public class CourseControllerTest extends BaseTest {
         courseDTO.setPlace(dummyMC);
         courseDTO.setDescription(dummyMC);
         courseDTO.setKeywords(dummyMC);
-        courseDTO.setDateFrom(LocalDate.now());
-        courseDTO.setDateTo(LocalDate.now());
+        courseDTO.setDateFrom(FlexibleDateDTO.of(LocalDate.now()));
+        courseDTO.setDateTo(FlexibleDateDTO.of(LocalDate.now()));
         courseDTO.setSerialEvent(false);
         courseDTO.setCourseLevel("Advanced");
         courseDTO.setCourseCode("MOCK CODE");

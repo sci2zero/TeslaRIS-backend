@@ -2,6 +2,7 @@ package rs.teslaris.core.converter.person;
 
 import java.util.Objects;
 import java.util.stream.Collectors;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.commontypes.MultilingualContentConverter;
 import rs.teslaris.core.converter.commontypes.ResearchAreaConverter;
 import rs.teslaris.core.converter.document.DocumentFileConverter;
@@ -132,8 +133,8 @@ public class InvolvementConverter {
                 involvement.getDisplayOrganisationUnit());
 
         dto.setId(involvement.getId());
-        dto.setDateFrom(involvement.getDateFrom());
-        dto.setDateTo(involvement.getDateTo());
+        dto.setDateFrom(FlexibleDateConverter.toDTO(involvement.getDateFrom()));
+        dto.setDateTo(FlexibleDateConverter.toDTO(involvement.getDateTo()));
 
         // Proofs are excluded from person revisions, so a snapshot would load them only to have
         // them stripped again during canonicalisation.

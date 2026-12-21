@@ -365,8 +365,8 @@ public class TestingDataInitializer {
 
         var conferenceEvent1 = new Conference();
         conferenceEvent1.setName(Set.of(new MultiLingualContent(serbianTag, "Konferencija", 1)));
-        conferenceEvent1.setDateFrom(LocalDate.of(2021, 3, 6));
-        conferenceEvent1.setDateTo(LocalDate.of(2021, 3, 10));
+        conferenceEvent1.setDateFrom(new FlexibleDate(2021, 3, 6));
+        conferenceEvent1.setDateTo(new FlexibleDate(2021, 3, 10));
         conferenceEvent1.setSerialEvent(false);
         conferenceRepository.save(conferenceEvent1);
 
@@ -394,8 +394,8 @@ public class TestingDataInitializer {
 
         var conferenceEvent2 = new Conference();
         conferenceEvent2.setName(Set.of(new MultiLingualContent(serbianTag, "Konferencija2", 1)));
-        conferenceEvent2.setDateFrom(LocalDate.of(2020, 6, 13));
-        conferenceEvent2.setDateTo(LocalDate.of(2020, 6, 19));
+        conferenceEvent2.setDateFrom(new FlexibleDate(2020, 6, 13));
+        conferenceEvent2.setDateTo(new FlexibleDate(2020, 6, 19));
         conferenceEvent2.setSerialEvent(false);
         conferenceRepository.save(conferenceEvent2);
 
@@ -494,7 +494,7 @@ public class TestingDataInitializer {
         person1.getKeyword().add(new MultiLingualContent(englishTag,
             "Machine Learning\nCybersecurity\nReverse Engineering\nWeb Security", 1));
         person1.addInvolvement(
-            new Employment(LocalDate.of(2021, 10, 3), null, ApproveStatus.APPROVED,
+            new Employment(new FlexibleDate(2021, 10, 3), null, ApproveStatus.APPROVED,
                 new HashSet<>(), InvolvementType.EMPLOYED_AT, new HashSet<>(), null,
                 dummyOU, false, new HashSet<>(), new HashSet<>(),
                 new HashSet<>(), new HashSet<>(), new HashSet<>(),
@@ -503,7 +503,7 @@ public class TestingDataInitializer {
                     "Courses: Digital Documents Management, Secure IntangibleProduct Development",
                     1))));
         person1.addInvolvement(
-            new Employment(LocalDate.of(2021, 10, 3), null, ApproveStatus.APPROVED,
+            new Employment(new FlexibleDate(2021, 10), null, ApproveStatus.APPROVED,
                 new HashSet<>(), InvolvementType.HIRED_BY, new HashSet<>(), null,
                 sci2zero, true, new HashSet<>(), new HashSet<>(),
                 new HashSet<>(), new HashSet<>(), new HashSet<>(),
@@ -511,7 +511,7 @@ public class TestingDataInitializer {
                 Set.of(new MultiLingualContent(englishTag,
                     "TeslaRIS - reingeneering of CRIS at the university of Novi Sad.", 1))));
         person1.addInvolvement(
-            new Employment(LocalDate.of(2015, 2, 1), LocalDate.of(2019, 12, 31),
+            new Employment(new FlexibleDate(2015, 2), new FlexibleDate(2019),
                 ApproveStatus.APPROVED,
                 new HashSet<>(), InvolvementType.EMPLOYED_AT, new HashSet<>(), null,
                 dummyOU2, false, new HashSet<>(), new HashSet<>(),
@@ -519,7 +519,7 @@ public class TestingDataInitializer {
                 EmploymentPosition.RESEARCHER,
                 Set.of(new MultiLingualContent(englishTag, "Research Assistant", 1))));
         person1.addInvolvement(
-            new Membership(LocalDate.of(2021, 10, 3), null,
+            new Membership(new FlexibleDate(2021), null,
                 ApproveStatus.APPROVED, new HashSet<>(), InvolvementType.MEMBER_OF, new HashSet<>(),
                 null, sci2zero, false, new HashSet<>(),
                 new HashSet<>(), new HashSet<>(), new HashSet<>(), new HashSet<>(),
@@ -528,7 +528,7 @@ public class TestingDataInitializer {
                 Set.of(new MultiLingualContent(englishTag,
                     "Gold member", 1)), MembershipType.ASSOCIATE_MEMBER));
         person1.addInvolvement(
-            new Education(LocalDate.of(2018, 10, 1), LocalDate.of(2023, 9, 1),
+            new Education(new FlexibleDate(2018, 10, 1), new FlexibleDate(2023, 9),
                 ApproveStatus.APPROVED,
                 new HashSet<>(), InvolvementType.STUDIED_AT, new HashSet<>(), null,
                 dummyOU, false, new HashSet<>(), new HashSet<>(),
@@ -756,8 +756,8 @@ public class TestingDataInitializer {
 
         var conferenceEvent3 = new Conference();
         conferenceEvent3.setName(Set.of(new MultiLingualContent(serbianTag, "Konferencija3", 1)));
-        conferenceEvent3.setDateFrom(LocalDate.of(2024, 6, 29));
-        conferenceEvent3.setDateTo(LocalDate.of(2024, 7, 3));
+        conferenceEvent3.setDateFrom(new FlexibleDate(2024, 6, 29));
+        conferenceEvent3.setDateTo(new FlexibleDate(2024, 7, 3));
         conferenceEvent3.setSerialEvent(true);
         conferenceRepository.save(conferenceEvent3);
 
@@ -834,8 +834,8 @@ public class TestingDataInitializer {
 
         var conferenceEvent4 = new Conference();
         conferenceEvent4.setName(Set.of(new MultiLingualContent(englishTag, "EURO CRIS", 1)));
-        conferenceEvent4.setDateFrom(LocalDate.of(2023, 5, 12));
-        conferenceEvent4.setDateTo(LocalDate.of(2023, 5, 17));
+        conferenceEvent4.setDateFrom(new FlexibleDate(2023, 5, 12));
+        conferenceEvent4.setDateTo(new FlexibleDate(2023, 5, 17));
         conferenceEvent4.setSerialEvent(false);
         conferenceRepository.save(conferenceEvent4);
 
@@ -1365,15 +1365,15 @@ public class TestingDataInitializer {
 
         var exhibition1 = new Exhibition();
         exhibition1.setName(Set.of(new MultiLingualContent(serbianTag, "Izlozba 1", 1)));
-        exhibition1.setDateFrom(LocalDate.of(2025, 7, 1));
-        exhibition1.setDateTo(LocalDate.of(2025, 7, 7));
+        exhibition1.setDateFrom(new FlexibleDate(2025, 7, 1));
+        exhibition1.setDateTo(new FlexibleDate(2025, 7, 7));
         exhibition1.setSerialEvent(false);
         exhibitionRepository.save(exhibition1);
 
         var exhibition2 = new Exhibition();
         exhibition2.setName(Set.of(new MultiLingualContent(serbianTag, "Izlozba 2", 1)));
-        exhibition2.setDateFrom(LocalDate.of(2024, 11, 15));
-        exhibition2.setDateTo(LocalDate.of(2024, 11, 17));
+        exhibition2.setDateFrom(new FlexibleDate(2024, 11, 15));
+        exhibition2.setDateTo(new FlexibleDate(2024, 11, 17));
         exhibition2.setSerialEvent(false);
         exhibitionRepository.save(exhibition2);
 
@@ -1401,30 +1401,30 @@ public class TestingDataInitializer {
 
         var course1 = new Course();
         course1.setName(Set.of(new MultiLingualContent(serbianTag, "Kurs 1", 1)));
-        course1.setDateFrom(LocalDate.of(2025, 2, 1));
-        course1.setDateTo(LocalDate.of(2025, 6, 17));
+        course1.setDateFrom(new FlexibleDate(2025, 2, 1));
+        course1.setDateTo(new FlexibleDate(2025, 6, 17));
         course1.setSerialEvent(false);
         courseRepository.save(course1);
 
         var course2 = new Course();
         course2.setName(Set.of(new MultiLingualContent(serbianTag, "Kurs 2", 1)));
-        course2.setDateFrom(LocalDate.of(2024, 3, 15));
-        course2.setDateTo(LocalDate.of(2024, 3, 25));
+        course2.setDateFrom(new FlexibleDate(2024, 3, 15));
+        course2.setDateTo(new FlexibleDate(2024, 3, 25));
         course2.setSerialEvent(false);
         courseRepository.save(course2);
 
         var otherEvent1 = new OtherEvent();
         otherEvent1.setName(Set.of(new MultiLingualContent(serbianTag, "Predavanje 1", 1)));
-        otherEvent1.setDateFrom(LocalDate.of(2021, 2, 17));
-        otherEvent1.setDateTo(LocalDate.of(2021, 2, 17));
+        otherEvent1.setDateFrom(new FlexibleDate(2021, 2, 17));
+        otherEvent1.setDateTo(new FlexibleDate(2021, 2, 17));
         otherEvent1.setSerialEvent(false);
         otherEvent1.setType(OtherEventType.LECTURE);
         otherEventRepository.save(otherEvent1);
 
         var otherEvent2 = new OtherEvent();
         otherEvent2.setName(Set.of(new MultiLingualContent(serbianTag, "Ceremonija 1", 1)));
-        otherEvent2.setDateFrom(LocalDate.of(2023, 3, 25));
-        otherEvent2.setDateTo(LocalDate.of(2023, 4, 25));
+        otherEvent2.setDateFrom(new FlexibleDate(2023, 3, 25));
+        otherEvent2.setDateTo(new FlexibleDate(2023, 4, 25));
         otherEvent2.setSerialEvent(false);
         otherEvent2.setType(OtherEventType.CEREMONY);
         otherEventRepository.save(otherEvent2);

@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import rs.teslaris.core.annotation.Traceable;
 import rs.teslaris.core.applicationevent.RevisionCreateEvent;
 import rs.teslaris.core.applicationevent.RevisionType;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.document.ConferenceConverter;
 import rs.teslaris.core.dto.document.ConferenceBasicAdditionDTO;
 import rs.teslaris.core.dto.document.ConferenceDTO;
@@ -181,8 +182,8 @@ public class ConferenceServiceImpl extends EventServiceImpl implements Conferenc
 
         conference.setName(
             multilingualContentService.getMultilingualContent(conferenceDTO.getName()));
-        conference.setDateFrom(conferenceDTO.getDateFrom());
-        conference.setDateTo(conferenceDTO.getDateTo());
+        conference.setDateFrom(FlexibleDateConverter.fromDTONullable(conferenceDTO.getDateFrom()));
+        conference.setDateTo(FlexibleDateConverter.fromDTONullable(conferenceDTO.getDateTo()));
         conference.setSerialEvent(false);
 
         var savedConference = conferenceJPAService.save(conference);

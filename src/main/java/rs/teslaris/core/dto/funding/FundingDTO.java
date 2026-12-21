@@ -4,7 +4,6 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -13,12 +12,15 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import rs.teslaris.core.annotation.ValidDateRange;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MonetaryAmountDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
 import rs.teslaris.core.model.funding.FundingLocationType;
 import rs.teslaris.core.model.funding.FundingType;
 
+@ValidDateRange(from = "dateFrom", to = "dateTo")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -83,13 +85,17 @@ public class FundingDTO {
 
     private Boolean renewable;
 
-    private LocalDate dateSubmitted;
+    @Valid
+    private FlexibleDateDTO dateSubmitted;
 
-    private LocalDate dateAwarded;
+    @Valid
+    private FlexibleDateDTO dateAwarded;
 
-    private LocalDate dateFrom;
+    @Valid
+    private FlexibleDateDTO dateFrom;
 
-    private LocalDate dateTo;
+    @Valid
+    private FlexibleDateDTO dateTo;
 
     private Boolean oaMandated;
 

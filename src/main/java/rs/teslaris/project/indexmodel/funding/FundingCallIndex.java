@@ -63,8 +63,14 @@ public class FundingCallIndex {
     @Field(type = FieldType.Date, name = "date_from")
     private LocalDate dateFrom;
 
+    @Field(type = FieldType.Keyword, name = "date_from_display", index = false)
+    private String dateFromDisplay;
+
     @Field(type = FieldType.Date, name = "date_to")
     private LocalDate dateTo;
+
+    @Field(type = FieldType.Keyword, name = "date_to_display", index = false)
+    private String dateToDisplay;
 
     @Field(type = FieldType.Double, name = "amount")
     private double amount;

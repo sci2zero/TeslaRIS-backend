@@ -16,9 +16,11 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.document.DocumentFileConverter;
 import rs.teslaris.core.dto.document.DocumentFileDTO;
 import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.MonetaryAmount;
 import rs.teslaris.core.model.document.AccessRights;
 import rs.teslaris.core.model.funding.FundingType;
@@ -209,9 +211,10 @@ public class FundingCallServiceImpl extends JPAServiceImpl<FundingCall>
 
     private void setCommonFields(FundingCall fundingCall,
                                  FundingCallDTO fundingCallDTO) {
-        if (Objects.nonNull(fundingCallDTO.getDateFrom()) &&
-            Objects.nonNull(fundingCallDTO.getDateTo()) &&
-            fundingCallDTO.getDateTo().isBefore(fundingCallDTO.getDateFrom())) {
+        var callFrom = FlexibleDateConverter.fromDTONullable(fundingCallDTO.getDateFrom());
+        var callTo = FlexibleDateConverter.fromDTONullable(fundingCallDTO.getDateTo());
+
+        if (!FlexibleDate.isRangeOrdered(callFrom, callTo)) {
             throw new DateRangeException(
                 "fundingCallDateRangeMessage");
         }
@@ -223,18 +226,12 @@ public class FundingCallServiceImpl extends JPAServiceImpl<FundingCall>
             fundingCall.setFundingProgram(fundingProgram);
             fundingCall.setFunder(fundingProgram.getFunder());
 
-            // Added fundingCall dateFrom null check because there were no strict constraints in the model nor DTO
-            if (Objects.nonNull(fundingProgram.getDateFrom()) &&
-                Objects.nonNull(fundingCallDTO.getDateFrom()) &&
-                fundingProgram.getDateFrom().isAfter(fundingCallDTO.getDateFrom())) {
+            if (!FlexibleDate.isRangeOrdered(fundingProgram.getDateFrom(), callFrom)) {
                 throw new DateRangeException(
                     "fundingCallOpeningBeforeProgramOpeningMessage");
             }
 
-            // Added fundingCall dateTo null check because there were no strict constraints in the model nor DTO
-            if (Objects.nonNull(fundingProgram.getDateTo()) &&
-                Objects.nonNull(fundingCallDTO.getDateTo()) &&
-                fundingProgram.getDateTo().isBefore(fundingCallDTO.getDateTo())) {
+            if (!FlexibleDate.isRangeOrdered(callTo, fundingProgram.getDateTo())) {
                 throw new DateRangeException(
                     "fundingCallClosingAfterProgramClosingMessage");
             }
@@ -246,8 +243,8 @@ public class FundingCallServiceImpl extends JPAServiceImpl<FundingCall>
                 "fundingCallMissingProgramOrFunderMessage");
         }
 
-        fundingCall.setDateFrom(fundingCallDTO.getDateFrom());
-        fundingCall.setDateTo(fundingCallDTO.getDateTo());
+        fundingCall.setDateFrom(callFrom);
+        fundingCall.setDateTo(callTo);
 
         fundingCall.setName(
             multilingualContentService.getMultilingualContent(fundingCallDTO.getName()));
@@ -338,8 +335,10 @@ public class FundingCallServiceImpl extends JPAServiceImpl<FundingCall>
             fundingCall.getFunder().getId() : null);
 
         index.setDatabaseId(fundingCall.getId());
-        index.setDateFrom(fundingCall.getDateFrom());
-        index.setDateTo(fundingCall.getDateTo());
+        index.setDateFrom(FlexibleDate.toLocalDate(fundingCall.getDateFrom()));
+        index.setDateFromDisplay(FlexibleDate.toISOString(fundingCall.getDateFrom()));
+        index.setDateTo(FlexibleDate.toLocalDateEnd(fundingCall.getDateTo()));
+        index.setDateToDisplay(FlexibleDate.toISOString(fundingCall.getDateTo()));
 
         if (Objects.nonNull(fundingCall.getAmount())) {
             index.setAmount(fundingCall.getAmount().getAmount());

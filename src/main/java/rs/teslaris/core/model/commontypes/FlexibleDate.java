@@ -9,6 +9,7 @@ import java.time.YearMonth;
 import java.util.Comparator;
 import java.util.Objects;
 import lombok.AllArgsConstructor;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -17,6 +18,7 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
+@EqualsAndHashCode
 @Embeddable
 public class FlexibleDate {
 
@@ -160,6 +162,23 @@ public class FlexibleDate {
     }
 
     @Nullable
+    public static FlexibleDate copyOf(@Nullable FlexibleDate flexibleDate) {
+        return Objects.isNull(flexibleDate) ? null :
+            new FlexibleDate(flexibleDate.getYear(), flexibleDate.getMonth(),
+                flexibleDate.getDay(), flexibleDate.getText());
+    }
+
+    public static boolean endsAfter(@Nullable FlexibleDate to, LocalDate day) {
+        var end = toLocalDateEnd(to);
+        return Objects.isNull(end) || end.isAfter(day);
+    }
+
+    public static boolean endsBefore(@Nullable FlexibleDate to, LocalDate day) {
+        var end = toLocalDateEnd(to);
+        return Objects.nonNull(end) && end.isBefore(day);
+    }
+
+    @Nullable
     public static FlexibleDate of(@Nullable LocalDate localDate) {
         return Objects.isNull(localDate) ? null : new FlexibleDate(localDate);
     }
@@ -185,6 +204,21 @@ public class FlexibleDate {
 
         return (Objects.isNull(start) || !start.isAfter(day)) &&
             (Objects.isNull(end) || !end.isBefore(day));
+    }
+
+    public static boolean coversWholeYear(LocalDate start, LocalDate end) {
+        return Objects.nonNull(start) && Objects.nonNull(end) &&
+            start.getYear() == end.getYear() && start.getDayOfYear() == 1 &&
+            end.equals(LocalDate.of(end.getYear(), 12, 31));
+    }
+
+    public static FlexibleDate[] fromPeriod(LocalDate start, LocalDate end) {
+        if (coversWholeYear(start, end)) {
+            return new FlexibleDate[] {new FlexibleDate(start.getYear()),
+                new FlexibleDate(end.getYear())};
+        }
+
+        return new FlexibleDate[] {of(start), of(end)};
     }
 
     public static int compareByStart(FlexibleDate first, FlexibleDate second) {

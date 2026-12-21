@@ -33,10 +33,12 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import rs.teslaris.core.converter.document.DocumentFileConverter;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MonetaryAmountDTO;
 import rs.teslaris.core.dto.document.DocumentFileDTO;
 import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
 import rs.teslaris.core.dto.funding.FundingPartDTO;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.document.AccessRights;
 import rs.teslaris.core.model.document.DocumentFile;
@@ -104,8 +106,8 @@ public class FundingApplicationServiceTest {
     private FundingCall createTestFundingCall() {
         var fundingCall = new FundingCall();
         fundingCall.setId(1);
-        fundingCall.setDateFrom(LocalDate.of(2020, 1, 1));
-        fundingCall.setDateTo(LocalDate.of(2021, 1, 1));
+        fundingCall.setDateFrom(FlexibleDate.of(LocalDate.of(2020, 1, 1)));
+        fundingCall.setDateTo(FlexibleDate.of(LocalDate.of(2021, 1, 1)));
         fundingCall.setFunder(new OrganisationUnit());
         return fundingCall;
     }
@@ -116,10 +118,10 @@ public class FundingApplicationServiceTest {
         dto.setDescription(List.of());
         dto.setResponseSummary(List.of());
         dto.setOtherFundingSources(List.of());
-        dto.setSubmissionDate(LocalDate.of(2020, 6, 15));
-        dto.setReviewDateFrom(LocalDate.of(2020, 7, 1));
-        dto.setReviewDateTo(LocalDate.of(2020, 7, 31));
-        dto.setDecisionDate(LocalDate.of(2020, 8, 15));
+        dto.setSubmissionDate(FlexibleDateDTO.of(LocalDate.of(2020, 6, 15)));
+        dto.setReviewDateFrom(FlexibleDateDTO.of(LocalDate.of(2020, 7, 1)));
+        dto.setReviewDateTo(FlexibleDateDTO.of(LocalDate.of(2020, 7, 31)));
+        dto.setDecisionDate(FlexibleDateDTO.of(LocalDate.of(2020, 8, 15)));
         dto.setResult(FundingApplicationResult.AWARDED);
         return dto;
     }
@@ -282,8 +284,8 @@ public class FundingApplicationServiceTest {
     public void shouldThrowWhenReviewStartBeforeSubmission() {
         // given
         var dto = createTestFundingApplicationDTO();
-        dto.setSubmissionDate(LocalDate.of(2020, 8, 1));
-        dto.setReviewDateFrom(LocalDate.of(2020, 7, 1));
+        dto.setSubmissionDate(FlexibleDateDTO.of(LocalDate.of(2020, 8, 1)));
+        dto.setReviewDateFrom(FlexibleDateDTO.of(LocalDate.of(2020, 7, 1)));
 
         when(fundingCallService.findOne(1)).thenReturn(createTestFundingCall());
 
@@ -296,8 +298,8 @@ public class FundingApplicationServiceTest {
     public void shouldThrowWhenReviewEndBeforeReviewStart() {
         // given
         var dto = createTestFundingApplicationDTO();
-        dto.setReviewDateFrom(LocalDate.of(2020, 8, 1));
-        dto.setReviewDateTo(LocalDate.of(2020, 7, 1));
+        dto.setReviewDateFrom(FlexibleDateDTO.of(LocalDate.of(2020, 8, 1)));
+        dto.setReviewDateTo(FlexibleDateDTO.of(LocalDate.of(2020, 7, 1)));
 
         when(fundingCallService.findOne(1)).thenReturn(createTestFundingCall());
 
@@ -310,8 +312,8 @@ public class FundingApplicationServiceTest {
     public void shouldThrowWhenDecisionBeforeReviewEnd() {
         // given
         var dto = createTestFundingApplicationDTO();
-        dto.setReviewDateTo(LocalDate.of(2020, 9, 1));
-        dto.setDecisionDate(LocalDate.of(2020, 8, 1));
+        dto.setReviewDateTo(FlexibleDateDTO.of(LocalDate.of(2020, 9, 1)));
+        dto.setDecisionDate(FlexibleDateDTO.of(LocalDate.of(2020, 8, 1)));
 
         when(fundingCallService.findOne(1)).thenReturn(createTestFundingCall());
 
@@ -324,10 +326,10 @@ public class FundingApplicationServiceTest {
     public void shouldThrowWhenDecisionBeforeSubmission() {
         // given
         var dto = createTestFundingApplicationDTO();
-        dto.setSubmissionDate(LocalDate.of(2020, 9, 1));
+        dto.setSubmissionDate(FlexibleDateDTO.of(LocalDate.of(2020, 9, 1)));
         dto.setReviewDateFrom(null);
         dto.setReviewDateTo(null);
-        dto.setDecisionDate(LocalDate.of(2020, 8, 1));
+        dto.setDecisionDate(FlexibleDateDTO.of(LocalDate.of(2020, 8, 1)));
 
         when(fundingCallService.findOne(1)).thenReturn(createTestFundingCall());
 
@@ -340,7 +342,7 @@ public class FundingApplicationServiceTest {
     public void shouldThrowWhenSubmissionBeforeCallOpening() {
         // given
         var dto = createTestFundingApplicationDTO();
-        dto.setSubmissionDate(LocalDate.of(2019, 6, 1));
+        dto.setSubmissionDate(FlexibleDateDTO.of(LocalDate.of(2019, 6, 1)));
 
         when(fundingCallService.findOne(1)).thenReturn(createTestFundingCall());
 
@@ -353,7 +355,7 @@ public class FundingApplicationServiceTest {
     public void shouldThrowWhenSubmissionAfterCallClosing() {
         // given
         var dto = createTestFundingApplicationDTO();
-        dto.setSubmissionDate(LocalDate.of(2022, 1, 1));
+        dto.setSubmissionDate(FlexibleDateDTO.of(LocalDate.of(2022, 1, 1)));
         dto.setReviewDateFrom(null);
         dto.setReviewDateTo(null);
         dto.setDecisionDate(null);

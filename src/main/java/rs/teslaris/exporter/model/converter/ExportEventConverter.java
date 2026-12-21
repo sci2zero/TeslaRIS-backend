@@ -12,6 +12,7 @@ import java.util.function.Function;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import rs.teslaris.core.indexrepository.EventIndexRepository;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.document.Conference;
 import rs.teslaris.core.model.document.Event;
 import rs.teslaris.core.model.document.OtherEvent;
@@ -90,8 +91,8 @@ public class ExportEventConverter extends ExportConverterBase {
         if (event instanceof OtherEvent otherEvent) {
             commonExportEvent.setOtherEventType(otherEvent.getType());
         }
-        commonExportEvent.setDateFrom(event.getDateFrom());
-        commonExportEvent.setDateTo(event.getDateTo());
+        commonExportEvent.setDateFrom(FlexibleDate.toLocalDate(event.getDateFrom()));
+        commonExportEvent.setDateTo(FlexibleDate.toLocalDateEnd(event.getDateTo()));
         commonExportEvent.setPlace(
             ExportMultilingualContentConverter.toCommonExportModel(event.getPlace()));
 

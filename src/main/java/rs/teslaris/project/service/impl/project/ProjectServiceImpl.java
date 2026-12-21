@@ -24,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 import rs.teslaris.core.applicationevent.FundingReindexRequestEvent;
 import rs.teslaris.core.applicationevent.RevisionCreateEvent;
 import rs.teslaris.core.applicationevent.RevisionType;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.dto.project.OrganisationUnitProjectContributionDTO;
 import rs.teslaris.core.dto.project.PersonProjectContributionDTO;
 import rs.teslaris.core.dto.project.ProjectDTO;
@@ -495,9 +496,9 @@ public class ProjectServiceImpl extends JPAServiceImpl<Project> implements Proje
 
     private void setCommonFields(Project project, ProjectDTO projectDTO) {
         if (!MigrationContext.isActive() &&
-            Objects.nonNull(projectDTO.getDateFrom()) &&
-            Objects.nonNull(projectDTO.getDateTo()) &&
-            projectDTO.getDateTo().isBefore(projectDTO.getDateFrom())) {
+            !FlexibleDate.isRangeOrdered(
+                FlexibleDateConverter.fromDTONullable(projectDTO.getDateFrom()),
+                FlexibleDateConverter.fromDTONullable(projectDTO.getDateTo()))) {
             throw new DateRangeException(
                 "Project must start before it ends.");
         }
@@ -551,8 +552,8 @@ public class ProjectServiceImpl extends JPAServiceImpl<Project> implements Proje
             "nationalIdFormatError",
             "nationalIdExistsError"
         );
-        project.setDateFrom(projectDTO.getDateFrom());
-        project.setDateTo(projectDTO.getDateTo());
+        project.setDateFrom(FlexibleDateConverter.fromDTONullable(projectDTO.getDateFrom()));
+        project.setDateTo(FlexibleDateConverter.fromDTONullable(projectDTO.getDateTo()));
         project.setStatus(projectDTO.getStatus());
         project.setCollaborationType(projectDTO.getCollaborationType());
         project.setResearchType(projectDTO.getResearchType());
@@ -710,8 +711,10 @@ public class ProjectServiceImpl extends JPAServiceImpl<Project> implements Proje
             !otherContent.isEmpty() ? otherContent.toString() : srContent.toString());
         index.setNameOtherSortable(index.getNameOther());
 
-        index.setDateFrom(project.getDateFrom());
-        index.setDateTo(project.getDateTo());
+        index.setDateFrom(FlexibleDate.toLocalDate(project.getDateFrom()));
+        index.setDateFromDisplay(FlexibleDate.toISOString(project.getDateFrom()));
+        index.setDateTo(FlexibleDate.toLocalDateEnd(project.getDateTo()));
+        index.setDateToDisplay(FlexibleDate.toISOString(project.getDateTo()));
         index.setDatabaseId(project.getId());
         index.setIsPubliclyVisible(
             PublicVisibility.isPubliclyVisible(project.getPublicationCandidate()));

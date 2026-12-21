@@ -1,12 +1,13 @@
 package rs.teslaris.project.dto.funding;
 
-import java.time.LocalDate;
+import jakarta.validation.Valid;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MonetaryAmountDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
@@ -37,15 +38,20 @@ public class FundingApplicationDTO {
 
     private List<MultilingualContentDTO> responseSummary = new ArrayList<>();
 
-    private LocalDate submissionDate;
+    @Valid
+    private FlexibleDateDTO submissionDate;
 
-    private LocalDate reviewDateFrom;
+    @Valid
+    private FlexibleDateDTO reviewDateFrom;
 
-    private LocalDate reviewDateTo;
+    @Valid
+    private FlexibleDateDTO reviewDateTo;
 
-    private LocalDate decisionDate;
+    @Valid
+    private FlexibleDateDTO decisionDate;
 
-    private LocalDate revisedProposalOrNextRoundDeadlineDate;
+    @Valid
+    private FlexibleDateDTO revisedProposalOrNextRoundDeadlineDate;
 
     private FundingApplicationResult result;
 

@@ -49,6 +49,9 @@ public class PrizeIndex {
     @Field(type = FieldType.Date, name = "date_of_acquisition")
     private LocalDate dateOfAcquisition;
 
+    @Field(type = FieldType.Keyword, name = "date_of_acquisition_display", index = false)
+    private String dateOfAcquisitionDisplay;
+
     @Field(type = FieldType.Integer, name = "person_id", store = true)
     private Integer personId;
 

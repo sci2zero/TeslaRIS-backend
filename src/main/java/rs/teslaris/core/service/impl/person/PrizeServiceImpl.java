@@ -134,6 +134,8 @@ public class PrizeServiceImpl extends JPAServiceImpl<Prize> implements PrizeServ
                     Collectors.toSet()));
 
         delete(prizeId);
+        prizeIndexRepository.findPrizeIndexByDatabaseId(prizeId)
+            .ifPresent(prizeIndexRepository::delete);
     }
 
     @Override
@@ -307,6 +309,7 @@ public class PrizeServiceImpl extends JPAServiceImpl<Prize> implements PrizeServ
             PrizeIndex::setDescriptionOther);
 
         index.setDateOfAcquisition(FlexibleDate.toLocalDate(prize.getDateFrom()));
+        index.setDateOfAcquisitionDisplay(FlexibleDate.toISOString(prize.getDateFrom()));
 
         index.setPersonId(prize.getPerson().getId());
         index.setPersonName(prize.getPerson().getName().toText());

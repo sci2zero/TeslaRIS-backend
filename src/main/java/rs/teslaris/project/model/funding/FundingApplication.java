@@ -2,6 +2,7 @@ package rs.teslaris.project.model.funding;
 
 import jakarta.persistence.AssociationOverride;
 import jakarta.persistence.AttributeOverride;
+import jakarta.persistence.AttributeOverrides;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
@@ -12,7 +13,6 @@ import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
-import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.Set;
 import lombok.AllArgsConstructor;
@@ -21,6 +21,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.SQLRestriction;
 import rs.teslaris.core.model.commontypes.BaseEntity;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.MonetaryAmount;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.document.DocumentFile;
@@ -68,20 +69,50 @@ public class FundingApplication extends BaseEntity {
     @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     private Set<MultiLingualContent> responseSummary = new HashSet<>();
 
-    @Column(name = "submission_date")
-    private LocalDate submissionDate;
+    @Embedded
+    @AttributeOverrides({
+        @AttributeOverride(name = "year", column = @Column(name = "submission_date_year")),
+        @AttributeOverride(name = "month", column = @Column(name = "submission_date_month")),
+        @AttributeOverride(name = "day", column = @Column(name = "submission_date_day")),
+        @AttributeOverride(name = "text", column = @Column(name = "submission_date_text"))
+    })
+    private FlexibleDate submissionDate;
 
-    @Column(name = "review_date_from")
-    private LocalDate reviewDateFrom;
+    @Embedded
+    @AttributeOverrides({
+        @AttributeOverride(name = "year", column = @Column(name = "review_date_from_year")),
+        @AttributeOverride(name = "month", column = @Column(name = "review_date_from_month")),
+        @AttributeOverride(name = "day", column = @Column(name = "review_date_from_day")),
+        @AttributeOverride(name = "text", column = @Column(name = "review_date_from_text"))
+    })
+    private FlexibleDate reviewDateFrom;
 
-    @Column(name = "review_date_to")
-    private LocalDate reviewDateTo;
+    @Embedded
+    @AttributeOverrides({
+        @AttributeOverride(name = "year", column = @Column(name = "review_date_to_year")),
+        @AttributeOverride(name = "month", column = @Column(name = "review_date_to_month")),
+        @AttributeOverride(name = "day", column = @Column(name = "review_date_to_day")),
+        @AttributeOverride(name = "text", column = @Column(name = "review_date_to_text"))
+    })
+    private FlexibleDate reviewDateTo;
 
-    @Column(name = "decision_date")
-    private LocalDate decisionDate;
+    @Embedded
+    @AttributeOverrides({
+        @AttributeOverride(name = "year", column = @Column(name = "decision_date_year")),
+        @AttributeOverride(name = "month", column = @Column(name = "decision_date_month")),
+        @AttributeOverride(name = "day", column = @Column(name = "decision_date_day")),
+        @AttributeOverride(name = "text", column = @Column(name = "decision_date_text"))
+    })
+    private FlexibleDate decisionDate;
 
-    @Column(name = "revised_proposal_date")
-    private LocalDate revisedProposalOrNextRoundDeadlineDate;
+    @Embedded
+    @AttributeOverrides({
+        @AttributeOverride(name = "year", column = @Column(name = "revised_proposal_date_year")),
+        @AttributeOverride(name = "month", column = @Column(name = "revised_proposal_date_month")),
+        @AttributeOverride(name = "day", column = @Column(name = "revised_proposal_date_day")),
+        @AttributeOverride(name = "text", column = @Column(name = "revised_proposal_date_text"))
+    })
+    private FlexibleDate revisedProposalOrNextRoundDeadlineDate;
 
     @Column(name = "result")
     private FundingApplicationResult result;

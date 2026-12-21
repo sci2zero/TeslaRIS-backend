@@ -68,8 +68,10 @@ import rs.teslaris.core.dto.person.PersonalInfoDTO;
 import rs.teslaris.core.dto.person.PostalAddressDTO;
 import rs.teslaris.core.export.ProjectExportSource;
 import rs.teslaris.core.indexmodel.PersonIndex;
+import rs.teslaris.core.indexmodel.PrizeIndex;
 import rs.teslaris.core.indexrepository.DocumentPublicationIndexRepository;
 import rs.teslaris.core.indexrepository.PersonIndexRepository;
+import rs.teslaris.core.indexrepository.PrizeIndexRepository;
 import rs.teslaris.core.model.commontypes.ApproveStatus;
 import rs.teslaris.core.model.commontypes.Country;
 import rs.teslaris.core.model.commontypes.FlexibleDate;
@@ -91,6 +93,7 @@ import rs.teslaris.core.model.person.PersonName;
 import rs.teslaris.core.model.person.PersonNameType;
 import rs.teslaris.core.model.person.PersonalInfo;
 import rs.teslaris.core.model.person.PostalAddress;
+import rs.teslaris.core.model.person.Prize;
 import rs.teslaris.core.model.person.Sex;
 import rs.teslaris.core.repository.document.DocumentRepository;
 import rs.teslaris.core.repository.document.PersonContributionRepository;
@@ -98,6 +101,7 @@ import rs.teslaris.core.repository.identifier.PersonIdentifierRepository;
 import rs.teslaris.core.repository.person.InvolvementRepository;
 import rs.teslaris.core.repository.person.PersonFieldVisibilityRepository;
 import rs.teslaris.core.repository.person.PersonRepository;
+import rs.teslaris.core.repository.person.PrizeRepository;
 import rs.teslaris.core.service.impl.institution.OrganisationUnitServiceImpl;
 import rs.teslaris.core.service.impl.person.PersonServiceImpl;
 import rs.teslaris.core.service.interfaces.commontypes.CountryService;
@@ -152,6 +156,12 @@ public class PersonServiceTest {
 
     @Mock
     private PersonIndexRepository personIndexRepository;
+
+    @Mock
+    private PrizeRepository prizeRepository;
+
+    @Mock
+    private PrizeIndexRepository prizeIndexRepository;
 
     @Mock
     private SearchService<PersonIndex> searchService;
@@ -902,6 +912,30 @@ public class PersonServiceTest {
         verify(personRepository, never()).findById(personId);
         verify(personRepository, never()).save(any());
         verify(personIndexRepository, never()).delete(any());
+    }
+
+    @Test
+    void shouldRemoveDeletedPersonPrizesFromIndex() {
+        // Given
+        var personId = 5;
+        var prize = new Prize();
+        prize.setId(7);
+        var person = new Person();
+        person.getPrizes().add(prize);
+        var prizeIndex = new PrizeIndex();
+        when(personRepository.hasContribution(personId)).thenReturn(false);
+        when(personRepository.isBoundToUser(personId)).thenReturn(false);
+        when(personRepository.findById(personId)).thenReturn(Optional.of(person));
+        when(prizeIndexRepository.findPrizeIndexByDatabaseId(7)).thenReturn(
+            Optional.of(prizeIndex));
+
+        // When
+        personService.deletePerson(personId);
+
+        // Then
+        assertTrue(prize.getDeleted());
+        verify(prizeRepository).save(prize);
+        verify(prizeIndexRepository).delete(prizeIndex);
     }
 
     @Test
@@ -1985,7 +2019,7 @@ public class PersonServiceTest {
 
         var pastEmp = new Employment();
         pastEmp.setInvolvementType(InvolvementType.HIRED_BY);
-        pastEmp.setDateTo(LocalDate.now().minusYears(1));
+        pastEmp.setDateTo(FlexibleDate.of(LocalDate.now().minusYears(1)));
         OrganisationUnit pastOrg = new OrganisationUnit();
         pastOrg.setId(300);
         pastEmp.setOrganisationUnit(pastOrg);

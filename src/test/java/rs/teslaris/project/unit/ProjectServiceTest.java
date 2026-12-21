@@ -40,6 +40,7 @@ import rs.teslaris.core.applicationevent.FundingReindexRequestEvent;
 import rs.teslaris.core.applicationevent.RevisionCreateEvent;
 import rs.teslaris.core.applicationevent.RevisionType;
 import rs.teslaris.core.dto.commontypes.CrisContextInformationDTO;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MonetaryAmountDTO;
 import rs.teslaris.core.dto.project.OrganisationUnitProjectContributionDTO;
 import rs.teslaris.core.dto.project.PersonProjectContributionDTO;
@@ -152,8 +153,8 @@ public class ProjectServiceTest {
         dto.setStatus(ProjectStatus.ONGOING);
         dto.setCollaborationType(ProjectCollaborationType.NATIONAL);
         dto.setResearchType(ProjectResearchType.INNOVATION);
-        dto.setDateFrom(LocalDate.now());
-        dto.setDateTo(LocalDate.now().plusYears(1));
+        dto.setDateFrom(FlexibleDateDTO.of(LocalDate.now()));
+        dto.setDateTo(FlexibleDateDTO.of(LocalDate.now().plusYears(1)));
         return dto;
     }
 
@@ -398,8 +399,8 @@ public class ProjectServiceTest {
         projectDTO.setStatus(ProjectStatus.ONGOING);
         projectDTO.setCollaborationType(ProjectCollaborationType.NATIONAL);
         projectDTO.setResearchType(ProjectResearchType.INNOVATION);
-        projectDTO.setDateFrom(LocalDate.now());
-        projectDTO.setDateTo(LocalDate.now().plusYears(1));
+        projectDTO.setDateFrom(FlexibleDateDTO.of(LocalDate.now()));
+        projectDTO.setDateTo(FlexibleDateDTO.of(LocalDate.now().plusYears(1)));
         projectDTO.setUris(Set.of("https://example.com"));
 
         var monetaryAmountDTO = new MonetaryAmountDTO();
@@ -449,8 +450,8 @@ public class ProjectServiceTest {
         projectDTO.setStatus(ProjectStatus.ONGOING);
         projectDTO.setCollaborationType(ProjectCollaborationType.NATIONAL);
         projectDTO.setResearchType(ProjectResearchType.INNOVATION);
-        projectDTO.setDateFrom(LocalDate.now());
-        projectDTO.setDateTo(LocalDate.now().plusYears(1));
+        projectDTO.setDateFrom(FlexibleDateDTO.of(LocalDate.now()));
+        projectDTO.setDateTo(FlexibleDateDTO.of(LocalDate.now().plusYears(1)));
         projectDTO.setCosts(null);
 
         var savedProject = new Project();
@@ -489,8 +490,8 @@ public class ProjectServiceTest {
         projectDTO.setStatus(ProjectStatus.ONGOING);
         projectDTO.setCollaborationType(ProjectCollaborationType.NATIONAL);
         projectDTO.setResearchType(ProjectResearchType.INNOVATION);
-        projectDTO.setDateFrom(LocalDate.now());
-        projectDTO.setDateTo(LocalDate.now().plusYears(1));
+        projectDTO.setDateFrom(FlexibleDateDTO.of(LocalDate.now()));
+        projectDTO.setDateTo(FlexibleDateDTO.of(LocalDate.now().plusYears(1)));
 
         var member1 = new PersonProjectContributionDTO();
         var member2 = new PersonProjectContributionDTO();
@@ -593,8 +594,8 @@ public class ProjectServiceTest {
         projectDTO.setStatus(ProjectStatus.ONGOING);
         projectDTO.setCollaborationType(ProjectCollaborationType.NATIONAL);
         projectDTO.setResearchType(ProjectResearchType.INNOVATION);
-        projectDTO.setDateTo(LocalDate.now());
-        projectDTO.setDateFrom(LocalDate.now().plusYears(1));
+        projectDTO.setDateTo(FlexibleDateDTO.of(LocalDate.now()));
+        projectDTO.setDateFrom(FlexibleDateDTO.of(LocalDate.now().plusYears(1)));
 
         // when & then
         assertThrows(DateRangeException.class,
@@ -607,8 +608,8 @@ public class ProjectServiceTest {
     public void shouldCreateProjectWithInvertedDatesDuringMigration() {
         // given
         var projectDTO = baseProjectDTO();
-        projectDTO.setDateFrom(LocalDate.now().plusYears(1));
-        projectDTO.setDateTo(LocalDate.now());
+        projectDTO.setDateFrom(FlexibleDateDTO.of(LocalDate.now().plusYears(1)));
+        projectDTO.setDateTo(FlexibleDateDTO.of(LocalDate.now()));
 
         var savedProject = new Project();
         savedProject.setId(1);
@@ -647,8 +648,8 @@ public class ProjectServiceTest {
         projectDTO.setStatus(ProjectStatus.ONGOING);
         projectDTO.setCollaborationType(ProjectCollaborationType.NATIONAL);
         projectDTO.setResearchType(ProjectResearchType.INNOVATION);
-        projectDTO.setDateFrom(LocalDate.now());
-        projectDTO.setDateTo(LocalDate.now().plusYears(1));
+        projectDTO.setDateFrom(FlexibleDateDTO.of(LocalDate.now()));
+        projectDTO.setDateTo(FlexibleDateDTO.of(LocalDate.now().plusYears(1)));
 
         var projectIndex = new ProjectIndex();
         projectIndex.setDatabaseId(projectId);
@@ -697,8 +698,8 @@ public class ProjectServiceTest {
         projectDTO.setStatus(ProjectStatus.ONGOING);
         projectDTO.setCollaborationType(ProjectCollaborationType.NATIONAL);
         projectDTO.setResearchType(ProjectResearchType.INNOVATION);
-        projectDTO.setDateFrom(LocalDate.now());
-        projectDTO.setDateTo(LocalDate.now().plusYears(1));
+        projectDTO.setDateFrom(FlexibleDateDTO.of(LocalDate.now()));
+        projectDTO.setDateTo(FlexibleDateDTO.of(LocalDate.now().plusYears(1)));
 
         var monetaryAmountDTO = new MonetaryAmountDTO();
         monetaryAmountDTO.setCurrencyId(1);
@@ -878,8 +879,8 @@ public class ProjectServiceTest {
         projectDTO.setStatus(ProjectStatus.ONGOING);
         projectDTO.setCollaborationType(ProjectCollaborationType.NATIONAL);
         projectDTO.setResearchType(ProjectResearchType.INNOVATION);
-        projectDTO.setDateFrom(LocalDate.now());
-        projectDTO.setDateTo(LocalDate.now().plusYears(1));
+        projectDTO.setDateFrom(FlexibleDateDTO.of(LocalDate.now()));
+        projectDTO.setDateTo(FlexibleDateDTO.of(LocalDate.now().plusYears(1)));
 
         return projectDTO;
     }
@@ -924,8 +925,8 @@ public class ProjectServiceTest {
         projectDTO.setStatus(ProjectStatus.ONGOING);
         projectDTO.setCollaborationType(ProjectCollaborationType.NATIONAL);
         projectDTO.setResearchType(ProjectResearchType.INNOVATION);
-        projectDTO.setDateTo(LocalDate.now());
-        projectDTO.setDateFrom(LocalDate.now().plusYears(1));
+        projectDTO.setDateTo(FlexibleDateDTO.of(LocalDate.now()));
+        projectDTO.setDateFrom(FlexibleDateDTO.of(LocalDate.now().plusYears(1)));
 
         when(projectRepository.findById(projectId))
             .thenReturn(Optional.of(existingProject));

@@ -192,6 +192,27 @@ public class PrizeServiceTest {
     }
 
     @Test
+    public void shouldRemoveDeletedPrizeFromIndex() {
+        // Given
+        var person = new Person();
+        var prize = new Prize();
+        prize.setId(1);
+        person.getPrizes().add(prize);
+        var prizeIndex = new PrizeIndex();
+
+        when(personService.findOne(1)).thenReturn(person);
+        when(prizeRepository.findById(1)).thenReturn(Optional.of(new Prize()));
+        when(prizeIndexRepository.findPrizeIndexByDatabaseId(1)).thenReturn(
+            Optional.of(prizeIndex));
+
+        // When
+        prizeService.deletePrize(1, 1);
+
+        // Then
+        verify(prizeIndexRepository).delete(prizeIndex);
+    }
+
+    @Test
     public void shouldAddProof() {
         // Given
         var proof = new DocumentFileDTO();

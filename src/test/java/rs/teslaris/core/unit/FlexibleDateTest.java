@@ -2,6 +2,8 @@ package rs.teslaris.core.unit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -156,5 +158,72 @@ class FlexibleDateTest {
         assertEquals(2020, date.getYear());
         assertEquals(5, date.getMonth());
         assertNull(date.getDay());
+    }
+
+    @Test
+    void shouldRecogniseWholeYearPeriod() {
+        assertTrue(FlexibleDate.coversWholeYear(LocalDate.of(2020, 1, 1),
+            LocalDate.of(2020, 12, 31)));
+        assertFalse(FlexibleDate.coversWholeYear(LocalDate.of(2020, 1, 1),
+            LocalDate.of(2021, 12, 31)));
+        assertFalse(FlexibleDate.coversWholeYear(LocalDate.of(2020, 1, 2),
+            LocalDate.of(2020, 12, 31)));
+        assertFalse(FlexibleDate.coversWholeYear(LocalDate.of(2020, 1, 1),
+            null));
+    }
+
+    @Test
+    void shouldTurnWholeYearPeriodIntoYearOnlyDates() {
+        var period = FlexibleDate.fromPeriod(LocalDate.of(2020, 1, 1), LocalDate.of(2020, 12, 31));
+
+        assertEquals(2020, period[0].getYear());
+        assertNull(period[0].getMonth());
+        assertEquals(2020, period[1].getYear());
+        assertNull(period[1].getMonth());
+    }
+
+    @Test
+    void shouldKeepOtherPeriodsAsFullDates() {
+        var period = FlexibleDate.fromPeriod(LocalDate.of(2021, 3, 6), null);
+
+        assertEquals(LocalDate.of(2021, 3, 6), FlexibleDate.toLocalDate(period[0]));
+        assertEquals(6, period[0].getDay());
+        assertNull(period[1]);
+    }
+
+    @Test
+    void shouldCompareByValue() {
+        assertEquals(new FlexibleDate(2020, 5, 1), new FlexibleDate(2020, 5, 1));
+        assertEquals(new FlexibleDate(2020).hashCode(), new FlexibleDate(2020).hashCode());
+        assertNotEquals(new FlexibleDate(2020), new FlexibleDate(2020, 1, 1));
+    }
+
+    @Test
+    void shouldCopyIntoNewInstance() {
+        var original = new FlexibleDate(2020, 5);
+        var copy = FlexibleDate.copyOf(original);
+
+        assertEquals(original, copy);
+        assertNotSame(original, copy);
+        assertNull(FlexibleDate.copyOf(null));
+    }
+
+    @Test
+    void shouldEndAfterDayUntilLastDayOfPeriod() {
+        assertTrue(FlexibleDate.endsAfter(null, LocalDate.of(2026, 12, 21)));
+        assertTrue(FlexibleDate.endsAfter(new FlexibleDate(2026), LocalDate.of(2026, 12, 30)));
+        assertFalse(FlexibleDate.endsAfter(new FlexibleDate(2026), LocalDate.of(2026, 12, 31)));
+        assertTrue(FlexibleDate.endsAfter(new FlexibleDate(2024, 2), LocalDate.of(2024, 2, 28)));
+        assertFalse(FlexibleDate.endsAfter(new FlexibleDate(2024, 2), LocalDate.of(2024, 2, 29)));
+        assertFalse(
+            FlexibleDate.endsAfter(new FlexibleDate(2026, 12, 21), LocalDate.of(2026, 12, 21)));
+    }
+
+    @Test
+    void shouldEndBeforeDayOnlyAfterWholePeriod() {
+        assertFalse(FlexibleDate.endsBefore(null, LocalDate.of(2026, 12, 21)));
+        assertFalse(FlexibleDate.endsBefore(new FlexibleDate(2025), LocalDate.of(2025, 12, 31)));
+        assertTrue(FlexibleDate.endsBefore(new FlexibleDate(2025), LocalDate.of(2026, 1, 1)));
+        assertTrue(FlexibleDate.endsBefore(new FlexibleDate(2026, 11), LocalDate.of(2026, 12, 1)));
     }
 }

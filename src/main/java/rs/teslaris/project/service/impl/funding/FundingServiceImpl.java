@@ -24,12 +24,14 @@ import org.springframework.transaction.event.TransactionalEventListener;
 import rs.teslaris.core.applicationevent.FundingReindexRequestEvent;
 import rs.teslaris.core.applicationevent.RevisionCreateEvent;
 import rs.teslaris.core.applicationevent.RevisionType;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.document.DocumentFileConverter;
 import rs.teslaris.core.dto.document.DocumentFileDTO;
 import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
 import rs.teslaris.core.dto.funding.FundingDTO;
 import rs.teslaris.core.dto.funding.FundingPartDTO;
 import rs.teslaris.core.indexmodel.EntityType;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.MonetaryAmount;
 import rs.teslaris.core.model.commontypes.ResearchArea;
 import rs.teslaris.core.model.document.AccessRights;
@@ -260,9 +262,10 @@ public class FundingServiceImpl extends JPAServiceImpl<Funding> implements Fundi
 
     private void setCommonFields(Funding funding, FundingDTO fundingDTO) {
         // Migrated dates are carried over as the source has them
-        if (!MigrationContext.isActive() && Objects.nonNull(fundingDTO.getDateFrom()) &&
-            Objects.nonNull(fundingDTO.getDateTo()) &&
-            fundingDTO.getDateTo().isBefore(fundingDTO.getDateFrom())) {
+        if (!MigrationContext.isActive() &&
+            !FlexibleDate.isRangeOrdered(
+                FlexibleDateConverter.fromDTONullable(fundingDTO.getDateFrom()),
+                FlexibleDateConverter.fromDTONullable(fundingDTO.getDateTo()))) {
             throw new DateRangeException("Funding must start before it ends.");
         }
 
@@ -290,10 +293,11 @@ public class FundingServiceImpl extends JPAServiceImpl<Funding> implements Fundi
             fundingDTO.getInvolvementId(), involvementService, involvementService::findOne,
             "involvementId", "restoreInvolvementMissingMessage"));
 
-        funding.setDateSubmitted(fundingDTO.getDateSubmitted());
-        funding.setDateAwarded(fundingDTO.getDateAwarded());
-        funding.setDateFrom(fundingDTO.getDateFrom());
-        funding.setDateTo(fundingDTO.getDateTo());
+        funding.setDateSubmitted(
+            FlexibleDateConverter.fromDTONullable(fundingDTO.getDateSubmitted()));
+        funding.setDateAwarded(FlexibleDateConverter.fromDTONullable(fundingDTO.getDateAwarded()));
+        funding.setDateFrom(FlexibleDateConverter.fromDTONullable(fundingDTO.getDateFrom()));
+        funding.setDateTo(FlexibleDateConverter.fromDTONullable(fundingDTO.getDateTo()));
 
         funding.setName(multilingualContentService.getMultilingualContent(fundingDTO.getName()));
         funding.setDescription(
@@ -476,8 +480,10 @@ public class FundingServiceImpl extends JPAServiceImpl<Funding> implements Fundi
         index.setDatabaseId(funding.getId());
         index.setIsPubliclyVisible(
             PublicVisibility.isPubliclyVisible(funding.getPublicationCandidate()));
-        index.setDateFrom(funding.getDateFrom());
-        index.setDateTo(funding.getDateTo());
+        index.setDateFrom(FlexibleDate.toLocalDate(funding.getDateFrom()));
+        index.setDateFromDisplay(FlexibleDate.toISOString(funding.getDateFrom()));
+        index.setDateTo(FlexibleDate.toLocalDateEnd(funding.getDateTo()));
+        index.setDateToDisplay(FlexibleDate.toISOString(funding.getDateTo()));
         index.setActivitiesCount(countActivities(funding));
 
         return index;

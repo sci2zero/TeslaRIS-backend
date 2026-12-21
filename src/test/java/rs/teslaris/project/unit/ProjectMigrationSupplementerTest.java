@@ -126,8 +126,8 @@ public class ProjectMigrationSupplementerTest {
 
     private static ProjectDTO source() {
         var dto = new ProjectDTO();
-        dto.setDateFrom(LocalDate.of(2018, 1, 1));
-        dto.setDateTo(LocalDate.of(2021, 1, 1));
+        dto.setDateFrom(FlexibleDateDTO.of(LocalDate.of(2018, 1, 1)));
+        dto.setDateTo(FlexibleDateDTO.of(LocalDate.of(2021, 1, 1)));
         dto.setNationalId("PTDC/ABC/1234/2020");
         dto.setInternalIdentifiers(Set.of("PTDC/ABC/1234/2020"));
         return dto;
@@ -170,14 +170,14 @@ public class ProjectMigrationSupplementerTest {
 
     @Test
     void shouldFillOnlyEmptyProjectFields() {
-        project.setDateFrom(LocalDate.of(2010, 5, 5));
+        project.setDateFrom(FlexibleDate.of(LocalDate.of(2010, 5, 5)));
         project.setNationalId("PTDC/XYZ/9999/2010");
         project.setInternalIdentifiers(new HashSet<>(Set.of("OLD-1")));
 
         supplementer.supplement(9, source(), List.of(), true);
 
-        assertEquals(LocalDate.of(2010, 5, 5), project.getDateFrom());
-        assertEquals(LocalDate.of(2021, 1, 1), project.getDateTo());
+        assertEquals(LocalDate.of(2010, 5, 5), FlexibleDate.toLocalDate(project.getDateFrom()));
+        assertEquals(LocalDate.of(2021, 1, 1), FlexibleDate.toLocalDate(project.getDateTo()));
         assertEquals("PTDC/XYZ/9999/2010", project.getNationalId());
         assertEquals(Set.of("OLD-1", "PTDC/ABC/1234/2020"), project.getInternalIdentifiers());
         verify(projectRepository).save(project);

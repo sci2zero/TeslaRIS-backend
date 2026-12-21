@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
 import rs.teslaris.core.indexmodel.DocumentPublicationIndex;
 import rs.teslaris.core.indexrepository.DocumentPublicationIndexRepository;
 import rs.teslaris.core.indexrepository.PersonIndexRepository;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.oaipmh.dublincore.DC;
 import rs.teslaris.core.model.oaipmh.dublincore.DCMultilingualContent;
 import rs.teslaris.core.model.oaipmh.dublincore.DCType;
@@ -115,7 +116,8 @@ public class ExportPersonConverter extends ExportConverterBase {
                 ExportMultilingualContentConverter.toCommonExportModel(education.getTitle()),
                 ExportMultilingualContentConverter.toCommonExportModel(
                     education.getDegreeClassification()),
-                education.getDegreeType(), education.getDateFrom(), education.getDateTo()));
+                education.getDegreeType(), FlexibleDate.toLocalDate(education.getDateFrom()),
+                FlexibleDate.toLocalDateEnd(education.getDateTo())));
         });
 
         if (computeRelations) {
@@ -132,7 +134,8 @@ public class ExportPersonConverter extends ExportConverterBase {
         return new ExportEmployment(
             hasInstitution ? ExportOrganisationUnitConverter.toCommonExportModel(
                 employment.getOrganisationUnit(), false) : null,
-            employment.getDateFrom(), employment.getDateTo(),
+            FlexibleDate.toLocalDate(employment.getDateFrom()),
+            FlexibleDate.toLocalDateEnd(employment.getDateTo()),
             StringUtil.getStringContent(employment.getRole(), LanguageAbbreviations.ENGLISH),
             employment.getId(), employment.getInvolvementType(),
             hasInstitution ? new ArrayList<>() :

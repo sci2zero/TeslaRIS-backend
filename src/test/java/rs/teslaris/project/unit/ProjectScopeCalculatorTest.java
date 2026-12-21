@@ -182,8 +182,8 @@ public class ProjectScopeCalculatorTest {
     public void shouldIndexEffectiveParticipationPeriods() {
         // given
         var project = new Project();
-        project.setDateFrom(LocalDate.of(2022, 1, 1));
-        project.setDateTo(LocalDate.of(2024, 12, 31));
+        project.setDateFrom(FlexibleDate.of(LocalDate.of(2022, 1, 1)));
+        project.setDateTo(FlexibleDate.of(LocalDate.of(2024, 12, 31)));
 
         var person = personContribution(1);
         person.setDateFrom(new FlexibleDate(2021, 6, 1));
@@ -217,7 +217,7 @@ public class ProjectScopeCalculatorTest {
     public void shouldKeepParticipationOngoingWhenNoEndDateIsKnown() {
         // given
         var project = new Project();
-        project.setDateFrom(LocalDate.of(2022, 1, 1));
+        project.setDateFrom(FlexibleDate.of(LocalDate.of(2022, 1, 1)));
         project.getPersons().add(personContribution(1));
 
         // when
@@ -247,7 +247,7 @@ public class ProjectScopeCalculatorTest {
     public void shouldSkipExternalAndDeletedContributorsInParticipations() {
         // given
         var project = new Project();
-        project.setDateFrom(LocalDate.of(2022, 1, 1));
+        project.setDateFrom(FlexibleDate.of(LocalDate.of(2022, 1, 1)));
         project.getPersons().add(personContribution(null));
         var deleted = personContribution(2);
         deleted.setDeleted(true);
@@ -297,7 +297,7 @@ public class ProjectScopeCalculatorTest {
     public void shouldIndexUnitHierarchyOfParticipations() {
         // given
         var project = new Project();
-        project.setDateFrom(LocalDate.of(2022, 1, 1));
+        project.setDateFrom(FlexibleDate.of(LocalDate.of(2022, 1, 1)));
 
         var person = personContribution(1);
         person.setInstitutions(new HashSet<>(Set.of(organisationUnit(11))));
@@ -331,8 +331,8 @@ public class ProjectScopeCalculatorTest {
     public void shouldSkipParticipationThatEndsBeforeItStarts() {
         // given
         var project = new Project();
-        project.setDateFrom(LocalDate.of(2022, 1, 1));
-        project.setDateTo(LocalDate.of(2024, 12, 31));
+        project.setDateFrom(FlexibleDate.of(LocalDate.of(2022, 1, 1)));
+        project.setDateTo(FlexibleDate.of(LocalDate.of(2024, 12, 31)));
 
         var person = personContribution(1);
         person.setDateTo(new FlexibleDate(2021, 12, 31));

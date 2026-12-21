@@ -78,10 +78,10 @@ public class ProjectMigrationSupplementerImpl implements ProjectMigrationSupplem
                 source.getResearchAreasId().stream().toList())));
         }
         if (Objects.isNull(project.getDateFrom())) {
-            project.setDateFrom(source.getDateFrom());
+            project.setDateFrom(FlexibleDateConverter.fromDTONullable(source.getDateFrom()));
         }
         if (Objects.isNull(project.getDateTo())) {
-            project.setDateTo(source.getDateTo());
+            project.setDateTo(FlexibleDateConverter.fromDTONullable(source.getDateTo()));
         }
 
         // National id is unique; it can only be missing here when the match was by QREN. Core

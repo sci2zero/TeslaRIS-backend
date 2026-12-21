@@ -32,6 +32,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.document.ConferenceDTO;
 import rs.teslaris.core.dto.document.EventsRelationDTO;
 import rs.teslaris.core.indexmodel.EventIndex;
@@ -39,6 +40,7 @@ import rs.teslaris.core.indexmodel.EventType;
 import rs.teslaris.core.indexrepository.DocumentPublicationIndexRepository;
 import rs.teslaris.core.indexrepository.EventIndexRepository;
 import rs.teslaris.core.model.commontypes.Country;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.LanguageTag;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.document.Conference;
@@ -132,8 +134,8 @@ public class EventServiceTest {
         conferenceDTO.setNameAbbreviation(new ArrayList<>());
         conferenceDTO.setPlace(new ArrayList<>());
         conferenceDTO.setCountryId(1);
-        conferenceDTO.setDateFrom(LocalDate.now());
-        conferenceDTO.setDateTo(LocalDate.now());
+        conferenceDTO.setDateFrom(FlexibleDateDTO.of(LocalDate.now()));
+        conferenceDTO.setDateTo(FlexibleDateDTO.of(LocalDate.now()));
         conferenceDTO.setContributions(new ArrayList<>());
 
         // when
@@ -157,8 +159,8 @@ public class EventServiceTest {
         conferenceDTO.setNameAbbreviation(new ArrayList<>());
         conferenceDTO.setPlace(new ArrayList<>());
         conferenceDTO.setCountryId(1);
-        conferenceDTO.setDateFrom(LocalDate.now());
-        conferenceDTO.setDateTo(LocalDate.now());
+        conferenceDTO.setDateFrom(FlexibleDateDTO.of(LocalDate.now()));
+        conferenceDTO.setDateTo(FlexibleDateDTO.of(LocalDate.now()));
         conferenceDTO.setContributions(new ArrayList<>());
 
         // when
@@ -588,8 +590,8 @@ public class EventServiceTest {
         eventService.enrichEventInformationFromExternalSource(oldId, startDate, endDate);
 
         // Then
-        assertEquals(event.getDateFrom(), startDate);
-        assertEquals(event.getDateTo(), endDate);
+        assertEquals(startDate, FlexibleDate.toLocalDate(event.getDateFrom()));
+        assertEquals(endDate, FlexibleDate.toLocalDateEnd(event.getDateTo()));
         verify(eventRepository).findEventByOldIdsContains(oldId);
     }
 

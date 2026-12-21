@@ -245,7 +245,7 @@ public class PersonConverter {
     private static void setPersonInvolvementIds(Person person, ArrayList<Integer> employmentIds,
                                                 ArrayList<Integer> educationIds,
                                                 ArrayList<Integer> membershipIds) {
-        for (var inv : involvementRepository.findIdsTypesAndDatesByPersonId(person.getId())) {
+        for (var inv : involvementRepository.findIdsAndTypesByPersonId(person.getId())) {
             switch (inv.getInvolvementType()) {
                 case HIRED_BY, EMPLOYED_AT, CANDIDATE -> employmentIds.add(inv.getId());
                 case MEMBER_OF -> membershipIds.add(inv.getId());

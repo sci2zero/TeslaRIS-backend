@@ -1,6 +1,7 @@
 package rs.teslaris.project.converter.funding;
 
 import java.util.Objects;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.commontypes.MultilingualContentConverter;
 import rs.teslaris.core.converter.document.DocumentFileConverter;
 import rs.teslaris.core.dto.commontypes.MonetaryAmountDTO;
@@ -53,12 +54,12 @@ public class FundingApplicationConverter {
         dto.setResponseSummary(MultilingualContentConverter.getMultilingualContentDTO(
             fundingApplication.getResponseSummary()));
 
-        dto.setSubmissionDate(fundingApplication.getSubmissionDate());
-        dto.setReviewDateFrom(fundingApplication.getReviewDateFrom());
-        dto.setReviewDateTo(fundingApplication.getReviewDateTo());
-        dto.setDecisionDate(fundingApplication.getDecisionDate());
-        dto.setRevisedProposalOrNextRoundDeadlineDate(
-            fundingApplication.getRevisedProposalOrNextRoundDeadlineDate());
+        dto.setSubmissionDate(FlexibleDateConverter.toDTO(fundingApplication.getSubmissionDate()));
+        dto.setReviewDateFrom(FlexibleDateConverter.toDTO(fundingApplication.getReviewDateFrom()));
+        dto.setReviewDateTo(FlexibleDateConverter.toDTO(fundingApplication.getReviewDateTo()));
+        dto.setDecisionDate(FlexibleDateConverter.toDTO(fundingApplication.getDecisionDate()));
+        dto.setRevisedProposalOrNextRoundDeadlineDate(FlexibleDateConverter.toDTO(
+            fundingApplication.getRevisedProposalOrNextRoundDeadlineDate()));
         dto.setResult(fundingApplication.getResult());
 
         fundingApplication.getDocuments().forEach(

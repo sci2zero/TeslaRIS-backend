@@ -655,7 +655,7 @@ public class DataQualityCalculator {
         dto.getContributions().forEach(
             contribution ->
                 assessEntity(contribution, assessment,
-                    dto.getEventType(), dto.getEventType().equals(EventType.OTHER_EVENT) ?
+                    dto.getEventType(), EventType.OTHER_EVENT.equals(dto.getEventType()) ?
                         ((OtherEventDTO) dto).getType() : null,
                     null)
         );
@@ -1611,50 +1611,10 @@ public class DataQualityCalculator {
                 activityType, activityName);
         }
 
-        if (Objects.isNull(dto.getDateFrom())) {
-            reportIssue(assessment, "activityStartDateMissing", "", activityType, activityName);
-        } else {
-            var startDateMinYear =
-                getIntConstraint(assessment, "activityStartDateBefore", "minYear");
-            if (Objects.nonNull(startDateMinYear) &&
-                dto.getDateFrom().isBefore(LocalDate.of(startDateMinYear, 1, 1))) {
-                reportIssue(
-                    assessment,
-                    "activityStartDateBefore", dto.getDateFrom(),
-                    startDateMinYear, activityType, activityName);
-            }
-
-            var minAgeYears = getIntConstraint(
-                assessment, "activityStartDateBeforeMinAge", "minAgeYears");
-            if (Objects.nonNull(minAgeYears) && Objects.nonNull(dto.getPersonBirthDate()) &&
-                dto.getDateFrom().isBefore(dto.getPersonBirthDate().plusYears(minAgeYears))) {
-                reportIssue(
-                    assessment,
-                    "activityStartDateBeforeMinAge", dto.getDateFrom(),
-                    dto.getPersonBirthDate(),
-                    minAgeYears, activityType, activityName);
-            }
-
-            var startDateMaxFutureYears =
-                getIntConstraint(assessment, "activityStartDateTooFarInFuture", "maxFutureYears");
-            if (Objects.nonNull(startDateMaxFutureYears) &&
-                dto.getDateFrom().isAfter(LocalDate.now().plusYears(startDateMaxFutureYears))) {
-                reportIssue(
-                    assessment,
-                    "activityStartDateTooFarInFuture", dto.getDateFrom(),
-                    startDateMaxFutureYears, activityType, activityName);
-            }
-        }
-
-        if (Objects.isNull(dto.getDateTo())) {
-            reportIssue(assessment, "activityEndDateMissing", "", activityType, activityName);
-        } else if (Objects.nonNull(dto.getDateFrom()) &&
-            dto.getDateTo().isBefore(dto.getDateFrom())) {
-            reportIssue(
-                assessment,
-                "activityEndDateBeforeStartDate", dto.getDateTo(),
-                dto.getDateFrom(), activityType, activityName);
-        }
+        assessContributionPeriod(assessment,
+            FlexibleDateConverter.fromDTONullable(dto.getDateFrom()),
+            FlexibleDateConverter.fromDTONullable(dto.getDateTo()), dto.getPersonBirthDate(),
+            activityType, activityName);
 
         if (!CollectionOperations.containsValues(dto.getResearchAreasId())) {
             reportIssue(assessment, "activityResearchAreasMissing", "", activityType, activityName);
@@ -1881,17 +1841,18 @@ public class DataQualityCalculator {
             reportIssue(assessment, "noProjectIdentifierPresent");
         }
 
-        reportIfMissing(assessment, "projectDateFromMissing", dto.getDateFrom());
-        reportIfMissing(assessment, "projectDateToMissing", dto.getDateTo());
+        var projectFrom = FlexibleDateConverter.fromDTONullable(dto.getDateFrom());
+        var projectTo = FlexibleDateConverter.fromDTONullable(dto.getDateTo());
 
-        checkMinYear(assessment, "projectDateFromBefore", dto.getDateFrom());
-        checkMinYear(assessment, "projectDateToBefore", dto.getDateTo());
-        checkMaxFutureYears(assessment, "projectDateFromTooFarInFuture", dto.getDateFrom());
+        reportIfMissing(assessment, "projectDateFromMissing", projectFrom);
+        reportIfMissing(assessment, "projectDateToMissing", projectTo);
 
-        reportIfBefore(assessment, "projectDateToBeforeDateFrom", dto.getDateTo(),
-            dto.getDateFrom());
-        checkMaxYearsAfter(assessment, "projectDurationTooLong", dto.getDateTo(),
-            dto.getDateFrom());
+        checkMinYear(assessment, "projectDateFromBefore", projectFrom);
+        checkMinYear(assessment, "projectDateToBefore", projectTo);
+        checkMaxFutureYears(assessment, "projectDateFromTooFarInFuture", projectFrom);
+
+        reportIfBefore(assessment, "projectDateToBeforeDateFrom", projectTo, projectFrom);
+        checkMaxYearsAfter(assessment, "projectDurationTooLong", projectTo, projectFrom);
 
         if (!CollectionOperations.containsValues(dto.getResearchAreasId())) {
             reportIssue(assessment, "projectResearchAreasMissing");
@@ -2034,23 +1995,26 @@ public class DataQualityCalculator {
             reportIssue(assessment, "fundingResearchAreasMissing");
         }
 
-        reportIfMissing(assessment, "fundingDateAwardedMissing", dto.getDateAwarded());
-        reportIfMissing(assessment, "fundingDateFromMissing", dto.getDateFrom());
-        reportIfMissing(assessment, "fundingDateToMissing", dto.getDateTo());
+        var dateSubmitted = FlexibleDateConverter.fromDTONullable(dto.getDateSubmitted());
+        var dateAwarded = FlexibleDateConverter.fromDTONullable(dto.getDateAwarded());
+        var fundingFrom = FlexibleDateConverter.fromDTONullable(dto.getDateFrom());
+        var fundingTo = FlexibleDateConverter.fromDTONullable(dto.getDateTo());
 
-        checkMinYear(assessment, "fundingDateSubmittedBefore", dto.getDateSubmitted());
-        checkMinYear(assessment, "fundingDateAwardedBefore", dto.getDateAwarded());
+        reportIfMissing(assessment, "fundingDateAwardedMissing", dateAwarded);
+        reportIfMissing(assessment, "fundingDateFromMissing", fundingFrom);
+        reportIfMissing(assessment, "fundingDateToMissing", fundingTo);
 
-        checkMaxFutureYears(assessment, "fundingDateAwardedTooFarInFuture", dto.getDateAwarded());
-        checkMaxFutureYears(assessment, "fundingDateFromTooFarInFuture", dto.getDateFrom());
+        checkMinYear(assessment, "fundingDateSubmittedBefore", dateSubmitted);
+        checkMinYear(assessment, "fundingDateAwardedBefore", dateAwarded);
 
-        reportIfAfter(assessment, "fundingDateSubmittedAfterDateAwarded", dto.getDateSubmitted(),
-            dto.getDateAwarded());
-        reportIfBefore(assessment, "fundingDateToBeforeDateFrom", dto.getDateTo(),
-            dto.getDateFrom());
+        checkMaxFutureYears(assessment, "fundingDateAwardedTooFarInFuture", dateAwarded);
+        checkMaxFutureYears(assessment, "fundingDateFromTooFarInFuture", fundingFrom);
 
-        reportIfAfter(assessment, "fundingDateAwardedAfterDateFrom", dto.getDateAwarded(),
-            dto.getDateFrom());
+        reportIfAfter(assessment, "fundingDateSubmittedAfterDateAwarded", dateSubmitted,
+            dateAwarded);
+        reportIfBefore(assessment, "fundingDateToBeforeDateFrom", fundingTo, fundingFrom);
+
+        reportIfAfter(assessment, "fundingDateAwardedAfterDateFrom", dateAwarded, fundingFrom);
 
         assessFundingActivity(dto, assessment);
     }

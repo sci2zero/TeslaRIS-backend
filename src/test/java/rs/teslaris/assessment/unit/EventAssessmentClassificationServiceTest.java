@@ -22,6 +22,7 @@ import rs.teslaris.assessment.service.impl.cruddelegate.EventAssessmentClassific
 import rs.teslaris.assessment.service.interfaces.CommissionService;
 import rs.teslaris.assessment.service.interfaces.classification.AssessmentClassificationService;
 import rs.teslaris.core.applicationevent.EntityAssessmentChanged;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.document.Conference;
 import rs.teslaris.core.model.institution.Commission;
 import rs.teslaris.core.repository.institution.CommissionRepository;
@@ -104,7 +105,7 @@ public class EventAssessmentClassificationServiceTest {
             new AssessmentClassification());
 
         var conference = new Conference();
-        conference.setDateFrom(LocalDate.of(2020, 4, 2));
+        conference.setDateFrom(FlexibleDate.of(LocalDate.of(2020, 4, 2)));
         when(eventLookupService.fastEventLookup(1)).thenReturn(conference);
 
         when(commissionService.findOne(1)).thenReturn(new Commission());
@@ -136,7 +137,7 @@ public class EventAssessmentClassificationServiceTest {
 
         var event = new Conference();
         event.setId(1);
-        event.setDateFrom(LocalDate.now());
+        event.setDateFrom(FlexibleDate.of(LocalDate.now()));
 
         existingEventAssessmentClassification.setEvent(event);
 

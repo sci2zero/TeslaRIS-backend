@@ -13,7 +13,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.time.LocalDate;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -105,8 +104,8 @@ public class HydratorCvFundingExtractorTest {
         assertEquals("Test Project", project.getName().getFirst().getContent());
         assertEquals("Test description", project.getDescription().getFirst().getContent());
         assertEquals("alpha\nbeta", project.getKeywords().getFirst().getContent());
-        assertEquals(LocalDate.of(2018, 1, 1), project.getDateFrom());
-        assertEquals(LocalDate.of(2021, 12, 31), project.getDateTo());
+        assertEquals(new FlexibleDateDTO(2018, 1, 1, null), project.getDateFrom());
+        assertEquals(new FlexibleDateDTO(2021, 12, 31, null), project.getDateTo());
         assertEquals(ProjectStatus.CONCLUDED, project.getStatus());
         assertEquals("PTDC/ABC-XYZ/1234/2017", project.getNationalId());
         assertEquals(Set.of("PTDC/ABC-XYZ/1234/2017"), project.getInternalIdentifiers());
@@ -124,9 +123,9 @@ public class HydratorCvFundingExtractorTest {
         assertEquals(Set.of(FundingType.GRANT), funding.getFundingTypes());
         assertEquals("Test Programme", funding.getDisplayProgram().getFirst().getContent());
         assertTrue(funding.getDisplayFunder().isEmpty());
-        assertEquals(LocalDate.of(2017, 1, 1), funding.getDateAwarded());
-        assertEquals(LocalDate.of(2018, 1, 1), funding.getDateFrom());
-        assertEquals(LocalDate.of(2021, 12, 31), funding.getDateTo());
+        assertEquals(new FlexibleDateDTO(2017, null, null, null), funding.getDateAwarded());
+        assertEquals(new FlexibleDateDTO(2018, 1, 1, null), funding.getDateFrom());
+        assertEquals(new FlexibleDateDTO(2021, 12, 31, null), funding.getDateTo());
         assertEquals(1500.5, funding.getAmount().getAmount());
         assertEquals("EUR", funding.getAmount().getCurrencyCode());
         assertEquals(Set.of("123", "PTDC/ABC-XYZ/1234/2017"), funding.getInternalIdentifiers());

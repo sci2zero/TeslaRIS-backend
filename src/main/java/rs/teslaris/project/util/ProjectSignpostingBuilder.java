@@ -1,6 +1,5 @@
 package rs.teslaris.project.util;
 
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -163,7 +162,7 @@ public class ProjectSignpostingBuilder {
         return Objects.isNull(url) ? null : FairSignpostingL1Utility.buildSafeUri(url);
     }
 
-    private boolean hasGrant(Collection<FundingType> fundingTypes, LocalDate dateAwarded) {
+    private boolean hasGrant(Collection<FundingType> fundingTypes, Object dateAwarded) {
         return Objects.nonNull(dateAwarded) || Objects.isNull(fundingTypes) ||
             !fundingTypes.contains(FundingType.CALL);
     }

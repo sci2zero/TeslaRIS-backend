@@ -20,11 +20,13 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.document.OtherEventDTO;
 import rs.teslaris.core.indexmodel.EventIndex;
 import rs.teslaris.core.indexrepository.DocumentPublicationIndexRepository;
 import rs.teslaris.core.indexrepository.EventIndexRepository;
 import rs.teslaris.core.model.commontypes.Country;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.document.OtherEvent;
 import rs.teslaris.core.model.document.OtherEventType;
 import rs.teslaris.core.repository.document.EventRepository;
@@ -119,8 +121,8 @@ public class OtherEventServiceTest {
         dto.setNameAbbreviation(new ArrayList<>());
         dto.setPlace(new ArrayList<>());
         dto.setCountryId(1);
-        dto.setDateFrom(LocalDate.now());
-        dto.setDateTo(LocalDate.now());
+        dto.setDateFrom(FlexibleDateDTO.of(LocalDate.now()));
+        dto.setDateTo(FlexibleDateDTO.of(LocalDate.now()));
         dto.setContributions(new ArrayList<>());
 
         when(otherEventJPAService.save(any())).thenReturn(new OtherEvent());
@@ -139,8 +141,8 @@ public class OtherEventServiceTest {
         dto.setName(new ArrayList<>());
         dto.setNameAbbreviation(new ArrayList<>());
         dto.setPlace(new ArrayList<>());
-        dto.setDateFrom(LocalDate.now());
-        dto.setDateTo(LocalDate.now());
+        dto.setDateFrom(FlexibleDateDTO.of(LocalDate.now()));
+        dto.setDateTo(FlexibleDateDTO.of(LocalDate.now()));
         dto.setCountryId(1);
 
         when(otherEventJPAService.findOne(1)).thenReturn(event);
@@ -168,8 +170,8 @@ public class OtherEventServiceTest {
     void shouldReindexOtherEvent() {
         var event = new OtherEvent();
         event.setId(1);
-        event.setDateFrom(LocalDate.now());
-        event.setDateTo(LocalDate.now());
+        event.setDateFrom(FlexibleDate.of(LocalDate.now()));
+        event.setDateTo(FlexibleDate.of(LocalDate.now()));
 
         when(otherEventJPAService.findOne(1)).thenReturn(event);
         when(eventIndexRepository.findByDatabaseId(1)).thenReturn(Optional.of(new EventIndex()));
@@ -182,8 +184,8 @@ public class OtherEventServiceTest {
     @Test
     void shouldReindexAllOtherEvents() {
         var otherEvent1 = new OtherEvent();
-        otherEvent1.setDateFrom(LocalDate.now());
-        otherEvent1.setDateTo(LocalDate.now());
+        otherEvent1.setDateFrom(FlexibleDate.of(LocalDate.now()));
+        otherEvent1.setDateTo(FlexibleDate.of(LocalDate.now()));
 
         var page = new PageImpl<>(List.of(otherEvent1));
 

@@ -13,6 +13,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MonetaryAmountDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.integration.BaseTest;
@@ -99,8 +100,8 @@ public class FundingCallControllerTest extends BaseTest {
         monetaryAmount.setCurrencyId(1);
         dto.setMonetaryAmount(monetaryAmount);
 
-        dto.setDateFrom(LocalDate.of(2020, 1, 1));
-        dto.setDateTo(LocalDate.of(2026, 3, 1));
+        dto.setDateFrom(FlexibleDateDTO.of(LocalDate.of(2020, 1, 1)));
+        dto.setDateTo(FlexibleDateDTO.of(LocalDate.of(2026, 3, 1)));
 
         var uris = new HashSet<String>();
         uris.add("https://example.com/funding-call");

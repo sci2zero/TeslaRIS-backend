@@ -8,8 +8,6 @@ import co.elastic.clients.json.JsonData;
 import jakarta.annotation.Nullable;
 import jakarta.validation.ValidationException;
 import java.time.LocalDate;
-import java.time.Month;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashSet;
@@ -29,6 +27,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import rs.teslaris.core.annotation.Traceable;
 import rs.teslaris.core.applicationevent.PersonContributionsChangeEvent;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.document.EventsRelationConverter;
 import rs.teslaris.core.dto.document.EventDTO;
 import rs.teslaris.core.dto.document.EventsRelationDTO;
@@ -38,6 +37,7 @@ import rs.teslaris.core.indexmodel.EventIndex;
 import rs.teslaris.core.indexmodel.EventType;
 import rs.teslaris.core.indexrepository.DocumentPublicationIndexRepository;
 import rs.teslaris.core.indexrepository.EventIndexRepository;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.commontypes.ResearchArea;
 import rs.teslaris.core.model.document.Event;
@@ -136,11 +136,13 @@ public class EventServiceImpl extends JPAServiceImpl<Event> implements EventServ
                     "You have to provide start and end dates for a non-serial event.");
             }
 
-            if (eventDTO.getDateTo().isBefore(eventDTO.getDateFrom())) {
+            var dateFrom = FlexibleDateConverter.fromDTONullable(eventDTO.getDateFrom());
+            var dateTo = FlexibleDateConverter.fromDTONullable(eventDTO.getDateTo());
+            if (!FlexibleDate.isRangeOrdered(dateFrom, dateTo)) {
                 throw new ValidationException("End date cannot be before start date.");
             }
-            event.setDateFrom(eventDTO.getDateFrom());
-            event.setDateTo(eventDTO.getDateTo());
+            event.setDateFrom(dateFrom);
+            event.setDateTo(dateTo);
         }
 
         if (Objects.nonNull(eventDTO.getOldId())) {
@@ -368,8 +370,9 @@ public class EventServiceImpl extends JPAServiceImpl<Event> implements EventServ
     public void enrichEventInformationFromExternalSource(Integer oldId, LocalDate startDate,
                                                          LocalDate endDate) {
         eventRepository.findEventByOldIdsContains(oldId).ifPresent(event -> {
-            event.setDateFrom(startDate);
-            event.setDateTo(endDate);
+            var period = FlexibleDate.fromPeriod(startDate, endDate);
+            event.setDateFrom(period[0]);
+            event.setDateTo(period[1]);
 
             save(event);
             eventIndexRepository.findByDatabaseId(event.getId()).ifPresent(index -> {
@@ -601,7 +604,8 @@ public class EventServiceImpl extends JPAServiceImpl<Event> implements EventServ
             index.setStateOtherSortable(index.getStateOther());
         }
 
-        if (Objects.nonNull(event.getDateFrom()) && Objects.nonNull(event.getDateTo())) {
+        if (Objects.nonNull(FlexibleDate.toLocalDate(event.getDateFrom())) &&
+            Objects.nonNull(FlexibleDate.toLocalDateEnd(event.getDateTo()))) {
             setIndexDate(event, index);
         } else {
             index.setDateSortable(LocalDate.of(1, 1, 1)); // lowest date ES will parse
@@ -718,20 +722,32 @@ public class EventServiceImpl extends JPAServiceImpl<Event> implements EventServ
     }
 
     private void setIndexDate(Event event, EventIndex index) {
-        var formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy.");
+        var start = FlexibleDate.toLocalDate(event.getDateFrom());
+        var end = FlexibleDate.toLocalDateEnd(event.getDateTo());
 
-        if (event.getDateFrom().getMonth().equals(Month.JANUARY) &&
-            event.getDateTo().getMonth().equals(Month.DECEMBER)) {
-            index.setDateFromTo(String.valueOf(event.getDateFrom().getYear()));
+        if (FlexibleDate.coversWholeYear(start, end)) {
+            index.setDateFromTo(start.getYear() + ".");
         } else {
-            index.setDateFromTo(
-                event.getDateFrom().format(formatter) + " - " +
-                    event.getDateTo().format(formatter));
+            var from = formatEventDate(event.getDateFrom());
+            var to = formatEventDate(event.getDateTo());
+            index.setDateFromTo(from.equals(to) ? from : from + " - " + to);
         }
 
-        index.setDateFrom(event.getDateFrom());
-        index.setDateTo(event.getDateTo());
-        index.setDateSortable(event.getDateFrom());
+        index.setDateFrom(start);
+        index.setDateTo(end);
+        index.setDateSortable(start);
+    }
+
+    private String formatEventDate(FlexibleDate date) {
+        if (Objects.isNull(date.getMonth())) {
+            return date.getYear() + ".";
+        }
+
+        if (Objects.isNull(date.getDay())) {
+            return String.format("%02d.%d.", date.getMonth(), date.getYear());
+        }
+
+        return String.format("%02d.%02d.%d.", date.getDay(), date.getMonth(), date.getYear());
     }
 
     protected void reorderEventContributions(Integer eventId, Integer contributionId,

@@ -13,6 +13,7 @@ import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import rs.teslaris.core.dto.person.InvolvementPeriodDTO;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.institution.OrganisationUnit;
 import rs.teslaris.core.model.person.InvolvementType;
 import rs.teslaris.core.model.project.PersonProjectInvestigationRole;
@@ -46,7 +47,8 @@ public class FundingAttributionBuilder {
 
     public List<FundingAttributionIndex> attributions(Funding funding,
                                                       List<FundingPartIndex> parts) {
-        if (Objects.isNull(funding.getProject()) || Objects.isNull(funding.getDateFrom())) {
+        var fundingStart = FlexibleDate.toLocalDate(funding.getDateFrom());
+        if (Objects.isNull(funding.getProject()) || Objects.isNull(fundingStart)) {
             return new ArrayList<>();
         }
 
@@ -59,7 +61,7 @@ public class FundingAttributionBuilder {
 
         for (var investigator : projectScopeCalculator.investigators(funding.getProject())) {
             var creditingUnits = creditingUnits(investigator.getPersonId(),
-                investigator.getInstitutionIds(), funding.getDateFrom(), employments);
+                investigator.getInstitutionIds(), fundingStart, employments);
 
             var reachableUnits = new HashSet<Integer>();
             creditingUnits.forEach(unitId -> reachableUnits.addAll(
@@ -84,7 +86,7 @@ public class FundingAttributionBuilder {
                         .toList();
 
                     addAttribution(attributions, personId, index,
-                        creditingUnits(personId, institutionIds, funding.getDateFrom(),
+                        creditingUnits(personId, institutionIds, fundingStart,
                             employments));
                 }));
 

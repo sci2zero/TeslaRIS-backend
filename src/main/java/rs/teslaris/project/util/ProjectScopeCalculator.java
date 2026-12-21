@@ -98,7 +98,7 @@ public class ProjectScopeCalculator {
 
     public List<ProjectParticipationIndex> participations(Project project) {
         var participations = new ArrayList<ProjectParticipationIndex>();
-        if (Objects.isNull(project.getDateFrom())) {
+        if (Objects.isNull(FlexibleDate.toLocalDate(project.getDateFrom()))) {
             return participations;
         }
 
@@ -155,20 +155,22 @@ public class ProjectScopeCalculator {
     }
 
     private LocalDate effectiveStart(Project project, LocalDate contributionFrom) {
-        if (Objects.isNull(contributionFrom) || contributionFrom.isBefore(project.getDateFrom())) {
-            return project.getDateFrom();
+        var projectStart = FlexibleDate.toLocalDate(project.getDateFrom());
+        if (Objects.isNull(contributionFrom) || contributionFrom.isBefore(projectStart)) {
+            return projectStart;
         }
 
         return contributionFrom;
     }
 
     private LocalDate effectiveEnd(Project project, LocalDate contributionTo) {
-        if (Objects.isNull(project.getDateTo())) {
+        var projectEnd = FlexibleDate.toLocalDateEnd(project.getDateTo());
+        if (Objects.isNull(projectEnd)) {
             return contributionTo;
         }
 
-        if (Objects.isNull(contributionTo) || contributionTo.isAfter(project.getDateTo())) {
-            return project.getDateTo();
+        if (Objects.isNull(contributionTo) || contributionTo.isAfter(projectEnd)) {
+            return projectEnd;
         }
 
         return contributionTo;

@@ -712,8 +712,7 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
                     .forEach(employment -> {
                         var orgId = employment.getOrganisationUnit().getId();
 
-                        if (Objects.isNull(employment.getDateTo()) ||
-                            employment.getDateTo().isAfter(LocalDate.now())) {
+                        if (FlexibleDate.endsAfter(employment.getDateTo(), LocalDate.now())) {
                             // Ongoing employment (dateFrom may be null or set)
                             activeEmploymentInstitutions.add(orgId);
                             var superIds =

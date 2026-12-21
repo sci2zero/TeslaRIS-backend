@@ -32,6 +32,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.document.ExhibitionDTO;
 import rs.teslaris.core.indexmodel.DocumentPublicationType;
 import rs.teslaris.core.indexmodel.EventIndex;
@@ -39,6 +40,7 @@ import rs.teslaris.core.indexmodel.EventType;
 import rs.teslaris.core.indexrepository.DocumentPublicationIndexRepository;
 import rs.teslaris.core.indexrepository.EventIndexRepository;
 import rs.teslaris.core.model.commontypes.Country;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.document.Exhibition;
 import rs.teslaris.core.repository.document.EventRepository;
 import rs.teslaris.core.repository.document.ExhibitionRepository;
@@ -181,13 +183,13 @@ public class ExhibitionServiceTest {
         exhibitionDTO.setNameAbbreviation(new ArrayList<>());
         exhibitionDTO.setPlace(new ArrayList<>());
         exhibitionDTO.setCountryId(1);
-        exhibitionDTO.setDateFrom(LocalDate.now());
-        exhibitionDTO.setDateTo(LocalDate.now());
+        exhibitionDTO.setDateFrom(FlexibleDateDTO.of(LocalDate.now()));
+        exhibitionDTO.setDateTo(FlexibleDateDTO.of(LocalDate.now()));
         exhibitionDTO.setContributions(new ArrayList<>());
 
         var exhibition = new Exhibition();
-        exhibition.setDateFrom(LocalDate.now());
-        exhibition.setDateTo(LocalDate.now());
+        exhibition.setDateFrom(FlexibleDate.of(LocalDate.now()));
+        exhibition.setDateTo(FlexibleDate.of(LocalDate.now()));
 
         when(exhibitionJPAService.save(any())).thenReturn(exhibition);
         when(countryService.findOne(1)).thenReturn(new Country());
@@ -225,8 +227,8 @@ public class ExhibitionServiceTest {
         // given
         var exhibition = new Exhibition();
         exhibition.setId(1);
-        exhibition.setDateFrom(LocalDate.now());
-        exhibition.setDateTo(LocalDate.now());
+        exhibition.setDateFrom(FlexibleDate.of(LocalDate.now()));
+        exhibition.setDateTo(FlexibleDate.of(LocalDate.now()));
 
         when(exhibitionJPAService.findOne(1)).thenReturn(exhibition);
         when(eventIndexRepository.findByDatabaseId(1)).thenReturn(Optional.of(new EventIndex()));
@@ -249,8 +251,8 @@ public class ExhibitionServiceTest {
         exhibitionDTO.setDescription(new ArrayList<>());
         exhibitionDTO.setKeywords(new ArrayList<>());
         exhibitionDTO.setPlace(new ArrayList<>());
-        exhibitionDTO.setDateFrom(LocalDate.now());
-        exhibitionDTO.setDateTo(LocalDate.now());
+        exhibitionDTO.setDateFrom(FlexibleDateDTO.of(LocalDate.now()));
+        exhibitionDTO.setDateTo(FlexibleDateDTO.of(LocalDate.now()));
         exhibitionDTO.setContributions(new ArrayList<>());
         exhibitionDTO.setCountryId(1);
 
@@ -294,14 +296,14 @@ public class ExhibitionServiceTest {
     public void shouldReindexExhibitions() {
         // Given
         var exhibition1 = new Exhibition();
-        exhibition1.setDateFrom(LocalDate.now());
-        exhibition1.setDateTo(LocalDate.now());
+        exhibition1.setDateFrom(FlexibleDate.of(LocalDate.now()));
+        exhibition1.setDateTo(FlexibleDate.of(LocalDate.now()));
         var exhibition2 = new Exhibition();
-        exhibition2.setDateFrom(LocalDate.now());
-        exhibition2.setDateTo(LocalDate.now());
+        exhibition2.setDateFrom(FlexibleDate.of(LocalDate.now()));
+        exhibition2.setDateTo(FlexibleDate.of(LocalDate.now()));
         var exhibition3 = new Exhibition();
-        exhibition3.setDateFrom(LocalDate.now());
-        exhibition3.setDateTo(LocalDate.now());
+        exhibition3.setDateFrom(FlexibleDate.of(LocalDate.now()));
+        exhibition3.setDateTo(FlexibleDate.of(LocalDate.now()));
         var exhibitions = Arrays.asList(exhibition1, exhibition2, exhibition3);
         var page1 =
             new PageImpl<>(exhibitions.subList(0, 2), PageRequest.of(0, 10), exhibitions.size());

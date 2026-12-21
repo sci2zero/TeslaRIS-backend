@@ -127,14 +127,14 @@ public class ImportPersonConverter implements RecordConverter<Person, ImportPers
                         position.getStartDate().toInstant().atZone(ZoneId.systemDefault())
                             .toLocalDate();
                     if (startDate.isBefore(LocalDate.now())) {
-                        dto.setDateFrom(startDate);
+                        dto.setDateFrom(FlexibleDateConverter.toDTO(FlexibleDate.of(startDate)));
                     }
                 }
 
                 if (Objects.nonNull(position.getEndDate())) {
-                    dto.setDateTo(
+                    dto.setDateTo(FlexibleDateConverter.toDTO(FlexibleDate.of(
                         position.getEndDate().toInstant().atZone(ZoneId.systemDefault())
-                            .toLocalDate());
+                            .toLocalDate())));
                 }
 
                 employmentsToCreate.add(dto);

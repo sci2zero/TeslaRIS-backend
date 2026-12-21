@@ -1,6 +1,7 @@
 package rs.teslaris.project.converter.project;
 
 import java.util.Objects;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.commontypes.MultilingualContentConverter;
 import rs.teslaris.core.dto.commontypes.MonetaryAmountDTO;
 import rs.teslaris.core.dto.project.ProjectDTO;
@@ -32,8 +33,8 @@ public class ProjectConverter {
             dto.getResearchAreasId().add(researchArea.getId()));
 
         dto.setUris(project.getUris());
-        dto.setDateFrom(project.getDateFrom());
-        dto.setDateTo(project.getDateTo());
+        dto.setDateFrom(FlexibleDateConverter.toDTO(project.getDateFrom()));
+        dto.setDateTo(FlexibleDateConverter.toDTO(project.getDateTo()));
         dto.setStatus(project.getStatus());
         dto.setCollaborationType(project.getCollaborationType());
         dto.setResearchType(project.getResearchType());

@@ -14,6 +14,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.document.ConferenceBasicAdditionDTO;
 import rs.teslaris.core.dto.document.ConferenceDTO;
@@ -38,8 +39,8 @@ public class ConferenceControllerTest extends BaseTest {
         conferenceDTO.setPlace(dummyMC);
         conferenceDTO.setDescription(dummyMC);
         conferenceDTO.setKeywords(dummyMC);
-        conferenceDTO.setDateFrom(LocalDate.now());
-        conferenceDTO.setDateTo(LocalDate.now());
+        conferenceDTO.setDateFrom(FlexibleDateDTO.of(LocalDate.now()));
+        conferenceDTO.setDateTo(FlexibleDateDTO.of(LocalDate.now()));
         conferenceDTO.setSerialEvent(false);
         conferenceDTO.setNumber("12R34A");
         conferenceDTO.setFee("100$");
@@ -103,8 +104,8 @@ public class ConferenceControllerTest extends BaseTest {
         var date = LocalDate.now();
         var conferenceDTO = new ConferenceBasicAdditionDTO();
         conferenceDTO.setName(List.of(new MultilingualContentDTO(1, "EN", "Name", 1)));
-        conferenceDTO.setDateFrom(date);
-        conferenceDTO.setDateTo(date);
+        conferenceDTO.setDateFrom(FlexibleDateDTO.of(date));
+        conferenceDTO.setDateTo(FlexibleDateDTO.of(date));
 
         String requestBody = objectMapper.writeValueAsString(conferenceDTO);
         mockMvc.perform(MockMvcRequestBuilders.post("http://localhost:8081/api/conference/basic")
@@ -112,8 +113,10 @@ public class ConferenceControllerTest extends BaseTest {
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + jwtToken)
                 .header("Idempotency-Key", "MOCK_KEY_CONFERENCE_BASIC"))
             .andExpect(status().isCreated())
-            .andExpect(jsonPath("$.dateFrom").value(date.toString()))
-            .andExpect(jsonPath("$.dateTo").value(date.toString()));
+            .andExpect(jsonPath("$.dateFrom.year").value(date.getYear()))
+            .andExpect(jsonPath("$.dateFrom.month").value(date.getMonthValue()))
+            .andExpect(jsonPath("$.dateFrom.day").value(date.getDayOfMonth()))
+            .andExpect(jsonPath("$.dateTo.year").value(date.getYear()));
     }
 
     @Test
