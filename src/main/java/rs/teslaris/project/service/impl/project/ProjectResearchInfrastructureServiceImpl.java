@@ -3,6 +3,8 @@ package rs.teslaris.project.service.impl.project;
 import jakarta.validation.ValidationException;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Service;
@@ -14,6 +16,7 @@ import rs.teslaris.core.dto.document.DocumentFileDTO;
 import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
 import rs.teslaris.core.dto.funding.FundingPartDTO;
 import rs.teslaris.core.dto.project.ProjectResearchInfrastructureDTO;
+import rs.teslaris.core.dto.researchinfrastructure.ResearchInfrastructureSummaryDTO;
 import rs.teslaris.core.model.commontypes.ApproveStatus;
 import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.document.DocumentFile;
@@ -22,6 +25,7 @@ import rs.teslaris.core.service.interfaces.commontypes.MultilingualContentServic
 import rs.teslaris.core.service.interfaces.document.DocumentFileService;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
 import rs.teslaris.core.service.interfaces.project.ProjectResearchInfrastructureService;
+import rs.teslaris.core.service.interfaces.researchinfrastructure.ResearchInfrastructureLookupService;
 import rs.teslaris.core.util.exceptionhandling.exception.DateRangeException;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.project.converter.funding.FundingPartConverter;
@@ -52,6 +56,8 @@ public class ProjectResearchInfrastructureServiceImpl
 
     private final FundingPartRepository fundingPartRepository;
 
+    private final ResearchInfrastructureLookupService researchInfrastructureLookupService;
+
 
     @Override
     protected JpaRepository<ProjectResearchInfrastructure, Integer> getEntityRepository() {
@@ -62,10 +68,15 @@ public class ProjectResearchInfrastructureServiceImpl
     @Transactional(readOnly = true)
     public List<ProjectResearchInfrastructureDTO> readLinksForResearchInfrastructure(
         Integer researchInfrastructureId) {
-        return projectResearchInfrastructureRepository
-            .findAllByResearchInfrastructureId(researchInfrastructureId).stream()
-            .map(ProjectResearchInfrastructureConverter::toDTO)
-            .toList();
+        return withResearchInfrastructureSummaries(projectResearchInfrastructureRepository
+            .findAllByResearchInfrastructureId(researchInfrastructureId));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ProjectResearchInfrastructureDTO> readLinksForProject(Integer projectId) {
+        return withResearchInfrastructureSummaries(
+            projectResearchInfrastructureRepository.findAllByProjectId(projectId));
     }
 
     @Override
@@ -84,19 +95,33 @@ public class ProjectResearchInfrastructureServiceImpl
     @Override
     public void updateLink(Integer researchInfrastructureId, Integer linkId,
                            ProjectResearchInfrastructureDTO dto) {
-        var link = findOwnLink(researchInfrastructureId, linkId);
-        link.getRelationDescription().clear();
-        setCommonFields(link, dto);
-        linkFundingParts(link, dto.getFundingPartIds());
-
-        save(link);
+        applyUpdate(findOwnLink(researchInfrastructureId, linkId), dto);
     }
 
     @Override
     public void deleteLink(Integer researchInfrastructureId, Integer linkId) {
-        var link = findOwnLink(researchInfrastructureId, linkId);
-        linkFundingParts(link, List.of());
-        delete(linkId);
+        removeLink(findOwnLink(researchInfrastructureId, linkId));
+    }
+
+    @Override
+    public ProjectResearchInfrastructureDTO addLinkForProject(
+        Integer projectId, ProjectResearchInfrastructureDTO dto) {
+        dto.setProjectId(projectId);
+        return addLink(requireResearchInfrastructure(dto), dto);
+    }
+
+    @Override
+    public void updateLinkForProject(Integer projectId, Integer linkId,
+                                     ProjectResearchInfrastructureDTO dto) {
+        var link = findOwnLinkForProject(projectId, linkId);
+        dto.setProjectId(projectId);
+        link.setResearchInfrastructureId(requireResearchInfrastructure(dto));
+        applyUpdate(link, dto);
+    }
+
+    @Override
+    public void deleteLinkForProject(Integer projectId, Integer linkId) {
+        removeLink(findOwnLinkForProject(projectId, linkId));
     }
 
     @Override
@@ -152,6 +177,62 @@ public class ProjectResearchInfrastructureServiceImpl
         }
 
         return link;
+    }
+
+    private ProjectResearchInfrastructure findOwnLinkForProject(Integer projectId,
+                                                                Integer linkId) {
+        var link = findOne(linkId);
+        if (!link.getProject().getId().equals(projectId)) {
+            throw new NotFoundException("Project research infrastructure link does not exist.");
+        }
+
+        return link;
+    }
+
+    private Integer requireResearchInfrastructure(ProjectResearchInfrastructureDTO dto) {
+        var researchInfrastructureId = dto.getResearchInfrastructureId();
+        if (Objects.isNull(researchInfrastructureId)) {
+            throw new ValidationException("researchInfrastructureRequiredMessage");
+        }
+
+        if (!researchInfrastructureLookupService.exists(researchInfrastructureId)) {
+            throw new NotFoundException("Research infrastructure does not exist.");
+        }
+
+        return researchInfrastructureId;
+    }
+
+    private void applyUpdate(ProjectResearchInfrastructure link,
+                             ProjectResearchInfrastructureDTO dto) {
+        link.getRelationDescription().clear();
+        setCommonFields(link, dto);
+        linkFundingParts(link, dto.getFundingPartIds());
+
+        save(link);
+    }
+
+    private void removeLink(ProjectResearchInfrastructure link) {
+        linkFundingParts(link, List.of());
+        delete(link.getId());
+    }
+
+    private List<ProjectResearchInfrastructureDTO> withResearchInfrastructureSummaries(
+        List<ProjectResearchInfrastructure> links) {
+        var dtos = links.stream().map(ProjectResearchInfrastructureConverter::toDTO).toList();
+        var summaries = researchInfrastructureLookupService.findSummaries(
+                dtos.stream().map(ProjectResearchInfrastructureDTO::getResearchInfrastructureId)
+                    .distinct().toList()).stream()
+            .collect(Collectors.toMap(ResearchInfrastructureSummaryDTO::id, Function.identity()));
+
+        dtos.forEach(dto -> {
+            var summary = summaries.get(dto.getResearchInfrastructureId());
+            if (Objects.nonNull(summary)) {
+                dto.setResearchInfrastructureName(summary.name());
+                dto.setResearchInfrastructureKind(summary.kind());
+            }
+        });
+
+        return dtos;
     }
 
     private void setCommonFields(ProjectResearchInfrastructure link,

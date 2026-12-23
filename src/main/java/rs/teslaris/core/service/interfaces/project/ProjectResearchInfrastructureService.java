@@ -11,6 +11,8 @@ public interface ProjectResearchInfrastructureService {
     List<ProjectResearchInfrastructureDTO> readLinksForResearchInfrastructure(
         Integer researchInfrastructureId);
 
+    List<ProjectResearchInfrastructureDTO> readLinksForProject(Integer projectId);
+
     ProjectResearchInfrastructureDTO addLink(Integer researchInfrastructureId,
                                              ProjectResearchInfrastructureDTO dto);
 
@@ -18,6 +20,14 @@ public interface ProjectResearchInfrastructureService {
                     ProjectResearchInfrastructureDTO dto);
 
     void deleteLink(Integer researchInfrastructureId, Integer linkId);
+
+    ProjectResearchInfrastructureDTO addLinkForProject(Integer projectId,
+                                                       ProjectResearchInfrastructureDTO dto);
+
+    void updateLinkForProject(Integer projectId, Integer linkId,
+                              ProjectResearchInfrastructureDTO dto);
+
+    void deleteLinkForProject(Integer projectId, Integer linkId);
 
     DocumentFileResponseDTO addProof(Integer researchInfrastructureId, Integer linkId,
                                      DocumentFileDTO proof);

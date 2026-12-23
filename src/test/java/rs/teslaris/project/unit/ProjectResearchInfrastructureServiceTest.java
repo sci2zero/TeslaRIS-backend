@@ -21,8 +21,10 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
+import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.document.DocumentFileDTO;
 import rs.teslaris.core.dto.project.ProjectResearchInfrastructureDTO;
+import rs.teslaris.core.dto.researchinfrastructure.ResearchInfrastructureSummaryDTO;
 import rs.teslaris.core.model.commontypes.ApproveStatus;
 import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.LanguageTag;
@@ -33,6 +35,7 @@ import rs.teslaris.core.model.project.ProjectResearchInfrastructureType;
 import rs.teslaris.core.service.interfaces.commontypes.MultilingualContentService;
 import rs.teslaris.core.service.interfaces.document.DocumentFileService;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
+import rs.teslaris.core.service.interfaces.researchinfrastructure.ResearchInfrastructureLookupService;
 import rs.teslaris.core.util.exceptionhandling.exception.DateRangeException;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.project.converter.project.ProjectResearchInfrastructureConverter;
@@ -66,6 +69,9 @@ public class ProjectResearchInfrastructureServiceTest {
 
     @Mock
     private FundingPartRepository fundingPartRepository;
+
+    @Mock
+    private ResearchInfrastructureLookupService researchInfrastructureLookupService;
 
     @InjectMocks
     private ProjectResearchInfrastructureServiceImpl linkService;
@@ -536,5 +542,118 @@ public class ProjectResearchInfrastructureServiceTest {
         assertThrows(NotFoundException.class, () -> linkService.deleteProof(2, 10, 5));
         verify(documentFileService, never()).editDocumentFile(any(), any());
         verify(documentFileService, never()).deleteDocumentFile(any());
+    }
+
+    @Test
+    void shouldReadLinksOfProjectWithResearchInfrastructureSummary() {
+        // given
+        when(projectResearchInfrastructureRepository.findAllByProjectId(3))
+            .thenReturn(List.of(link()));
+        when(researchInfrastructureLookupService.findSummaries(List.of(1))).thenReturn(List.of(
+            new ResearchInfrastructureSummaryDTO(1,
+                List.of(new MultilingualContentDTO(1, "EN", "Microscope", 1)), "EQUIPMENT")));
+
+        // when
+        var links = linkService.readLinksForProject(3);
+
+        // then
+        assertEquals(1, links.size());
+        assertEquals(1, links.getFirst().getResearchInfrastructureId());
+        assertEquals("Microscope",
+            links.getFirst().getResearchInfrastructureName().getFirst().getContent());
+        assertEquals("EQUIPMENT", links.getFirst().getResearchInfrastructureKind());
+    }
+
+    @Test
+    void shouldAddLinkFromProjectSideForProjectInPath() {
+        // given
+        var dto = dto(4);
+        dto.setResearchInfrastructureId(1);
+        when(researchInfrastructureLookupService.exists(1)).thenReturn(true);
+        when(projectService.findOne(3)).thenReturn(project(3));
+        when(projectResearchInfrastructureRepository.save(any()))
+            .thenAnswer(invocation -> invocation.getArgument(0));
+
+        // when
+        var added = linkService.addLinkForProject(3, dto);
+
+        // then
+        assertEquals(3, added.getProjectId());
+        assertEquals(1, added.getResearchInfrastructureId());
+    }
+
+    @Test
+    void shouldRejectProjectSideLinkWithoutResearchInfrastructure() {
+        // given
+        var dto = dto(3);
+
+        // when / then
+        assertThrows(ValidationException.class, () -> linkService.addLinkForProject(3, dto));
+        verify(projectResearchInfrastructureRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldRejectProjectSideLinkToMissingResearchInfrastructure() {
+        // given
+        var dto = dto(3);
+        dto.setResearchInfrastructureId(99);
+        when(researchInfrastructureLookupService.exists(99)).thenReturn(false);
+
+        // when / then
+        assertThrows(NotFoundException.class, () -> linkService.addLinkForProject(3, dto));
+        verify(projectResearchInfrastructureRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldUpdateLinkFromProjectSideWithAnotherResearchInfrastructure() {
+        // given
+        var link = link();
+        var dto = dto(3);
+        dto.setResearchInfrastructureId(2);
+        when(projectResearchInfrastructureRepository.findById(10)).thenReturn(Optional.of(link));
+        when(researchInfrastructureLookupService.exists(2)).thenReturn(true);
+        when(projectService.findOne(3)).thenReturn(project(3));
+
+        // when
+        linkService.updateLinkForProject(3, 10, dto);
+
+        // then
+        assertEquals(2, link.getResearchInfrastructureId());
+        assertEquals(3, link.getProject().getId());
+        assertEquals(ProjectResearchInfrastructureType.ACQUIRED_THROUGH_PROJECT,
+            link.getRelationType());
+        verify(projectResearchInfrastructureRepository).save(link);
+    }
+
+    @Test
+    void shouldDeleteLinkFromProjectSideAndUnlinkFundingParts() {
+        // given
+        var link = link();
+        var fundingPart = fundingPart(3);
+        fundingPart.setProjectResearchInfrastructure(link);
+        link.getFundingParts().add(fundingPart);
+        when(projectResearchInfrastructureRepository.findById(10)).thenReturn(Optional.of(link));
+
+        // when
+        linkService.deleteLinkForProject(3, 10);
+
+        // then
+        assertNull(fundingPart.getProjectResearchInfrastructure());
+        assertTrue(link.getDeleted());
+    }
+
+    @Test
+    void shouldRejectChangingLinkOfAnotherProject() {
+        // given
+        var dto = dto(4);
+        dto.setResearchInfrastructureId(1);
+        when(projectResearchInfrastructureRepository.findById(10))
+            .thenReturn(Optional.of(link()));
+
+        // when / then
+        assertThrows(NotFoundException.class,
+            () -> linkService.updateLinkForProject(4, 10, dto));
+        assertThrows(NotFoundException.class, () -> linkService.deleteLinkForProject(4, 10));
+        verify(projectResearchInfrastructureRepository, never()).save(any());
     }
 }

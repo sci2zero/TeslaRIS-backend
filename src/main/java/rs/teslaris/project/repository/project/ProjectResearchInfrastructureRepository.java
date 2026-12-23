@@ -23,4 +23,6 @@ public interface ProjectResearchInfrastructureRepository
 
     List<ProjectResearchInfrastructure> findAllByResearchInfrastructureId(
         Integer researchInfrastructureId);
+
+    List<ProjectResearchInfrastructure> findAllByProjectId(Integer projectId);
 }
