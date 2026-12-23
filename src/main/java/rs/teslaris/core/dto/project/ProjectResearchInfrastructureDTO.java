@@ -29,6 +29,10 @@ public class ProjectResearchInfrastructureDTO {
 
     private Integer researchInfrastructureId;
 
+    private List<MultilingualContentDTO> researchInfrastructureName = new ArrayList<>();
+
+    private String researchInfrastructureKind;
+
     @NotNull(message = "You have to provide a relation type.")
     private ProjectResearchInfrastructureType relationType;
 
