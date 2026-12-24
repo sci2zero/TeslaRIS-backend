@@ -13,6 +13,8 @@ public interface ResearchInfrastructureSkillRepository
 
     List<ResearchInfrastructureSkill> findAllByPersonIdOrderByIdAsc(Integer personId);
 
+    @Query("SELECT s FROM ResearchInfrastructureSkill s " +
+        "WHERE fk(s.researchInfrastructure) = :researchInfrastructureId")
     List<ResearchInfrastructureSkill> findAllByResearchInfrastructureId(
         Integer researchInfrastructureId);
 
