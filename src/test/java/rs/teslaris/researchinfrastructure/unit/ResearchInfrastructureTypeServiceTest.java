@@ -30,6 +30,7 @@ import rs.teslaris.researchinfrastructure.dto.ResearchInfrastructureTypeDTO;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureKind;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureType;
 import rs.teslaris.researchinfrastructure.repository.ResearchInfrastructureRepository;
+import rs.teslaris.researchinfrastructure.repository.ResearchInfrastructureSkillRepository;
 import rs.teslaris.researchinfrastructure.repository.ResearchInfrastructureTypeRepository;
 import rs.teslaris.researchinfrastructure.service.impl.ResearchInfrastructureTypeServiceImpl;
 
@@ -41,6 +42,9 @@ public class ResearchInfrastructureTypeServiceTest {
 
     @Mock
     private ResearchInfrastructureRepository researchInfrastructureRepository;
+
+    @Mock
+    private ResearchInfrastructureSkillRepository researchInfrastructureSkillRepository;
 
     @Mock
     private MultilingualContentService multilingualContentService;
@@ -297,6 +301,18 @@ public class ResearchInfrastructureTypeServiceTest {
     void shouldRejectDeletingTypeUsedByResearchInfrastructure() {
         when(researchInfrastructureTypeRepository.hasChildTypes(1)).thenReturn(false);
         when(researchInfrastructureRepository.isTypeInUse(1)).thenReturn(true);
+
+        assertThrows(ReferenceConstraintException.class,
+            () -> researchInfrastructureTypeService.deleteType(1));
+        verify(researchInfrastructureTypeRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldRejectDeletingTypeUsedByResearchInfrastructureSkill() {
+        when(researchInfrastructureTypeRepository.hasChildTypes(1)).thenReturn(false);
+        when(researchInfrastructureRepository.isTypeInUse(1)).thenReturn(false);
+        when(researchInfrastructureSkillRepository.existsByResearchInfrastructureTypeId(1))
+            .thenReturn(true);
 
         assertThrows(ReferenceConstraintException.class,
             () -> researchInfrastructureTypeService.deleteType(1));

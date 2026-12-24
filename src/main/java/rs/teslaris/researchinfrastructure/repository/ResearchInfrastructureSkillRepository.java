@@ -13,6 +13,11 @@ public interface ResearchInfrastructureSkillRepository
 
     List<ResearchInfrastructureSkill> findAllByPersonIdOrderByIdAsc(Integer personId);
 
+    List<ResearchInfrastructureSkill> findAllByResearchInfrastructureId(
+        Integer researchInfrastructureId);
+
+    boolean existsByResearchInfrastructureTypeId(Integer researchInfrastructureTypeId);
+
     @Query("SELECT COUNT(s) > 0 FROM ResearchInfrastructureSkill s " +
         "LEFT JOIN s.researchInfrastructure ri LEFT JOIN s.researchInfrastructureType t " +
         "WHERE s.person.id = :personId AND s.skillType = :skillType " +

@@ -25,6 +25,7 @@ import rs.teslaris.researchinfrastructure.dto.ResearchInfrastructureTypeResponse
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureKind;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureType;
 import rs.teslaris.researchinfrastructure.repository.ResearchInfrastructureRepository;
+import rs.teslaris.researchinfrastructure.repository.ResearchInfrastructureSkillRepository;
 import rs.teslaris.researchinfrastructure.repository.ResearchInfrastructureTypeRepository;
 import rs.teslaris.researchinfrastructure.service.interfaces.ResearchInfrastructureTypeService;
 
@@ -39,6 +40,8 @@ public class ResearchInfrastructureTypeServiceImpl
     private final ResearchInfrastructureTypeRepository researchInfrastructureTypeRepository;
 
     private final ResearchInfrastructureRepository researchInfrastructureRepository;
+
+    private final ResearchInfrastructureSkillRepository researchInfrastructureSkillRepository;
 
     private final MultilingualContentService multilingualContentService;
 
@@ -102,7 +105,8 @@ public class ResearchInfrastructureTypeServiceImpl
             throw new ReferenceConstraintException("researchInfrastructureTypeHasChildrenMessage");
         }
 
-        if (researchInfrastructureRepository.isTypeInUse(typeId)) {
+        if (researchInfrastructureRepository.isTypeInUse(typeId) ||
+            researchInfrastructureSkillRepository.existsByResearchInfrastructureTypeId(typeId)) {
             throw new ReferenceConstraintException("researchInfrastructureTypeInUseMessage");
         }
 
