@@ -17,6 +17,25 @@ import rs.teslaris.core.model.document.ThesisType;
 @Repository
 public interface ThesisRepository extends JpaRepository<Thesis, Integer> {
 
+    String DEFENCE_IN_PERIOD =
+        "((t.thesisDefenceDate.year < :endYear OR (t.thesisDefenceDate.year = :endYear AND " +
+            "(t.thesisDefenceDate.month IS NULL OR t.thesisDefenceDate.month <= 0 OR t.thesisDefenceDate.month < :endMonth OR " +
+            "(t.thesisDefenceDate.month = :endMonth AND " +
+            "(t.thesisDefenceDate.day IS NULL OR t.thesisDefenceDate.day <= 0 OR t.thesisDefenceDate.day <= :endDay))))) AND " +
+            "(t.thesisDefenceDate.year > :startYear OR (t.thesisDefenceDate.year = :startYear AND " +
+            "(t.thesisDefenceDate.month IS NULL OR t.thesisDefenceDate.month <= 0 OR t.thesisDefenceDate.month > :startMonth OR " +
+            "(t.thesisDefenceDate.month = :startMonth AND " +
+            "(t.thesisDefenceDate.day IS NULL OR t.thesisDefenceDate.day <= 0 OR t.thesisDefenceDate.day >= :startDay))))))";
+    String ACCEPTANCE_IN_PERIOD =
+        "((t.topicAcceptanceDate.year < :endYear OR (t.topicAcceptanceDate.year = :endYear AND " +
+            "(t.topicAcceptanceDate.month IS NULL OR t.topicAcceptanceDate.month <= 0 OR t.topicAcceptanceDate.month < :endMonth OR " +
+            "(t.topicAcceptanceDate.month = :endMonth AND " +
+            "(t.topicAcceptanceDate.day IS NULL OR t.topicAcceptanceDate.day <= 0 OR t.topicAcceptanceDate.day <= :endDay))))) AND " +
+            "(t.topicAcceptanceDate.year > :startYear OR (t.topicAcceptanceDate.year = :startYear AND " +
+            "(t.topicAcceptanceDate.month IS NULL OR t.topicAcceptanceDate.month <= 0 OR t.topicAcceptanceDate.month > :startMonth OR " +
+            "(t.topicAcceptanceDate.month = :startMonth AND " +
+            "(t.topicAcceptanceDate.day IS NULL OR t.topicAcceptanceDate.day <= 0 OR t.topicAcceptanceDate.day >= :startDay))))))";
+
     @Query("SELECT CASE WHEN COUNT(t) > 0 THEN TRUE ELSE FALSE END " +
         "FROM Thesis t WHERE (t.eISBN = :eISBN OR t.printISBN = :eISBN) AND (:id IS NULL OR t.id <> :id)")
     boolean existsByeISBN(String eISBN, Integer id);
@@ -43,22 +62,36 @@ public interface ThesisRepository extends JpaRepository<Thesis, Integer> {
     List<Thesis> findAllOnPublicReviewOfGivenTypes(List<ThesisType> types);
 
     @Query("SELECT COUNT(t) FROM Thesis t WHERE " +
-        "t.thesisDefenceDate >= :startDate AND " +
-        "t.thesisDefenceDate <= :endDate AND " +
+        DEFENCE_IN_PERIOD + " AND " +
         "t.thesisType IN :types AND " +
         "t.organisationUnit.id IN :institutionIds")
-    Integer countDefendedThesesInPeriod(LocalDate startDate, LocalDate endDate,
-                                        List<ThesisType> types,
-                                        List<Integer> institutionIds);
+    Integer countDefendedThesesInPeriod(Integer startYear, Integer startMonth, Integer startDay,
+                                        Integer endYear, Integer endMonth, Integer endDay,
+                                        List<ThesisType> types, List<Integer> institutionIds);
+
+    default Integer countDefendedThesesInPeriod(LocalDate startDate, LocalDate endDate,
+                                                List<ThesisType> types,
+                                                List<Integer> institutionIds) {
+        return countDefendedThesesInPeriod(startDate.getYear(), startDate.getMonthValue(),
+            startDate.getDayOfMonth(), endDate.getYear(), endDate.getMonthValue(),
+            endDate.getDayOfMonth(), types, institutionIds);
+    }
 
     @Query("SELECT COUNT(t) FROM Thesis t WHERE " +
-        "t.topicAcceptanceDate >= :startDate AND " +
-        "t.topicAcceptanceDate <= :endDate AND " +
+        ACCEPTANCE_IN_PERIOD + " AND " +
         "t.thesisType IN :types AND " +
         "t.organisationUnit.id IN :institutionIds")
-    Integer countAcceptedThesesInPeriod(LocalDate startDate, LocalDate endDate,
-                                        List<ThesisType> types,
-                                        List<Integer> institutionIds);
+    Integer countAcceptedThesesInPeriod(Integer startYear, Integer startMonth, Integer startDay,
+                                        Integer endYear, Integer endMonth, Integer endDay,
+                                        List<ThesisType> types, List<Integer> institutionIds);
+
+    default Integer countAcceptedThesesInPeriod(LocalDate startDate, LocalDate endDate,
+                                                List<ThesisType> types,
+                                                List<Integer> institutionIds) {
+        return countAcceptedThesesInPeriod(startDate.getYear(), startDate.getMonthValue(),
+            startDate.getDayOfMonth(), endDate.getYear(), endDate.getMonthValue(),
+            endDate.getDayOfMonth(), types, institutionIds);
+    }
 
     @Query("SELECT COUNT(DISTINCT t) FROM Thesis t JOIN t.publicReviewStartDates d " +
         "WHERE d >= :startDate AND " +
@@ -89,7 +122,7 @@ public interface ThesisRepository extends JpaRepository<Thesis, Integer> {
     @Query("SELECT COUNT(DISTINCT t) FROM Thesis t JOIN t.publicReviewStartDates d " +
         "WHERE d >= :startDate AND " +
         "d <= :endDate AND " +
-        "t.thesisDefenceDate IS NULL AND " +
+        "t.thesisDefenceDate.year IS NULL AND " +
         "t.thesisType IN :types AND " +
         "t.organisationUnit.id IN :institutionIds")
     Integer countNotDefendedThesesInPeriod(LocalDate startDate, LocalDate endDate,
@@ -99,28 +132,50 @@ public interface ThesisRepository extends JpaRepository<Thesis, Integer> {
     @Query("SELECT COUNT(DISTINCT t) FROM Thesis t JOIN t.fileItems fi " +
         "WHERE fi.resourceType = 1 AND " +
         "fi.accessRights = 2 AND " +
-        "t.thesisDefenceDate >= :startDate AND " +
-        "t.thesisDefenceDate <= :endDate AND " +
+        DEFENCE_IN_PERIOD + " AND " +
         "t.thesisType IN :types AND " +
         "t.organisationUnit.id IN :institutionIds")
-    Integer countPubliclyAvailableDefendedThesesThesesInPeriod(LocalDate startDate,
-                                                               LocalDate endDate,
+    Integer countPubliclyAvailableDefendedThesesThesesInPeriod(Integer startYear,
+                                                               Integer startMonth, Integer startDay,
+                                                               Integer endYear, Integer endMonth,
+                                                               Integer endDay,
                                                                List<ThesisType> types,
                                                                List<Integer> institutionIds);
+
+    default Integer countPubliclyAvailableDefendedThesesThesesInPeriod(LocalDate startDate,
+                                                                       LocalDate endDate,
+                                                                       List<ThesisType> types,
+                                                                       List<Integer> institutionIds) {
+        return countPubliclyAvailableDefendedThesesThesesInPeriod(startDate.getYear(),
+            startDate.getMonthValue(),
+            startDate.getDayOfMonth(), endDate.getYear(), endDate.getMonthValue(),
+            endDate.getDayOfMonth(), types, institutionIds);
+    }
 
     @Query("SELECT COUNT(DISTINCT t) FROM Thesis t " +
         "LEFT JOIN t.fileItems fi " +
         "WHERE (fi IS NULL OR " +
         "       (fi.resourceType = 1 AND " +
         "        fi.accessRights != 2)) AND " +
-        "      t.thesisDefenceDate >= :startDate AND " +
-        "      t.thesisDefenceDate <= :endDate AND " +
+        DEFENCE_IN_PERIOD + " AND " +
         "      t.thesisType IN :types AND " +
         "      t.organisationUnit.id IN :institutionIds")
-    Integer countClosedAccessDefendedThesesThesesInPeriod(LocalDate startDate,
-                                                          LocalDate endDate,
+    Integer countClosedAccessDefendedThesesThesesInPeriod(Integer startYear, Integer startMonth,
+                                                          Integer startDay,
+                                                          Integer endYear, Integer endMonth,
+                                                          Integer endDay,
                                                           List<ThesisType> types,
                                                           List<Integer> institutionIds);
+
+    default Integer countClosedAccessDefendedThesesThesesInPeriod(LocalDate startDate,
+                                                                  LocalDate endDate,
+                                                                  List<ThesisType> types,
+                                                                  List<Integer> institutionIds) {
+        return countClosedAccessDefendedThesesThesesInPeriod(startDate.getYear(),
+            startDate.getMonthValue(),
+            startDate.getDayOfMonth(), endDate.getYear(), endDate.getMonthValue(),
+            endDate.getDayOfMonth(), types, institutionIds);
+    }
 
     @Query("SELECT DISTINCT t FROM Thesis t " +
         "LEFT JOIN FETCH t.contributors " +
@@ -134,8 +189,9 @@ public interface ThesisRepository extends JpaRepository<Thesis, Integer> {
         "AND t.thesisType in :types " +
         "AND (" +
         "(:defended IS NULL OR " +
-        "(:defended = TRUE AND t.thesisDefenceDate BETWEEN :startDate AND :endDate) OR " +
-        "(:defended = FALSE AND (t.thesisDefenceDate < :startDate OR t.thesisDefenceDate > :endDate OR t.thesisDefenceDate IS NULL))" +
+        "(:defended = TRUE AND " + DEFENCE_IN_PERIOD + ") OR " +
+        "(:defended = FALSE AND (t.thesisDefenceDate.year IS NULL OR NOT " +
+        DEFENCE_IN_PERIOD + "))" +
         ") " +
         "OR " +
         "(:putOnReview IS NULL OR " +
@@ -145,11 +201,26 @@ public interface ThesisRepository extends JpaRepository<Thesis, Integer> {
         ")")
     Slice<Thesis> findThesesForBackup(LocalDate startDate,
                                       LocalDate endDate,
+                                      Integer startYear, Integer startMonth, Integer startDay,
+                                      Integer endYear, Integer endMonth, Integer endDay,
                                       List<ThesisType> types,
                                       List<Integer> institutionIds,
                                       Boolean defended,
                                       Boolean putOnReview,
                                       Pageable pageable);
+
+    default Slice<Thesis> findThesesForBackup(LocalDate startDate,
+                                              LocalDate endDate,
+                                              List<ThesisType> types,
+                                              List<Integer> institutionIds,
+                                              Boolean defended,
+                                              Boolean putOnReview,
+                                              Pageable pageable) {
+        return findThesesForBackup(startDate, endDate, startDate.getYear(),
+            startDate.getMonthValue(), startDate.getDayOfMonth(), endDate.getYear(),
+            endDate.getMonthValue(), endDate.getDayOfMonth(), types, institutionIds, defended,
+            putOnReview, pageable);
+    }
 
     @Query(value = "SELECT *, 0 AS clazz_ FROM theses WHERE " +
         "old_ids @> to_jsonb(array[cast(?1 as int)])", nativeQuery = true)

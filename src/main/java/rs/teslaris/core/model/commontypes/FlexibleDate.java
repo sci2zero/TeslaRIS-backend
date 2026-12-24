@@ -168,6 +168,16 @@ public class FlexibleDate {
                 flexibleDate.getDay(), flexibleDate.getText());
     }
 
+    @Nullable
+    public static FlexibleDate validCopyOf(@Nullable FlexibleDate flexibleDate) {
+        if (Objects.isNull(toLocalDate(flexibleDate))) {
+            return null;
+        }
+
+        return new FlexibleDate(flexibleDate.getYear(), flexibleDate.getMonth(),
+            flexibleDate.getDay());
+    }
+
     public static boolean endsAfter(@Nullable FlexibleDate to, LocalDate day) {
         var end = toLocalDateEnd(to);
         return Objects.isNull(end) || end.isAfter(day);
@@ -181,6 +191,12 @@ public class FlexibleDate {
     @Nullable
     public static FlexibleDate of(@Nullable LocalDate localDate) {
         return Objects.isNull(localDate) ? null : new FlexibleDate(localDate);
+    }
+
+    public static boolean isFullDate(@Nullable FlexibleDate flexibleDate) {
+        return Objects.nonNull(flexibleDate) && Objects.nonNull(flexibleDate.getYear()) &&
+            Objects.nonNull(flexibleDate.getMonth()) && flexibleDate.getMonth() > 0 &&
+            Objects.nonNull(flexibleDate.getDay()) && flexibleDate.getDay() > 0;
     }
 
     public static boolean isValidCalendarDate(FlexibleDate flexibleDate) {

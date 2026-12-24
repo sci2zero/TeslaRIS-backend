@@ -23,6 +23,8 @@ import org.bson.Document;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -349,7 +351,7 @@ public class OutboundExportServiceTest {
     }
 
     @Test
-    void shouldDropTheDayFromTheHandlerFormatForAPartialDate() {
+    void shouldDropMissingComponentsFromTheHandlerFormatForAPartialDate() {
         // Given
         var handler = new ExportHandlersConfigurationLoader.Handler("datedHandler", "1",
             "name", "description", "sr",
@@ -374,10 +376,37 @@ public class OutboundExportServiceTest {
             organisationUnitService, handler);
 
         // Then
-        assertEquals(List.of("2022", "11.2022.", "05.11.2022."), dc.getDate());
+        assertEquals(List.of("2022.", "11.2022.", "05.11.2022."), dc.getDate());
         assertEquals(List.of("11.2022.", "05.11.2022."), dim.getFields().stream()
             .filter(field -> field.getElement().equals("date"))
             .map(DimField::getValue).toList());
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {
+        "dd.MM.yyyy.|2022.|11.2022.",
+        "yyyy-MM-dd|2022|2022-11",
+        "MM/dd/yyyy|2022|11/2022",
+        "d. M. yyyy|2022|11. 2022"
+    }, delimiter = '|')
+    void shouldRenderPartialDatesInEveryHandlerFormat(String dateFormat, String year,
+                                                      String yearMonth) {
+        // Given
+        var handler = new ExportHandlersConfigurationLoader.Handler("datedHandler", "1",
+            "name", "description", "sr",
+            true, dateFormat, null, List.of(), List.of("oai_dc"), null, false, null,
+            Map.of("PROCEEDINGS_PUBLICATION", "(DEFAULT)Conference Paper@en"));
+
+        var dc = new DC();
+        dc.getType().add(new DCType("PROCEEDINGS_PUBLICATION", null, null));
+        dc.getDate().addAll(List.of("2022", "2022-11"));
+
+        // When
+        ExportConverterBase.applyCustomMappings(dc, ExportDataFormat.DUBLIN_CORE,
+            organisationUnitService, handler);
+
+        // Then
+        assertEquals(List.of(year, yearMonth), dc.getDate());
     }
 
     @Test

@@ -35,8 +35,8 @@ public interface PersonIndicatorRepository extends JpaRepository<PersonIndicator
               AND pi.source = :source
               AND pi.person.id = :personId
               AND (
-                   (:fromYear IS NULL AND pi.fromDate IS NULL)
-                   OR (:fromYear IS NOT NULL AND EXTRACT(year from pi.fromDate) = :fromYear)
+                   (:fromYear IS NULL AND pi.dateFrom.year IS NULL)
+                   OR (:fromYear IS NOT NULL AND pi.dateFrom.year = :fromYear)
               )
         """)
     Optional<PersonIndicator> findIndicatorForCodeAndSourceAndFromDateAndPersonId(String code,

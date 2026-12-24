@@ -502,50 +502,57 @@ public class DataQualityCalculator {
 
             validateRange(thesis.getNumberOfAppendices(), "numberOfAppendices", assessment);
 
-            if (Objects.isNull(thesis.getTopicAcceptanceDate())) {
+            var topicAcceptanceDate =
+                FlexibleDateConverter.fromDTONullable(thesis.getTopicAcceptanceDate());
+            var thesisDefenceDate =
+                FlexibleDateConverter.fromDTONullable(thesis.getThesisDefenceDate());
+
+            if (Objects.isNull(topicAcceptanceDate)) {
                 reportIssue(assessment, "topicAcceptanceDateMissing");
             } else {
                 var topicAcceptanceDateMinYear =
                     getIntConstraint(assessment, "topicAcceptanceDateBefore", "minYear");
                 if (Objects.nonNull(topicAcceptanceDateMinYear) &&
-                    thesis.getTopicAcceptanceDate()
-                        .isBefore(LocalDate.of(topicAcceptanceDateMinYear, 1, 1))) {
+                    Objects.nonNull(topicAcceptanceDate.getYear()) &&
+                    topicAcceptanceDate.getYear() < topicAcceptanceDateMinYear) {
                     reportIssue(
                         assessment,
                         "topicAcceptanceDateBefore",
-                        thesis.getTopicAcceptanceDate(),
+                        FlexibleDate.toISOString(topicAcceptanceDate),
                         topicAcceptanceDateMinYear);
                 }
 
-                if (thesis.getTopicAcceptanceDate().isAfter(LocalDate.now())) {
+                var topicAcceptanceStart = FlexibleDate.toLocalDate(topicAcceptanceDate);
+                if (Objects.nonNull(topicAcceptanceStart) &&
+                    topicAcceptanceStart.isAfter(LocalDate.now())) {
                     reportIssue(
                         assessment,
                         "topicAcceptanceDateFuture",
-                        thesis.getTopicAcceptanceDate());
+                        FlexibleDate.toISOString(topicAcceptanceDate));
                 }
             }
 
-            if (Objects.isNull(thesis.getThesisDefenceDate())) {
+            if (Objects.isNull(thesisDefenceDate)) {
                 reportIssue(assessment, "thesisDefenceDateMissing");
             } else {
-                if (Objects.nonNull(thesis.getTopicAcceptanceDate()) &&
-                    thesis.getThesisDefenceDate().isBefore(thesis.getTopicAcceptanceDate())) {
+                if (Objects.nonNull(topicAcceptanceDate) &&
+                    !FlexibleDate.isRangeOrdered(topicAcceptanceDate, thesisDefenceDate)) {
                     reportIssue(
                         assessment,
                         "defenceBeforeAcceptance",
-                        thesis.getThesisDefenceDate(),
-                        thesis.getTopicAcceptanceDate());
+                        FlexibleDate.toISOString(thesisDefenceDate),
+                        FlexibleDate.toISOString(topicAcceptanceDate));
                 }
 
                 var defenceMaxFutureYears =
                     getIntConstraint(assessment, "defenceTooFarInFuture", "maxFutureYears");
-                if (Objects.nonNull(defenceMaxFutureYears) &&
-                    thesis.getThesisDefenceDate()
-                        .isAfter(LocalDate.now().plusYears(defenceMaxFutureYears))) {
+                var thesisDefenceStart = FlexibleDate.toLocalDate(thesisDefenceDate);
+                if (Objects.nonNull(defenceMaxFutureYears) && Objects.nonNull(thesisDefenceStart) &&
+                    thesisDefenceStart.isAfter(LocalDate.now().plusYears(defenceMaxFutureYears))) {
                     reportIssue(
                         assessment,
                         "defenceTooFarInFuture",
-                        thesis.getThesisDefenceDate(),
+                        FlexibleDate.toISOString(thesisDefenceDate),
                         defenceMaxFutureYears);
                 }
             }

@@ -116,8 +116,8 @@ public class ExportPersonConverter extends ExportConverterBase {
                 ExportMultilingualContentConverter.toCommonExportModel(education.getTitle()),
                 ExportMultilingualContentConverter.toCommonExportModel(
                     education.getDegreeClassification()),
-                education.getDegreeType(), FlexibleDate.toLocalDate(education.getDateFrom()),
-                FlexibleDate.toLocalDateEnd(education.getDateTo())));
+                education.getDegreeType(), FlexibleDate.validCopyOf(education.getDateFrom()),
+                FlexibleDate.validCopyOf(education.getDateTo())));
         });
 
         if (computeRelations) {
@@ -134,8 +134,8 @@ public class ExportPersonConverter extends ExportConverterBase {
         return new ExportEmployment(
             hasInstitution ? ExportOrganisationUnitConverter.toCommonExportModel(
                 employment.getOrganisationUnit(), false) : null,
-            FlexibleDate.toLocalDate(employment.getDateFrom()),
-            FlexibleDate.toLocalDateEnd(employment.getDateTo()),
+            FlexibleDate.validCopyOf(employment.getDateFrom()),
+            FlexibleDate.validCopyOf(employment.getDateTo()),
             StringUtil.getStringContent(employment.getRole(), LanguageAbbreviations.ENGLISH),
             employment.getId(), employment.getInvolvementType(),
             hasInstitution ? new ArrayList<>() :

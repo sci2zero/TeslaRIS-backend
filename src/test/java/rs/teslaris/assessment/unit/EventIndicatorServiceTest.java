@@ -6,7 +6,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -21,6 +20,7 @@ import rs.teslaris.assessment.repository.indicator.EventIndicatorRepository;
 import rs.teslaris.assessment.service.impl.cruddelegate.EventIndicatorJPAServiceImpl;
 import rs.teslaris.assessment.service.impl.indicator.EventIndicatorServiceImpl;
 import rs.teslaris.assessment.service.interfaces.indicator.IndicatorService;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.model.commontypes.AccessLevel;
 import rs.teslaris.core.model.document.Conference;
 import rs.teslaris.core.model.user.User;
@@ -85,8 +85,8 @@ public class EventIndicatorServiceTest {
     void shouldCreateEventIndicator() {
         var eventIndicatorDTO = new EventIndicatorDTO();
         eventIndicatorDTO.setNumericValue(20d);
-        eventIndicatorDTO.setFromDate(LocalDate.of(2023, 3, 4));
-        eventIndicatorDTO.setToDate(LocalDate.of(2023, 4, 4));
+        eventIndicatorDTO.setDateFrom(new FlexibleDateDTO(2023, 3, 4, null));
+        eventIndicatorDTO.setDateTo(new FlexibleDateDTO(2023, 4, 4, null));
         eventIndicatorDTO.setEventId(1);
         eventIndicatorDTO.setIndicatorId(1);
 
@@ -112,8 +112,8 @@ public class EventIndicatorServiceTest {
         var eventIndicatorId = 1;
         var eventIndicatorDTO = new EventIndicatorDTO();
         eventIndicatorDTO.setNumericValue(20d);
-        eventIndicatorDTO.setFromDate(LocalDate.of(2023, 3, 4));
-        eventIndicatorDTO.setToDate(LocalDate.of(2023, 4, 4));
+        eventIndicatorDTO.setDateFrom(new FlexibleDateDTO(2023, 3, 4, null));
+        eventIndicatorDTO.setDateTo(new FlexibleDateDTO(2023, 4, 4, null));
         eventIndicatorDTO.setEventId(1);
         eventIndicatorDTO.setIndicatorId(1);
 

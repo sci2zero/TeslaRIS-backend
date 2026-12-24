@@ -22,6 +22,7 @@ import org.apache.jena.rdf.model.Resource;
 import org.apache.jena.vocabulary.RDF;
 import org.apache.jena.vocabulary.RDFS;
 import org.springframework.stereotype.Component;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.document.IntellectualPropertyType;
 import rs.teslaris.exporter.model.common.ExportContribution;
 import rs.teslaris.exporter.model.common.ExportDocument;
@@ -340,8 +341,8 @@ public class VivoDocumentMapper implements RdfMapper<ExportDocument> {
         var date = VivoRdfSupport.addPartialDateTimeValue(model, uri + "-date",
             snapshot.getDocumentDate());
         if (Objects.isNull(date) && Objects.nonNull(snapshot.getThesisDefenceDate())) {
-            date = VivoRdfSupport.addDateTimeValue(model, uri + "-date",
-                snapshot.getThesisDefenceDate());
+            date = VivoRdfSupport.addPartialDateTimeValue(model, uri + "-date",
+                FlexibleDate.toISOString(snapshot.getThesisDefenceDate()));
         }
         if (Objects.nonNull(date)) {
             document.addProperty(model.createProperty(VIVO + "dateTimeValue"), date);

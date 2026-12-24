@@ -180,6 +180,10 @@ public class RegistryBookServiceImpl extends JPAServiceImpl<RegistryBookEntry>
                 "This functionality is only available for defended PHD theses and PHD art projects.");
         }
 
+        if (!FlexibleDate.isFullDate(thesis.getThesisDefenceDate())) {
+            throw new ThesisException("fullDefenceDateRequiredForRegistryBookMessage");
+        }
+
         newEntry.setThesis(thesisService.getThesisById(thesisId));
         setCommonFields(newEntry, dto, true);
 
@@ -426,7 +430,9 @@ public class RegistryBookServiceImpl extends JPAServiceImpl<RegistryBookEntry>
         populateInstitutionInformation(phdThesis, prePopulatedData);
 
         prePopulatedData.setTitle(getTransliteratedContent(phdThesis.getTitle()));
-        prePopulatedData.setDefenceDate(phdThesis.getThesisDefenceDate());
+        prePopulatedData.setDefenceDate(
+            FlexibleDate.isFullDate(phdThesis.getThesisDefenceDate()) ?
+                FlexibleDate.toLocalDate(phdThesis.getThesisDefenceDate()) : null);
 
         return prePopulatedData;
     }

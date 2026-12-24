@@ -65,8 +65,8 @@ public class ProjectExportSourceImpl implements ProjectExportSource {
         return new PersonContributionRecord(contribution.getPerson(), displayName,
             contribution.getOrderNumber(), contribution.getContributionType(),
             contribution.getInvestigationRole(), institutionIds,
-            FlexibleDate.toLocalDate(contribution.getDateFrom()),
-            FlexibleDate.toLocalDateEnd(contribution.getDateTo()));
+            FlexibleDate.copyOf(contribution.getDateFrom()),
+            FlexibleDate.copyOf(contribution.getDateTo()));
     }
 
     private static OrganisationContributionRecord toRecord(
@@ -74,8 +74,8 @@ public class ProjectExportSourceImpl implements ProjectExportSource {
         return new OrganisationContributionRecord(contribution.getOrganisationUnit(),
             contribution.getDisplayOrganisationUnit(), contribution.getOrderNumber(),
             contribution.getContributionType(),
-            FlexibleDate.toLocalDate(contribution.getDateFrom()),
-            FlexibleDate.toLocalDateEnd(contribution.getDateTo()));
+            FlexibleDate.copyOf(contribution.getDateFrom()),
+            FlexibleDate.copyOf(contribution.getDateTo()));
     }
 
     private static List<Integer> researchAreaIds(Collection<ResearchArea> researchAreas) {
@@ -210,8 +210,8 @@ public class ProjectExportSourceImpl implements ProjectExportSource {
             .nameAbbreviation(project.getNameAbbreviation())
             .keywords(project.getKeywords())
             .uris(project.getUris())
-            .dateFrom(FlexibleDate.toLocalDate(project.getDateFrom()))
-            .dateTo(FlexibleDate.toLocalDateEnd(project.getDateTo()))
+            .dateFrom(FlexibleDate.copyOf(project.getDateFrom()))
+            .dateTo(FlexibleDate.copyOf(project.getDateTo()))
             .status(project.getStatus())
             .collaborationType(project.getCollaborationType())
             .researchType(project.getResearchType())
@@ -266,10 +266,10 @@ public class ProjectExportSourceImpl implements ProjectExportSource {
             .amount(funding.getAmount())
             .competitive(funding.getCompetitive())
             .renewable(funding.getRenewable())
-            .dateSubmitted(FlexibleDate.toLocalDate(funding.getDateSubmitted()))
-            .dateAwarded(FlexibleDate.toLocalDate(funding.getDateAwarded()))
-            .dateFrom(FlexibleDate.toLocalDate(funding.getDateFrom()))
-            .dateTo(FlexibleDate.toLocalDateEnd(funding.getDateTo()))
+            .dateSubmitted(FlexibleDate.copyOf(funding.getDateSubmitted()))
+            .dateAwarded(FlexibleDate.copyOf(funding.getDateAwarded()))
+            .dateFrom(FlexibleDate.copyOf(funding.getDateFrom()))
+            .dateTo(FlexibleDate.copyOf(funding.getDateTo()))
             .oaMandated(funding.getOaMandated())
             .oaMandateUrl(funding.getOaMandateUrl())
             .internalInvestment(funding.getInternalInvestment());

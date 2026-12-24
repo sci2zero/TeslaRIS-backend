@@ -46,6 +46,7 @@ import rs.teslaris.core.annotation.Traceable;
 import rs.teslaris.core.indexmodel.JournalIndex;
 import rs.teslaris.core.indexrepository.JournalIndexRepository;
 import rs.teslaris.core.model.commontypes.AccessLevel;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.commontypes.RecurrenceType;
 import rs.teslaris.core.model.commontypes.ScheduledTaskMetadata;
@@ -187,6 +188,8 @@ public class PublicationSeriesIndicatorServiceImpl extends EntityIndicatorServic
             pageNumber++;
             hasNextPage = chunk.size() == chunkSize;
         }
+
+        indicatorBatchWriter.flushBatch();
     }
 
     private void performIF5RankComputation(Integer classificationYear, Journal currentJournal,
@@ -236,8 +239,8 @@ public class PublicationSeriesIndicatorServiceImpl extends EntityIndicatorServic
 
         var if5Rank = new PublicationSeriesIndicator();
         if5Rank.setCategoryIdentifier(categoryIdentifier);
-        if5Rank.setFromDate(LocalDate.of(classificationYear, 1, 1));
-        if5Rank.setToDate(LocalDate.of(classificationYear, 12, 31));
+        if5Rank.setDateFrom(new FlexibleDate(classificationYear));
+        if5Rank.setDateTo(new FlexibleDate(classificationYear));
         if5Rank.setPublicationSeries(currentJournal);
         if5Rank.setIndicator(indicatorService.getIndicatorByCode("fiveYearJIFRank"));
         if5Rank.setTextualValue(rank + "/" + sortedIF5Values.size());
@@ -247,7 +250,7 @@ public class PublicationSeriesIndicatorServiceImpl extends EntityIndicatorServic
 
         var existingIndicatorValue =
             publicationSeriesIndicatorRepository.existsByPublicationSeriesIdAndSourceAndYearAndCategory(
-                currentJournal.getId(), if5Rank.getSource(), if5Rank.getFromDate(),
+                currentJournal.getId(), if5Rank.getSource(), classificationYear,
                 categoryIdentifier,
                 "fiveYearJIFRank");
         existingIndicatorValue.ifPresent(publicationSeriesIndicatorRepository::delete);
@@ -266,7 +269,7 @@ public class PublicationSeriesIndicatorServiceImpl extends EntityIndicatorServic
         var existingPercentileValue =
             publicationSeriesIndicatorRepository.existsByPublicationSeriesIdAndSourceAndYearAndCategory(
                 currentJournal.getId(), EntityIndicatorSource.WEB_OF_SCIENCE,
-                LocalDate.of(classificationYear, 1, 1),
+                classificationYear,
                 categoryIdentifier,
                 "jciPercentile");
 
@@ -281,8 +284,8 @@ public class PublicationSeriesIndicatorServiceImpl extends EntityIndicatorServic
 
         var jciRank = new PublicationSeriesIndicator();
         jciRank.setCategoryIdentifier(categoryIdentifier);
-        jciRank.setFromDate(LocalDate.of(classificationYear, 1, 1));
-        jciRank.setToDate(LocalDate.of(classificationYear, 12, 31));
+        jciRank.setDateFrom(new FlexibleDate(classificationYear));
+        jciRank.setDateTo(new FlexibleDate(classificationYear));
         jciRank.setPublicationSeries(currentJournal);
         jciRank.setIndicator(indicatorService.getIndicatorByCode("jciRank"));
         jciRank.setTextualValue(rank + "/" + allJciValues.size());
@@ -292,7 +295,7 @@ public class PublicationSeriesIndicatorServiceImpl extends EntityIndicatorServic
 
         var existingIndicatorValue =
             publicationSeriesIndicatorRepository.existsByPublicationSeriesIdAndSourceAndYearAndCategory(
-                currentJournal.getId(), jciRank.getSource(), jciRank.getFromDate(),
+                currentJournal.getId(), jciRank.getSource(), classificationYear,
                 categoryIdentifier,
                 "jciRank");
         existingIndicatorValue.ifPresent(publicationSeriesIndicatorRepository::delete);
@@ -373,8 +376,8 @@ public class PublicationSeriesIndicatorServiceImpl extends EntityIndicatorServic
                                                         String indicatorCode) {
         return indicators.stream()
             .filter(ind -> ind.getIndicator().getCode().equals(indicatorCode))
-            .sorted(Comparator.comparingInt(ind -> ind.getFromDate().getYear()))
-            .map(ind -> new Pair<>(ind.getFromDate().getYear(),
+            .sorted(Comparator.comparingInt(ind -> ind.getDateFrom().getYear()))
+            .map(ind -> new Pair<>(ind.getDateFrom().getYear(),
                 Objects.toString(ind.getNumericValue(), null)))
             .toList();
     }
@@ -400,8 +403,8 @@ public class PublicationSeriesIndicatorServiceImpl extends EntityIndicatorServic
         return indicators.stream()
             .filter(ind -> ind.getIndicator().getCode().equals(indicatorCode) &&
                 category.equals(ind.getCategoryIdentifier()))
-            .sorted(Comparator.comparingInt(ind -> ind.getFromDate().getYear()))
-            .map(ind -> new Pair<>(ind.getFromDate().getYear(), ind.getTextualValue()))
+            .sorted(Comparator.comparingInt(ind -> ind.getDateFrom().getYear()))
+            .map(ind -> new Pair<>(ind.getDateFrom().getYear(), ind.getTextualValue()))
             .toList();
     }
 
@@ -461,6 +464,9 @@ public class PublicationSeriesIndicatorServiceImpl extends EntityIndicatorServic
             ';',
             path -> true
         );
+
+        publicationSeriesIndicatorRepository.deleteAllButEarliestIndicatorPerPublicationSeries(
+            EntityIndicatorSource.ERIH_PLUS);
     }
 
     @Override
@@ -557,28 +563,28 @@ public class PublicationSeriesIndicatorServiceImpl extends EntityIndicatorServic
                 line[mapping.nameColumn()].trim(), eIssn, printIssn, issnSpecified);
         updateJournalAbbreviation(line, mapping, publicationSeries);
 
-        LocalDate startDate, endDate;
+        FlexibleDate startDate, endDate;
         if (Objects.nonNull(year)) {
-            startDate = LocalDate.of(year, 1, 1);
-            endDate = LocalDate.of(year, 12, 31);
+            startDate = new FlexibleDate(year);
+            endDate = new FlexibleDate(year);
         } else {
             var yearPattern = Pattern.compile(mapping.yearParseRegex());
 
-            Function<Integer, LocalDate> parseDateFromColumn = columnIndex -> {
+            Function<Integer, FlexibleDate> parseDateFromColumn = columnIndex -> {
                 if (Objects.isNull(columnIndex)) {
                     return null;
                 }
                 var matcher = yearPattern.matcher(line[columnIndex].trim());
                 if (matcher.find()) {
                     try {
-                        return LocalDate.parse(matcher.group());
+                        return FlexibleDate.of(LocalDate.parse(matcher.group()));
                     } catch (Exception exception) {
                         var group = matcher.group();
                         if (Objects.isNull(group)) {
                             return null;
                         }
 
-                        return LocalDate.of(Integer.parseInt(group), 1, 1);
+                        return new FlexibleDate(Integer.parseInt(group));
                     }
                 }
                 throw new IllegalArgumentException("Invalid date format in column: " + columnIndex);
@@ -586,7 +592,7 @@ public class PublicationSeriesIndicatorServiceImpl extends EntityIndicatorServic
 
             startDate = parseDateFromColumn.apply(mapping.startDateColumn());
             if (Objects.isNull(startDate)) {
-                startDate = LocalDate.now();
+                startDate = FlexibleDate.now();
             }
 
             endDate = parseDateFromColumn.apply(mapping.endDateColumn());
@@ -601,8 +607,8 @@ public class PublicationSeriesIndicatorServiceImpl extends EntityIndicatorServic
 
     private void processIndicatorValues(String[] line,
                                         IndicatorMappingConfigurationLoader.PublicationSeriesIndicatorMapping mapping,
-                                        PublicationSeries publicationSeries, LocalDate startDate,
-                                        LocalDate endDate) {
+                                        PublicationSeries publicationSeries,
+                                        FlexibleDate startDate, FlexibleDate endDate) {
         for (var columnNumber : mapping.columnMapping().keySet()) {
             var indicatorMappingConfiguration = mapping.columnMapping().get(columnNumber);
             var indicatorCode = indicatorMappingConfiguration.mapsTo().trim();
@@ -689,14 +695,28 @@ public class PublicationSeriesIndicatorServiceImpl extends EntityIndicatorServic
 
     private void saveIndicator(PublicationSeries publicationSeries, Indicator indicator,
                                String indicatorValue, String categoryIdentifier,
-                               EntityIndicatorSource source, String edition, LocalDate startDate,
-                               LocalDate endDate) {
+                               EntityIndicatorSource source, String edition,
+                               FlexibleDate startDate, FlexibleDate endDate) {
         if (Objects.isNull(indicatorValue)) {
             return;
         }
 
-        publicationSeriesIndicatorRepository.deleteByPublicationSeriesIdAndSourceAndYearAndCategory(
-            publicationSeries.getId(), source, startDate, categoryIdentifier, indicator.getCode());
+        if (EntityIndicatorSource.ERIH_PLUS.equals(source)) {
+            startDate = publicationSeriesIndicatorRepository
+                .findByPublicationSeriesIdAndSourceAndCategory(publicationSeries.getId(), source,
+                    categoryIdentifier, indicator.getCode()).stream()
+                .map(PublicationSeriesIndicator::getDateFrom)
+                .reduce(startDate,
+                    (first, second) -> FlexibleDate.compareByStart(second, first) < 0 ? second :
+                        first);
+
+            publicationSeriesIndicatorRepository.deleteByPublicationSeriesIdAndSourceAndCategory(
+                publicationSeries.getId(), source, categoryIdentifier, indicator.getCode());
+        } else {
+            publicationSeriesIndicatorRepository.deleteByPublicationSeriesIdAndSourceAndYearAndCategory(
+                publicationSeries.getId(), source, FlexibleDate.getYearNumber(startDate),
+                categoryIdentifier, indicator.getCode());
+        }
 
         var newJournalIndicator = new PublicationSeriesIndicator();
         newJournalIndicator.setIndicator(indicator);
@@ -705,8 +725,8 @@ public class PublicationSeriesIndicatorServiceImpl extends EntityIndicatorServic
         newJournalIndicator.setSource(source);
         newJournalIndicator.setTimestamp(LocalDateTime.now());
 
-        newJournalIndicator.setFromDate(startDate);
-        newJournalIndicator.setToDate(endDate);
+        newJournalIndicator.setDateFrom(FlexibleDate.copyOf(startDate));
+        newJournalIndicator.setDateTo(FlexibleDate.copyOf(endDate));
 
         if (Objects.nonNull(edition) && !edition.isEmpty()) {
             newJournalIndicator.setEdition(edition);

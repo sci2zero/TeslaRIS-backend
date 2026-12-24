@@ -230,7 +230,7 @@ public class ProjectControllerTest extends BaseTest {
     public void testGetLinkset(LinksetFormat format) throws Exception {
         mockMvc.perform(
                 MockMvcRequestBuilders.get(
-                    "http://localhost:8081/api/project/linkset/{projectId}/{format}", 1, format))
+                    "http://localhost:8081/api/project/linkset/{projectId}/{format}", 2, format))
             .andExpect(status().isOk())
             .andExpect(header().string(HttpHeaders.CONTENT_TYPE, startsWith(format.getValue())));
     }

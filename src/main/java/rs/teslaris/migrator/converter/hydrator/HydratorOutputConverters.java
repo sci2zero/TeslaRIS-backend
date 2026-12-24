@@ -1,6 +1,5 @@
 package rs.teslaris.migrator.converter.hydrator;
 
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -579,7 +578,7 @@ public class HydratorOutputConverters {
             null, dissertation.researchClassifications());
 
         dto.setThesisType(thesisType(dissertation.degreeType()));
-        dto.setThesisDefenceDate(defenceDate(dissertation.completionDate()));
+        dto.setThesisDefenceDate(conversionUtil.flexibleDate(dissertation.completionDate()));
         var key = outputKey(record, output);
         var institutions = dissertationInstitutions(record, dissertation, key);
         dto.setExternalOrganisationUnitName(conversionUtil.multilingualContent(
@@ -653,7 +652,7 @@ public class HydratorOutputConverters {
                 HydratorMappingRule.cv(38)));
 
         dto.setThesisType(thesisType);
-        dto.setThesisDefenceDate(defenceDate(degree.endDate()));
+        dto.setThesisDefenceDate(conversionUtil.flexibleDate(degree.endDate()));
         dto.setExternalOrganisationUnitName(conversionUtil.multilingualContent(
             institutionName(key, institutions, HydratorMappingRule.cv(209)), language));
         applyThesisInstitution(dto, key, institutions, HydratorMappingRule.cv(209));
@@ -711,7 +710,7 @@ public class HydratorOutputConverters {
         }
 
         dto.setThesisType(HydratorDegreeTypes.serviceThesisType(supervision.degreeType()));
-        dto.setThesisDefenceDate(defenceDate(supervision.endDate()));
+        dto.setThesisDefenceDate(conversionUtil.flexibleDate(supervision.endDate()));
         dto.setExternalOrganisationUnitName(conversionUtil.multilingualContent(
             institutionName(key, supervision.academicInstitutions(), HydratorMappingRule.cv(874)),
             language));
@@ -791,7 +790,7 @@ public class HydratorOutputConverters {
         }
 
         dto.setThesisType(HydratorDegreeTypes.serviceThesisType(examination.examinationDegree()));
-        dto.setThesisDefenceDate(defenceDate(examination.date()));
+        dto.setThesisDefenceDate(conversionUtil.flexibleDate(examination.date()));
         dto.setExternalOrganisationUnitName(conversionUtil.multilingualContent(
             institutionName(key, examination.institutions(), HydratorMappingRule.cv(825)),
             language));
@@ -1189,18 +1188,6 @@ public class HydratorOutputConverters {
                 "organisation unit not linked, institution kept as display name: " +
                     match.reason());
         }
-    }
-
-    private LocalDate defenceDate(HydratorCVModel.DateInfo date) {
-        var flexibleDate = conversionUtil.flexibleDate(date);
-
-        if (Objects.isNull(flexibleDate)) {
-            return null;
-        }
-
-        return LocalDate.of(flexibleDate.year(),
-            Objects.requireNonNullElse(flexibleDate.month(), 1),
-            Objects.requireNonNullElse(flexibleDate.day(), 1));
     }
 
     private List<HydratorCVModel.ResearchClassification> researchClassifications(

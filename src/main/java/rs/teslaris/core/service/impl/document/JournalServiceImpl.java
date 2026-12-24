@@ -438,7 +438,7 @@ public class JournalServiceImpl extends PublicationSeriesServiceImpl implements 
                                             Language defaultLanguage,
                                             String eIssn, String printIssn) {
         var potentialHits = searchJournals(
-            Arrays.stream(journalName.split(" ")).toList(), PageRequest.of(0, 2),
+            Arrays.stream(journalName.split(" ")).toList(), PageRequest.of(0, 20),
             null, null).getContent();
 
         for (var potentialHit : potentialHits) {

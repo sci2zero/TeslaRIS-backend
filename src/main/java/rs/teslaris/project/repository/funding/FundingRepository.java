@@ -19,7 +19,7 @@ public interface FundingRepository extends JpaRepository<Funding, Integer> {
             "OR f.last_modification >= :since OR f.id IN (:failedIds) " +
             "OR EXISTS (SELECT 1 FROM projects p WHERE p.id = f.project_id " +
             "AND p.last_modification >= :since)) " +
-            "AND (f.date_awarded IS NOT NULL OR f.funding_types IS NULL " +
+            "AND (f.date_awarded_year IS NOT NULL OR f.funding_types IS NULL " +
             "OR NOT f.funding_types @> '[\"CALL\"]') ";
 
     @Query("SELECT CASE WHEN COUNT(f) > 0 THEN TRUE ELSE FALSE END " +

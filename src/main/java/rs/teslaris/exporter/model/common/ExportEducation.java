@@ -1,6 +1,5 @@
 package rs.teslaris.exporter.model.common;
 
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.AllArgsConstructor;
@@ -8,6 +7,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.springframework.data.mongodb.core.mapping.Field;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.person.DegreeType;
 
 @Getter
@@ -35,8 +35,8 @@ public class ExportEducation {
     private DegreeType degreeType;
 
     @Field("date_from")
-    private LocalDate dateFrom;
+    private FlexibleDate dateFrom;
 
     @Field("date_to")
-    private LocalDate dateTo;
+    private FlexibleDate dateTo;
 }

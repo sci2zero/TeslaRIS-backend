@@ -4,7 +4,6 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -286,38 +285,6 @@ public final class VivoRdfSupport {
                 url.addProperty(RDFS.label, link.label());
             }
             vcard.addProperty(model.createProperty(VCARD + "hasURL"), url);
-        }
-    }
-
-    public static Resource addDateTimeValue(Model model, String uri, LocalDate date) {
-        var value = model.createResource(uri);
-        value.addProperty(RDF.type, model.createResource(VIVO + "DateTimeValue"));
-        value.addProperty(model.createProperty(VIVO + "dateTime"),
-            model.createTypedLiteral(date + DAY_TIME, XSDDatatype.XSDdateTime));
-        value.addProperty(model.createProperty(VIVO + "dateTimePrecision"),
-            model.createResource(VIVO + "yearMonthDayPrecision"));
-        return value;
-    }
-
-    // Adds a vivo:DateTimeInterval node "{uri}-interval" with start and end values, day
-    // precision. Adds nothing when both dates are null.
-    public static void addDateTimeInterval(Model model, Resource subject, String uri,
-                                           LocalDate start, LocalDate end) {
-        if (Objects.isNull(start) && Objects.isNull(end)) {
-            return;
-        }
-
-        var interval = model.createResource(uri + "-interval");
-        interval.addProperty(RDF.type, model.createResource(VIVO + "DateTimeInterval"));
-        subject.addProperty(model.createProperty(VIVO + "dateTimeInterval"), interval);
-
-        if (Objects.nonNull(start)) {
-            interval.addProperty(model.createProperty(VIVO + "start"),
-                addDateTimeValue(model, uri + "-start", start));
-        }
-        if (Objects.nonNull(end)) {
-            interval.addProperty(model.createProperty(VIVO + "end"),
-                addDateTimeValue(model, uri + "-end", end));
         }
     }
 

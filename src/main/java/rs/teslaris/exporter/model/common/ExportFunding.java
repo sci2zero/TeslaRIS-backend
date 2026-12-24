@@ -1,6 +1,5 @@
 package rs.teslaris.exporter.model.common;
 
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -11,6 +10,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.funding.FundingType;
 
 @Getter
@@ -78,16 +78,16 @@ public class ExportFunding extends BaseExportEntity {
     private Boolean renewable;
 
     @Field("date_submitted")
-    private LocalDate dateSubmitted;
+    private FlexibleDate dateSubmitted;
 
     @Field("date_awarded")
-    private LocalDate dateAwarded;
+    private FlexibleDate dateAwarded;
 
     @Field("date_from")
-    private LocalDate dateFrom;
+    private FlexibleDate dateFrom;
 
     @Field("date_to")
-    private LocalDate dateTo;
+    private FlexibleDate dateTo;
 
     @Field("oa_mandated")
     private Boolean oaMandated;

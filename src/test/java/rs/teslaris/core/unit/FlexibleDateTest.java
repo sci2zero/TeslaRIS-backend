@@ -226,4 +226,19 @@ class FlexibleDateTest {
         assertTrue(FlexibleDate.endsBefore(new FlexibleDate(2025), LocalDate.of(2026, 1, 1)));
         assertTrue(FlexibleDate.endsBefore(new FlexibleDate(2026, 11), LocalDate.of(2026, 12, 1)));
     }
+
+    @Test
+    void shouldCopyOnlyValidDatesWithoutText() {
+        var original = new FlexibleDate(2024, 3, null, "spring 2024");
+
+        var copy = FlexibleDate.validCopyOf(original);
+
+        assertEquals(new FlexibleDate(2024, 3), copy);
+        assertNotSame(original, copy);
+        assertEquals(new FlexibleDate(2024), FlexibleDate.validCopyOf(new FlexibleDate(2024)));
+        assertNull(FlexibleDate.validCopyOf(null));
+        assertNull(FlexibleDate.validCopyOf(new FlexibleDate(null, 3, 1)));
+        assertNull(FlexibleDate.validCopyOf(new FlexibleDate(2024, 0)));
+        assertNull(FlexibleDate.validCopyOf(new FlexibleDate(2023, 2, 29)));
+    }
 }

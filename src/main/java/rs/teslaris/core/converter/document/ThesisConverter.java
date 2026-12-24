@@ -14,6 +14,7 @@ import org.jbibtex.Key;
 import org.jbibtex.StringValue;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.commontypes.MultilingualContentConverter;
 import rs.teslaris.core.dto.document.ThesisResponseDTO;
 import rs.teslaris.core.model.commontypes.FlexibleDate;
@@ -164,8 +165,9 @@ public class ThesisConverter extends DocumentPublicationConverter {
         }
 
         thesisDTO.setThesisType(thesis.getThesisType());
-        thesisDTO.setTopicAcceptanceDate(thesis.getTopicAcceptanceDate());
-        thesisDTO.setThesisDefenceDate(thesis.getThesisDefenceDate());
+        thesisDTO.setTopicAcceptanceDate(
+            FlexibleDateConverter.toDTO(thesis.getTopicAcceptanceDate()));
+        thesisDTO.setThesisDefenceDate(FlexibleDateConverter.toDTO(thesis.getThesisDefenceDate()));
         thesisDTO.setIsOnPublicReview(thesis.getIsOnPublicReview());
         thesisDTO.setIsOnPublicReviewPause(thesis.getIsOnPublicReviewPause());
         thesisDTO.setPublicReviewDates(

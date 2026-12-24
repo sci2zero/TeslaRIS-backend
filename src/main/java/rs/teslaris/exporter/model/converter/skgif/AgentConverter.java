@@ -46,10 +46,8 @@ public class AgentConverter extends BaseConverter {
                         agentReference(institutionId, affiliationName, "organisation"))
                     .role(AFFILIATION_ROLE)
                     .period(new TimePeriod(
-                        Objects.nonNull(employment.getDateFrom()) ?
-                            employment.getDateFrom().atStartOfDay() : null,
-                        Objects.nonNull(employment.getDateTo()) ?
-                            employment.getDateTo().atTime(23, 59) : null
+                        toStartDateTime(employment.getDateFrom()),
+                        toEndDateTime(employment.getDateTo())
                     ))
                     .build();
             })

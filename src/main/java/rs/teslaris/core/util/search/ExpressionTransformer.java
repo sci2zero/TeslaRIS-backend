@@ -50,31 +50,40 @@ public class ExpressionTransformer {
         for (var token : postfixExpression) {
             switch (token.toUpperCase()) {
                 case "AND":
-                    var mustContain = queryStack.pop();
+                    var mustContain = pop(queryStack, token);
+                    var alsoMustContain = pop(queryStack, token);
                     queryStack.push(BoolQuery.of(q -> {
                         q.must(mustContain);
-                        q.must(queryStack.pop());
+                        q.must(alsoMustContain);
                         return q;
                     })._toQuery());
                     break;
                 case "OR":
-                    var shouldContain = queryStack.pop();
+                    var shouldContain = pop(queryStack, token);
+                    var alsoShouldContain = pop(queryStack, token);
                     queryStack.push(BoolQuery.of(q -> {
                         q.should(shouldContain);
-                        q.should(queryStack.pop());
+                        q.should(alsoShouldContain);
                         return q;
                     })._toQuery());
                     break;
                 case "NOT":
-                    var mustNotContain = queryStack.pop();
+                    var mustNotContain = pop(queryStack, token);
+                    var mustContainInstead = pop(queryStack, token);
                     queryStack.push(BoolQuery.of(q -> {
-                        q.must(queryStack.pop());
+                        q.must(mustContainInstead);
                         q.mustNot(mustNotContain);
                         return q;
                     })._toQuery());
                     break;
                 default:
-                    var fieldValueTuple = token.split(":");
+                    var fieldValueTuple = token.split(":", 2);
+                    if (fieldValueTuple.length != 2 || fieldValueTuple[0].isBlank() ||
+                        fieldValueTuple[1].isBlank()) {
+                        throw new IllegalArgumentException(
+                            "Invalid search term '" + token + "', expected field:value.");
+                    }
+
                     var searchType = SearchType.regular;
                     if (fieldValueTuple[1].startsWith("\"") && fieldValueTuple[1].endsWith("\"")) {
                         searchType = SearchType.phrase;
@@ -85,6 +94,19 @@ public class ExpressionTransformer {
                         fieldValueTuple[0],
                         fieldValueTuple[1]));
             }
+        }
+
+        if (queryStack.isEmpty()) {
+            throw new IllegalArgumentException("Empty search expression.");
+        }
+
+        return queryStack.pop();
+    }
+
+    private Query pop(Stack<Query> queryStack, String operator) {
+        if (queryStack.isEmpty()) {
+            throw new IllegalArgumentException(
+                "Operator " + operator + " is missing a search term.");
         }
 
         return queryStack.pop();

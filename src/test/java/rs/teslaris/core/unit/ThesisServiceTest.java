@@ -208,6 +208,24 @@ public class ThesisServiceTest {
         );
     }
 
+    static Stream<Arguments> partialThesisDates() {
+        return Stream.of(
+            Arguments.of(new FlexibleDate(2024), null),
+            Arguments.of(new FlexibleDate(2024, 5), null),
+            Arguments.of(null, new FlexibleDate(2025)),
+            Arguments.of(new FlexibleDate(2024, 5, 10), new FlexibleDate(2025, 2)),
+            Arguments.of(new FlexibleDate(2024, 0, 0), null)
+        );
+    }
+
+    static Stream<Arguments> fullOrMissingThesisDates() {
+        return Stream.of(
+            Arguments.of(null, null),
+            Arguments.of(new FlexibleDate(2024, 5, 10), null),
+            Arguments.of(new FlexibleDate(2024, 5, 10), new FlexibleDate(2025, 2, 3))
+        );
+    }
+
     @BeforeEach
     public void setUp() {
         when(crisContextInformationService.readConfigurationForSystem()).thenReturn(
@@ -393,6 +411,51 @@ public class ThesisServiceTest {
         verify(thesisJPAService).findOne(thesisId);
         verify(thesisJPAService).save(thesis);
         verify(applicationEventPublisher).publishEvent(any(PublicVisibilityChangedEvent.class));
+    }
+
+    private Thesis mockThesisReadyForPublicReview(FlexibleDate topicAcceptanceDate,
+                                                  FlexibleDate thesisDefenceDate) {
+        var thesis = mock(Thesis.class);
+        when(thesis.getIsOnPublicReview()).thenReturn(false);
+        when(thesis.getOrganisationUnit()).thenReturn(new OrganisationUnit() {{
+            setIsClientInstitutionDl(true);
+        }});
+        when(thesis.getThesisType()).thenReturn(ThesisType.PHD);
+        when(thesis.getPreliminaryFiles()).thenReturn(Set.of(new DocumentFile()));
+        when(thesis.getPreliminarySupplements()).thenReturn(Set.of(new DocumentFile()));
+        when(thesis.getCommissionReports()).thenReturn(Set.of(new DocumentFile()));
+        when(thesis.getTitle()).thenReturn(new HashSet<>(List.of(mock(MultiLingualContent.class))));
+        when(thesis.getScientificArea()).thenReturn(
+            new HashSet<>(List.of(mock(MultiLingualContent.class))));
+        when(thesis.getTopicAcceptanceDate()).thenReturn(topicAcceptanceDate);
+        when(thesis.getThesisDefenceDate()).thenReturn(thesisDefenceDate);
+        return thesis;
+    }
+
+    @ParameterizedTest
+    @MethodSource("partialThesisDates")
+    public void shouldNotPutThesisWithPartialDatesOnPublicReview(FlexibleDate topicAcceptanceDate,
+                                                                 FlexibleDate thesisDefenceDate) {
+        var thesis = mockThesisReadyForPublicReview(topicAcceptanceDate, thesisDefenceDate);
+        when(thesisJPAService.findOne(1)).thenReturn(thesis);
+
+        var exception = assertThrows(ThesisException.class,
+            () -> thesisService.putOnPublicReview(1, false, false));
+
+        assertEquals("partialDatesForPublicReviewMessage", exception.getMessage());
+        verify(thesisJPAService, never()).save(any());
+    }
+
+    @ParameterizedTest
+    @MethodSource("fullOrMissingThesisDates")
+    public void shouldPutThesisWithFullOrMissingDatesOnPublicReview(
+        FlexibleDate topicAcceptanceDate, FlexibleDate thesisDefenceDate) {
+        var thesis = mockThesisReadyForPublicReview(topicAcceptanceDate, thesisDefenceDate);
+        when(thesisJPAService.findOne(1)).thenReturn(thesis);
+
+        thesisService.putOnPublicReview(1, false, false);
+
+        verify(thesisJPAService).save(thesis);
     }
 
     @Test
@@ -676,7 +739,7 @@ public class ThesisServiceTest {
         var thesisId = 1;
         var thesis = new Thesis();
         thesis.setTitle(new HashSet<>(Set.of(new MultiLingualContent())));
-        thesis.setThesisDefenceDate(LocalDate.now());
+        thesis.setThesisDefenceDate(FlexibleDate.now());
         thesis.setDocumentDate(new FlexibleDate(thesis.getThesisDefenceDate().getYear()));
 
         when(thesisJPAService.findOne(thesisId)).thenReturn(thesis);
@@ -692,7 +755,7 @@ public class ThesisServiceTest {
     private Thesis createArchivableThesis() {
         var thesis = new Thesis();
         thesis.setTitle(new HashSet<>(Set.of(new MultiLingualContent())));
-        thesis.setThesisDefenceDate(LocalDate.now());
+        thesis.setThesisDefenceDate(FlexibleDate.now());
         thesis.setDocumentDate(new FlexibleDate(thesis.getThesisDefenceDate().getYear()));
         return thesis;
     }

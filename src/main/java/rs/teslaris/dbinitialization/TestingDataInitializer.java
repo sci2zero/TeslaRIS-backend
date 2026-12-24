@@ -20,9 +20,12 @@ import rs.teslaris.assessment.model.classification.EventAssessmentClassification
 import rs.teslaris.assessment.model.classification.PrizeAssessmentClassification;
 import rs.teslaris.assessment.model.classification.PublicationSeriesAssessmentClassification;
 import rs.teslaris.assessment.model.indicator.DocumentIndicator;
+import rs.teslaris.assessment.model.indicator.EntityIndicatorSource;
 import rs.teslaris.assessment.model.indicator.EventIndicator;
 import rs.teslaris.assessment.model.indicator.Indicator;
 import rs.teslaris.assessment.model.indicator.IndicatorContentType;
+import rs.teslaris.assessment.model.indicator.PersonIndicator;
+import rs.teslaris.assessment.model.indicator.PublicationSeriesIndicator;
 import rs.teslaris.assessment.repository.AssessmentMeasureRepository;
 import rs.teslaris.assessment.repository.AssessmentResearchAreaRepository;
 import rs.teslaris.assessment.repository.AssessmentRulebookRepository;
@@ -33,6 +36,8 @@ import rs.teslaris.assessment.repository.classification.PublicationSeriesAssessm
 import rs.teslaris.assessment.repository.indicator.DocumentIndicatorRepository;
 import rs.teslaris.assessment.repository.indicator.EventIndicatorRepository;
 import rs.teslaris.assessment.repository.indicator.IndicatorRepository;
+import rs.teslaris.assessment.repository.indicator.PersonIndicatorRepository;
+import rs.teslaris.assessment.repository.indicator.PublicationSeriesIndicatorRepository;
 import rs.teslaris.core.dto.commontypes.ExportFileType;
 import rs.teslaris.core.indexmodel.EventType;
 import rs.teslaris.core.model.commontypes.AccessLevel;
@@ -212,6 +217,10 @@ public class TestingDataInitializer {
         publicationSeriesAssessmentClassificationRepository;
 
     private final EventIndicatorRepository eventIndicatorRepository;
+
+    private final PublicationSeriesIndicatorRepository publicationSeriesIndicatorRepository;
+
+    private final PersonIndicatorRepository personIndicatorRepository;
 
     private final AssessmentClassificationRepository assessmentClassificationRepository;
 
@@ -804,7 +813,7 @@ public class TestingDataInitializer {
         thesis1.setTitle(
             Set.of(new MultiLingualContent(serbianTag, "Doktorska disertacija", 1)));
         thesis1.setLanguage(serbianLanguage);
-        thesis1.setThesisDefenceDate(LocalDate.of(2024, 1, 31));
+        thesis1.setThesisDefenceDate(new FlexibleDate(2024, 1, 31));
 
         var thesisContribution = new PersonDocumentContribution();
         thesisContribution.setPerson(person1);
@@ -830,6 +839,7 @@ public class TestingDataInitializer {
         thesis2.setOrganisationUnit(dummyOU2);
         thesis2.setTitle(
             Set.of(new MultiLingualContent(serbianTag, "Master rad", 1)));
+        thesis2.setTopicAcceptanceDate(new FlexibleDate(2023, 9));
         thesisRepository.save(thesis2);
 
         var conferenceEvent4 = new Conference();
@@ -860,6 +870,7 @@ public class TestingDataInitializer {
         indicator2.setTitle(Set.of(new MultiLingualContent(englishTag, "Indicator 2", 1)));
         indicator2.setDescription(
             Set.of(new MultiLingualContent(englishTag, "Indicator 2 description", 1)));
+        indicator2.setAccessLevel(AccessLevel.OPEN);
 
         var indicator3 = new Indicator();
         indicator3.setCode("Code 3");
@@ -940,6 +951,8 @@ public class TestingDataInitializer {
 
         var documentIndicator1 = new DocumentIndicator();
         documentIndicator1.setTextualValue("ADMIN ACCESS INDICATOR");
+        documentIndicator1.setDateFrom(new FlexibleDate(2021, 3));
+        documentIndicator1.setDateTo(new FlexibleDate(2022));
         documentIndicator1.setIndicator(indicator4);
         documentIndicator1.setDocument(dataset);
 
@@ -974,6 +987,94 @@ public class TestingDataInitializer {
         eventIndicator1.setIndicator(indicator1);
         eventIndicator1.setEvent(conferenceEvent2);
         eventIndicatorRepository.save(eventIndicator1);
+
+        var yearOnlyDocumentIndicator = new DocumentIndicator();
+        yearOnlyDocumentIndicator.setTextualValue("YEAR ONLY INDICATOR");
+        yearOnlyDocumentIndicator.setIndicator(indicator1);
+        yearOnlyDocumentIndicator.setDocument(dataset);
+        yearOnlyDocumentIndicator.setSource(EntityIndicatorSource.MANUAL);
+        yearOnlyDocumentIndicator.setDateFrom(new FlexibleDate(2020));
+        documentIndicatorRepository.save(yearOnlyDocumentIndicator);
+
+        var mergeSourceEventIndicator = new EventIndicator();
+        mergeSourceEventIndicator.setNumericValue(1d);
+        mergeSourceEventIndicator.setIndicator(indicator2);
+        mergeSourceEventIndicator.setEvent(conferenceEvent2);
+        mergeSourceEventIndicator.setSource(EntityIndicatorSource.MANUAL);
+        mergeSourceEventIndicator.setDateFrom(new FlexibleDate(2020, 3));
+
+        var mergeTargetEventIndicator1 = new EventIndicator();
+        mergeTargetEventIndicator1.setNumericValue(2d);
+        mergeTargetEventIndicator1.setIndicator(indicator2);
+        mergeTargetEventIndicator1.setEvent(conferenceEvent1);
+        mergeTargetEventIndicator1.setSource(EntityIndicatorSource.MANUAL);
+        mergeTargetEventIndicator1.setDateFrom(new FlexibleDate(2020, 9));
+
+        var mergeTargetEventIndicator2 = new EventIndicator();
+        mergeTargetEventIndicator2.setNumericValue(3d);
+        mergeTargetEventIndicator2.setIndicator(indicator2);
+        mergeTargetEventIndicator2.setEvent(conferenceEvent1);
+        mergeTargetEventIndicator2.setSource(EntityIndicatorSource.MANUAL);
+        mergeTargetEventIndicator2.setDateFrom(new FlexibleDate(2020, 3));
+
+        eventIndicatorRepository.saveAll(
+            List.of(mergeSourceEventIndicator, mergeTargetEventIndicator1,
+                mergeTargetEventIndicator2));
+
+        var wosIndicator = new PublicationSeriesIndicator();
+        wosIndicator.setNumericValue(2.5);
+        wosIndicator.setIndicator(indicatorRepository.findByCode("currentJIF"));
+        wosIndicator.setPublicationSeries(journal2);
+        wosIndicator.setSource(EntityIndicatorSource.WEB_OF_SCIENCE);
+        wosIndicator.setCategoryIdentifier("COMPUTER SCIENCE, INFORMATION SYSTEMS");
+        wosIndicator.setEdition("SCIE");
+        wosIndicator.setDateFrom(new FlexibleDate(2020));
+        wosIndicator.setDateTo(new FlexibleDate(2020));
+
+        var mksIndicator = new PublicationSeriesIndicator();
+        mksIndicator.setTextualValue("I kategorija");
+        mksIndicator.setIndicator(indicatorRepository.findByCode("slavistiCategory"));
+        mksIndicator.setPublicationSeries(journal2);
+        mksIndicator.setSource(EntityIndicatorSource.MKS_SLAVISTS);
+        mksIndicator.setCategoryIdentifier("I kategorija");
+        mksIndicator.setDateFrom(new FlexibleDate(1966));
+
+        var erihPlusIndicator = new PublicationSeriesIndicator();
+        erihPlusIndicator.setBooleanValue(true);
+        erihPlusIndicator.setIndicator(indicatorRepository.findByCode("erihPlus"));
+        erihPlusIndicator.setPublicationSeries(journal2);
+        erihPlusIndicator.setSource(EntityIndicatorSource.ERIH_PLUS);
+        erihPlusIndicator.setDateFrom(new FlexibleDate(2023, 8, 17));
+
+        var legacyScimagoIndicator = new PublicationSeriesIndicator();
+        legacyScimagoIndicator.setNumericValue(0.5);
+        legacyScimagoIndicator.setIndicator(indicatorRepository.findByCode("sjr"));
+        legacyScimagoIndicator.setPublicationSeries(journal2);
+        legacyScimagoIndicator.setSource(EntityIndicatorSource.SCIMAGO);
+        legacyScimagoIndicator.setCategoryIdentifier("Computer Science Applications");
+        legacyScimagoIndicator.setDateFrom(new FlexibleDate(2019, 1, 1));
+        legacyScimagoIndicator.setDateTo(new FlexibleDate(2019, 12, 31));
+
+        publicationSeriesIndicatorRepository.saveAll(
+            List.of(wosIndicator, mksIndicator, erihPlusIndicator, legacyScimagoIndicator));
+
+        var pastYearCitations = new PersonIndicator();
+        pastYearCitations.setNumericValue(10d);
+        pastYearCitations.setIndicator(indicatorRepository.findByCode("yearlyCitations"));
+        pastYearCitations.setPerson(person1);
+        pastYearCitations.setSource(EntityIndicatorSource.OPEN_ALEX);
+        pastYearCitations.setDateFrom(new FlexibleDate(2024));
+        pastYearCitations.setDateTo(new FlexibleDate(2024));
+
+        var currentYearCitations = new PersonIndicator();
+        currentYearCitations.setNumericValue(4d);
+        currentYearCitations.setIndicator(indicatorRepository.findByCode("yearlyCitations"));
+        currentYearCitations.setPerson(person1);
+        currentYearCitations.setSource(EntityIndicatorSource.OPEN_ALEX);
+        currentYearCitations.setDateFrom(new FlexibleDate(LocalDate.now().getYear()));
+        currentYearCitations.setDateTo(FlexibleDate.now());
+
+        personIndicatorRepository.saveAll(List.of(pastYearCitations, currentYearCitations));
 
         var eventAssessmentClassification1 = new EventAssessmentClassification();
         eventAssessmentClassification1.setEvent(conferenceEvent1);
@@ -1119,7 +1220,7 @@ public class TestingDataInitializer {
         thesis3.setTitle(
             Set.of(new MultiLingualContent(serbianTag, "Doktorska disertacija 2", 1)));
         thesis3.setLanguage(serbianLanguage);
-        thesis3.setThesisDefenceDate(LocalDate.of(2024, 3, 31));
+        thesis3.setThesisDefenceDate(new FlexibleDate(2024, 3, 31));
 
         var thesisContribution2 = new PersonDocumentContribution();
         thesisContribution2.setPerson(person1);
@@ -1147,7 +1248,8 @@ public class TestingDataInitializer {
             Set.of(
                 new MultiLingualContent(serbianTag, "Jos neka test disertacija", 1)));
         thesis4.setLanguage(serbianLanguage);
-        thesis4.setThesisDefenceDate(LocalDate.of(2025, 3, 31));
+        thesis4.setThesisDefenceDate(new FlexibleDate(2025));
+        thesis4.setTopicAcceptanceDate(new FlexibleDate(2024));
         thesisRepository.save(thesis4);
 
         var yetAnotherJournal = new Journal();
@@ -1231,7 +1333,7 @@ public class TestingDataInitializer {
         thesis6.setLanguage(serbianLanguage);
         thesis6.getPublicReviewStartDates().add(LocalDate.of(2024, 12, 20));
         thesis6.getPublicReviewEndDates().add(LocalDate.of(2025, 1, 20));
-        thesis6.setThesisDefenceDate(LocalDate.of(2025, 2, 20));
+        thesis6.setThesisDefenceDate(new FlexibleDate(2025, 2, 20));
         thesis6.setPublicReviewCompleted(true);
 
         if (addOldIdData) {

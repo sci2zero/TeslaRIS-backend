@@ -1,6 +1,5 @@
 package rs.teslaris.assessment.service.impl.statistics;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -53,6 +52,7 @@ import rs.teslaris.core.indexrepository.JournalIndexRepository;
 import rs.teslaris.core.indexrepository.OrganisationUnitIndexRepository;
 import rs.teslaris.core.indexrepository.PersonIndexRepository;
 import rs.teslaris.core.indexrepository.statistics.StatisticsIndexRepository;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.document.Document;
 import rs.teslaris.core.model.document.Event;
 import rs.teslaris.core.model.document.PublicationSeries;
@@ -600,8 +600,9 @@ public class StatisticsServiceImpl implements StatisticsService, DocumentDownloa
                             entityIndicator -> {
                                 entityIndicator.setNumericValue(Double.valueOf(statisticsCount));
                                 entityIndicator.setTimestamp(LocalDateTime.now());
-                                entityIndicator.setFromDate(startPeriods.get(i).toLocalDate());
-                                entityIndicator.setToDate(LocalDate.now());
+                                entityIndicator.setDateFrom(
+                                    FlexibleDate.of(startPeriods.get(i).toLocalDate()));
+                                entityIndicator.setDateTo(FlexibleDate.now());
                                 entityIndicatorRepository.save(entityIndicator);
                             });
                     });

@@ -1,7 +1,5 @@
 package rs.teslaris.exporter.model.converter;
 
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -91,8 +89,8 @@ public class ExportEventConverter extends ExportConverterBase {
         if (event instanceof OtherEvent otherEvent) {
             commonExportEvent.setOtherEventType(otherEvent.getType());
         }
-        commonExportEvent.setDateFrom(FlexibleDate.toLocalDate(event.getDateFrom()));
-        commonExportEvent.setDateTo(FlexibleDate.toLocalDateEnd(event.getDateTo()));
+        commonExportEvent.setDateFrom(FlexibleDate.validCopyOf(event.getDateFrom()));
+        commonExportEvent.setDateTo(FlexibleDate.validCopyOf(event.getDateTo()));
         commonExportEvent.setPlace(
             ExportMultilingualContentConverter.toCommonExportModel(event.getPlace()));
 
@@ -170,13 +168,22 @@ public class ExportEventConverter extends ExportConverterBase {
                     mc.getContent().replace("\n", ";")));
         });
 
-        openaireEvent.setStartDate(DateTimeFormatter.ISO_LOCAL_DATE.format(
-            exportEvent.getDateFrom().atStartOfDay(ZoneId.systemDefault()).toLocalDate()));
-        openaireEvent.setEndDate(DateTimeFormatter.ISO_LOCAL_DATE.format(
-            exportEvent.getDateTo().atStartOfDay(ZoneId.systemDefault()).toLocalDate()));
+        openaireEvent.setStartDate(ExportProjectConverter.isoStartDate(exportEvent.getDateFrom()));
+        openaireEvent.setEndDate(ExportProjectConverter.isoEndDate(exportEvent.getDateTo()));
 
 
         return openaireEvent;
+    }
+
+    private static String toPeriod(FlexibleDate dateFrom, FlexibleDate dateTo) {
+        var start = FlexibleDate.toISOString(dateFrom);
+        var end = FlexibleDate.toISOString(dateTo);
+
+        if (Objects.isNull(start)) {
+            return end;
+        }
+
+        return Objects.isNull(end) ? start : start + "/" + end;
     }
 
     public static DC toDCModel(ExportEvent exportEvent, boolean supportLegacyIdentifiers,
@@ -184,8 +191,10 @@ public class ExportEventConverter extends ExportConverterBase {
         var dcEvent = new DC();
         dcEvent.getSource().add(repositoryName);
         dcEvent.getType().add(new DCType("EVENT", null, null));
-        dcEvent.getCoverage()
-            .add(exportEvent.getDateFrom().toString() + "-" + exportEvent.getDateTo().toString());
+        var period = toPeriod(exportEvent.getDateFrom(), exportEvent.getDateTo());
+        if (Objects.nonNull(period)) {
+            dcEvent.getCoverage().add(period);
+        }
 
         if (supportLegacyIdentifiers && Objects.nonNull(exportEvent.getOldIds()) &&
             !exportEvent.getOldIds().isEmpty()) {

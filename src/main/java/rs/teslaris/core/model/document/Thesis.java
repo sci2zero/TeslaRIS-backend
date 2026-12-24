@@ -1,5 +1,7 @@
 package rs.teslaris.core.model.document;
 
+import jakarta.persistence.AttributeOverride;
+import jakarta.persistence.AttributeOverrides;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
@@ -20,6 +22,7 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.SQLRestriction;
 import org.hibernate.type.SqlTypes;
 import rs.teslaris.core.indexmodel.DocumentPublicationType;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.Language;
 import rs.teslaris.core.model.commontypes.LanguageTag;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
@@ -48,11 +51,23 @@ public non-sealed class Thesis extends Document implements PublisherPublishable 
     @Column(name = "thesis_type", nullable = false)
     private ThesisType thesisType;
 
-    @Column(name = "topic_acceptance_date")
-    private LocalDate topicAcceptanceDate;
+    @Embedded
+    @AttributeOverrides({
+        @AttributeOverride(name = "year", column = @Column(name = "topic_acceptance_date_year")),
+        @AttributeOverride(name = "month", column = @Column(name = "topic_acceptance_date_month")),
+        @AttributeOverride(name = "day", column = @Column(name = "topic_acceptance_date_day")),
+        @AttributeOverride(name = "text", column = @Column(name = "topic_acceptance_date_text"))
+    })
+    private FlexibleDate topicAcceptanceDate;
 
-    @Column(name = "thesis_defence_date")
-    private LocalDate thesisDefenceDate;
+    @Embedded
+    @AttributeOverrides({
+        @AttributeOverride(name = "year", column = @Column(name = "thesis_defence_date_year")),
+        @AttributeOverride(name = "month", column = @Column(name = "thesis_defence_date_month")),
+        @AttributeOverride(name = "day", column = @Column(name = "thesis_defence_date_day")),
+        @AttributeOverride(name = "text", column = @Column(name = "thesis_defence_date_text"))
+    })
+    private FlexibleDate thesisDefenceDate;
 
     @Embedded
     private ThesisPhysicalDescription physicalDescription;

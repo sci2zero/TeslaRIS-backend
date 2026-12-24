@@ -5,11 +5,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import jakarta.annotation.Nullable;
 import jakarta.persistence.EntityManager;
+import java.util.Date;
+import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.transaction.annotation.Transactional;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
+import rs.teslaris.core.model.funding.FundingType;
 import rs.teslaris.core.model.project.ProjectStatus;
 import rs.teslaris.project.model.funding.Funding;
 import rs.teslaris.project.model.project.Project;
@@ -69,6 +75,23 @@ public class FundingRepositoryTest {
         assertFalse(isLinkedToOtherProject());
     }
 
+    @Test
+    public void shouldExportAwardedCallFundingsOnly() {
+        var awardedCall = persistCallFunding(new FlexibleDate(2024));
+        var openCall = persistCallFunding(null);
+        entityManager.flush();
+        entityManager.clear();
+
+        var exportedIds = fundingRepository.findAllModified(PageRequest.of(0, 1000), true,
+                new Date(0), List.of(-1)).getContent().stream()
+            .map(Funding::getId)
+            .toList();
+
+        assertTrue(exportedIds.contains(funding.getId()));
+        assertTrue(exportedIds.contains(awardedCall.getId()));
+        assertFalse(exportedIds.contains(openCall.getId()));
+    }
+
     private boolean isLinkedToOtherProject() {
         entityManager.flush();
         entityManager.clear();
@@ -90,6 +113,15 @@ public class FundingRepositoryTest {
         var newFunding = new Funding();
         newFunding.setGrantAgreementId(GRANT_ID);
         newFunding.setProject(fundedProject);
+        entityManager.persist(newFunding);
+
+        return newFunding;
+    }
+
+    private Funding persistCallFunding(@Nullable FlexibleDate dateAwarded) {
+        var newFunding = new Funding();
+        newFunding.setFundingTypes(Set.of(FundingType.CALL));
+        newFunding.setDateAwarded(dateAwarded);
         entityManager.persist(newFunding);
 
         return newFunding;

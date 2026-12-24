@@ -119,7 +119,7 @@ public class AssessmentMergeControllerTest extends BaseTest {
         mockMvc.perform(
             MockMvcRequestBuilders.patch(
                     "http://localhost:8081/api/assessment-merge/book-series-indicator/source/{sourceBookSeriesId}/target/{targetBookSeriesId}",
-                    2, 1)
+                    4, 3)
                 .contentType(MediaType.APPLICATION_JSON)
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + jwtToken)
         ).andExpect(status().isNoContent());

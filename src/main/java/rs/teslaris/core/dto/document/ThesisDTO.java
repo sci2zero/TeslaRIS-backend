@@ -1,5 +1,6 @@
 package rs.teslaris.core.dto.document;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
@@ -10,6 +11,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.model.document.ThesisType;
 
@@ -61,9 +63,11 @@ public class ThesisDTO extends DocumentDTO implements PublishableDTO {
     @Positive(message = "Publisher id cannot be a negative number.")
     private Integer publisherId;
 
-    private LocalDate topicAcceptanceDate;
+    @Valid
+    private FlexibleDateDTO topicAcceptanceDate;
 
-    private LocalDate thesisDefenceDate;
+    @Valid
+    private FlexibleDateDTO thesisDefenceDate;
 
     private String printISBN;
 

@@ -1,5 +1,6 @@
 package rs.teslaris.exporter.model.converter.skgif;
 
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -183,18 +184,18 @@ public class GrantConverter extends BaseConverter {
     }
 
     private static GrantDuration getDuration(ExportFunding funding, ExportProject project) {
-        var start = Objects.nonNull(funding.getDateFrom()) ? funding.getDateFrom() :
-            projectField(project, ExportProject::getDateFrom);
+        var start = toStartDateTime(Objects.nonNull(funding.getDateFrom()) ?
+            funding.getDateFrom() : projectField(project, ExportProject::getDateFrom));
 
         if (Objects.isNull(start)) {
             return null;
         }
 
-        var end = Objects.nonNull(funding.getDateTo()) ? funding.getDateTo() :
-            projectField(project, ExportProject::getDateTo);
+        var end = toEndDateTime(Objects.nonNull(funding.getDateTo()) ?
+            funding.getDateTo() : projectField(project, ExportProject::getDateTo));
 
-        return new GrantDuration(toDateTime(start.toString()),
-            Objects.nonNull(end) ? toDateTime(end.toString()) : null);
+        return new GrantDuration(start.format(DateTimeFormatter.ISO_LOCAL_DATE_TIME),
+            Objects.nonNull(end) ? end.format(DateTimeFormatter.ISO_LOCAL_DATE_TIME) : null);
     }
 
     private static List<Object> getBeneficiaries(ExportProject project) {

@@ -24,6 +24,7 @@ import rs.teslaris.assessment.repository.indicator.PersonIndicatorRepository;
 import rs.teslaris.assessment.service.impl.indicator.DocumentMetricResult;
 import rs.teslaris.core.indexmodel.OrganisationUnitIndex;
 import rs.teslaris.core.indexrepository.PersonIndexRepository;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.person.Person;
 import rs.teslaris.core.repository.document.DocumentRepository;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
@@ -109,7 +110,7 @@ public class ExternalIndicatorWorker {
                     totalCitationCount.doubleValue());
                 newTotalCitationsIndicator.setSource(entityIndicatorSource);
                 newTotalCitationsIndicator.setIndicator(totalCitationsIndicator);
-                newTotalCitationsIndicator.setToDate(LocalDate.now());
+                newTotalCitationsIndicator.setDateTo(FlexibleDate.now());
 
                 indicatorsToSave.add(newTotalCitationsIndicator);
             }
@@ -126,7 +127,7 @@ public class ExternalIndicatorWorker {
                     totalPublicationsCount.doubleValue());
                 newTotalOutputIndicator.setSource(entityIndicatorSource);
                 newTotalOutputIndicator.setIndicator(totalOutputIndicator);
-                newTotalOutputIndicator.setToDate(LocalDate.now());
+                newTotalOutputIndicator.setDateTo(FlexibleDate.now());
 
                 indicatorsToSave.add(newTotalOutputIndicator);
             }
@@ -167,7 +168,7 @@ public class ExternalIndicatorWorker {
                             totalIndicator.getCode(), source, null, person.getId())
                         .orElse(new PersonIndicator());
                 newCitationCountIndicator.setIndicator(totalIndicator);
-                newCitationCountIndicator.setToDate(LocalDate.now());
+                newCitationCountIndicator.setDateTo(FlexibleDate.now());
 
                 if (shouldUpdateIndex) {
                     index.get().setTotalCitations((long) value);
@@ -178,7 +179,6 @@ public class ExternalIndicatorWorker {
                 }
 
                 int year = Integer.parseInt(key);
-                var fromDate = LocalDate.of(year, 1, 1);
 
                 newCitationCountIndicator =
                     personIndicatorRepository.findIndicatorForCodeAndSourceAndFromDateAndPersonId(
@@ -186,9 +186,9 @@ public class ExternalIndicatorWorker {
                         .orElse(new PersonIndicator());
 
                 newCitationCountIndicator.setIndicator(yearlyIndicator);
-                newCitationCountIndicator.setFromDate(fromDate);
-                newCitationCountIndicator.setToDate(
-                    year == LocalDate.now().getYear() ? LocalDate.now() : LocalDate.of(year, 12, 31)
+                newCitationCountIndicator.setDateFrom(new FlexibleDate(year));
+                newCitationCountIndicator.setDateTo(
+                    year == LocalDate.now().getYear() ? FlexibleDate.now() : new FlexibleDate(year)
                 );
 
                 if (shouldUpdateIndex) {
@@ -214,7 +214,7 @@ public class ExternalIndicatorWorker {
             newHIndexIndicator.setNumericValue((double) hIndex);
             newHIndexIndicator.setSource(source);
             newHIndexIndicator.setIndicator(hIndexIndicator);
-            newHIndexIndicator.setToDate(LocalDate.now());
+            newHIndexIndicator.setDateTo(FlexibleDate.now());
             personIndicators.add(newHIndexIndicator);
 
             if (shouldUpdateIndex) {
@@ -236,7 +236,7 @@ public class ExternalIndicatorWorker {
             newTotalOutputIndicator.setNumericValue((double) totalOutputCount);
             newTotalOutputIndicator.setSource(source);
             newTotalOutputIndicator.setIndicator(totalOutputIndicator);
-            newTotalOutputIndicator.setToDate(LocalDate.now());
+            newTotalOutputIndicator.setDateTo(FlexibleDate.now());
             personIndicators.add(newTotalOutputIndicator);
         }
 

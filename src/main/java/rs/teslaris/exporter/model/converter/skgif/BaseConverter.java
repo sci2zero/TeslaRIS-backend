@@ -1,10 +1,12 @@
 package rs.teslaris.exporter.model.converter.skgif;
 
+import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.skgif.common.SKGIFAgentRef;
 import rs.teslaris.core.model.skgif.common.SKGIFIdentifier;
 import rs.teslaris.core.util.language.LanguageAbbreviations;
@@ -69,6 +71,16 @@ public class BaseConverter {
             case 10 -> date + "T00:00:00";
             default -> date;
         };
+    }
+
+    protected static LocalDateTime toStartDateTime(FlexibleDate date) {
+        var start = FlexibleDate.toLocalDate(date);
+        return Objects.nonNull(start) ? start.atStartOfDay() : null;
+    }
+
+    protected static LocalDateTime toEndDateTime(FlexibleDate date) {
+        var end = FlexibleDate.toLocalDateEnd(date);
+        return Objects.nonNull(end) ? end.atTime(23, 59, 59) : null;
     }
 
     protected static String extractTitleFromMC(List<ExportMultilingualContent> exportMC) {

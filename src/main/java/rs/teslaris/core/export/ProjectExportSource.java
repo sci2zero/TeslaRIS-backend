@@ -1,6 +1,5 @@
 package rs.teslaris.core.export;
 
-import java.time.LocalDate;
 import java.util.Collection;
 import java.util.Date;
 import java.util.List;
@@ -8,6 +7,7 @@ import java.util.Set;
 import lombok.Builder;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.MonetaryAmount;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.funding.FundingType;
@@ -58,8 +58,8 @@ public interface ProjectExportSource {
         Set<MultiLingualContent> nameAbbreviation,
         Set<MultiLingualContent> keywords,
         Set<String> uris,
-        LocalDate dateFrom,
-        LocalDate dateTo,
+        FlexibleDate dateFrom,
+        FlexibleDate dateTo,
         ProjectStatus status,
         ProjectCollaborationType collaborationType,
         ProjectResearchType researchType,
@@ -112,10 +112,10 @@ public interface ProjectExportSource {
         MonetaryAmount amount,
         Boolean competitive,
         Boolean renewable,
-        LocalDate dateSubmitted,
-        LocalDate dateAwarded,
-        LocalDate dateFrom,
-        LocalDate dateTo,
+        FlexibleDate dateSubmitted,
+        FlexibleDate dateAwarded,
+        FlexibleDate dateFrom,
+        FlexibleDate dateTo,
         Boolean oaMandated,
         String oaMandateUrl,
         Boolean internalInvestment,
@@ -132,8 +132,8 @@ public interface ProjectExportSource {
         PersonProjectContributionType contributionType,
         PersonProjectInvestigationRole investigationRole,
         List<Integer> institutionIds,
-        LocalDate dateFrom,
-        LocalDate dateTo
+        FlexibleDate dateFrom,
+        FlexibleDate dateTo
     ) {
     }
 
@@ -142,8 +142,8 @@ public interface ProjectExportSource {
         Set<MultiLingualContent> displayName,
         Integer orderNumber,
         OrganisationUnitProjectContributionType contributionType,
-        LocalDate dateFrom,
-        LocalDate dateTo
+        FlexibleDate dateFrom,
+        FlexibleDate dateTo
     ) {
     }
 

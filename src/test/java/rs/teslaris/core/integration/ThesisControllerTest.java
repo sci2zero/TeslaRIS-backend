@@ -5,7 +5,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.HashSet;
 import java.util.List;
@@ -46,7 +45,7 @@ public class ThesisControllerTest extends BaseTest {
         thesisDTO.setDocumentDate(new FlexibleDateDTO(2004, 11, 6, null));
         thesisDTO.setThesisType(ThesisType.PHD);
         thesisDTO.setOrganisationUnitId(1);
-        thesisDTO.setThesisDefenceDate(LocalDate.of(2024, 1, 31));
+        thesisDTO.setThesisDefenceDate(new FlexibleDateDTO(2024, 1, 31, null));
 
         var contribution =
             new PersonDocumentContributionDTO(DocumentContributionType.AUTHOR, true, false, false,

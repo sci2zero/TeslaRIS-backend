@@ -5,6 +5,7 @@ import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.time.DateTimeException;
 import java.time.LocalDate;
+import java.time.Year;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -49,6 +50,8 @@ public class ExportConverterBase {
     private static final Pattern FULL_ISO_DATE = Pattern.compile("\\d{4}-\\d{2}-\\d{2}");
 
     private static final Pattern ISO_YEAR_MONTH = Pattern.compile("\\d{4}-\\d{2}");
+
+    private static final Pattern ISO_YEAR = Pattern.compile("\\d{4}");
 
     // Inherited classes should include
     // these static methods:
@@ -315,7 +318,12 @@ public class ExportConverterBase {
 
             if (ISO_YEAR_MONTH.matcher(dateString).matches()) {
                 return YearMonth.parse(dateString)
-                    .format(DateTimeFormatter.ofPattern(withoutDay(dateFormat)));
+                    .format(DateTimeFormatter.ofPattern(without(dateFormat, 'd')));
+            }
+
+            if (ISO_YEAR.matcher(dateString).matches()) {
+                return Year.parse(dateString).format(
+                    DateTimeFormatter.ofPattern(without(without(dateFormat, 'd'), 'M')));
             }
 
             return dateString;
@@ -326,9 +334,11 @@ public class ExportConverterBase {
         }
     }
 
-    private static String withoutDay(String dateFormat) {
-        return dateFormat.startsWith("d") ? dateFormat.replaceFirst("d+[^A-Za-z]*", "") :
-            dateFormat.replaceFirst("[^A-Za-z]*d+", "");
+    private static String without(String dateFormat, char field) {
+        var letters = field + "+";
+        return dateFormat.startsWith(String.valueOf(field)) ?
+            dateFormat.replaceFirst(letters + "[^A-Za-z]*", "") :
+            dateFormat.replaceFirst("[^A-Za-z]*" + letters, "");
     }
 
     private static List<DCType> constructDCTypeFields(

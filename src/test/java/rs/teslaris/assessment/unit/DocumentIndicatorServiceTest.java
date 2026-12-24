@@ -6,7 +6,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -21,6 +20,7 @@ import rs.teslaris.assessment.repository.indicator.DocumentIndicatorRepository;
 import rs.teslaris.assessment.service.impl.cruddelegate.DocumentIndicatorJPAServiceImpl;
 import rs.teslaris.assessment.service.impl.indicator.DocumentIndicatorServiceImpl;
 import rs.teslaris.assessment.service.interfaces.indicator.IndicatorService;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.model.commontypes.AccessLevel;
 import rs.teslaris.core.model.document.Monograph;
 import rs.teslaris.core.model.user.User;
@@ -85,8 +85,8 @@ public class DocumentIndicatorServiceTest {
     void shouldCreateDocumentIndicator() {
         var documentIndicatorDTO = new DocumentIndicatorDTO();
         documentIndicatorDTO.setNumericValue(20d);
-        documentIndicatorDTO.setFromDate(LocalDate.of(2023, 3, 4));
-        documentIndicatorDTO.setToDate(LocalDate.of(2023, 4, 4));
+        documentIndicatorDTO.setDateFrom(new FlexibleDateDTO(2023, 3, 4, null));
+        documentIndicatorDTO.setDateTo(new FlexibleDateDTO(2023, 4, 4, null));
         documentIndicatorDTO.setDocumentId(1);
         documentIndicatorDTO.setIndicatorId(1);
 
@@ -112,8 +112,8 @@ public class DocumentIndicatorServiceTest {
         var documentIndicatorId = 1;
         var documentIndicatorDTO = new DocumentIndicatorDTO();
         documentIndicatorDTO.setNumericValue(20d);
-        documentIndicatorDTO.setFromDate(LocalDate.of(2023, 3, 4));
-        documentIndicatorDTO.setToDate(LocalDate.of(2023, 4, 4));
+        documentIndicatorDTO.setDateFrom(new FlexibleDateDTO(2023, 3, 4, null));
+        documentIndicatorDTO.setDateTo(new FlexibleDateDTO(2023, 4, 4, null));
         documentIndicatorDTO.setDocumentId(1);
         documentIndicatorDTO.setIndicatorId(1);
 

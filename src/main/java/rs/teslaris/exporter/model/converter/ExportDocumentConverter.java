@@ -1,7 +1,6 @@
 package rs.teslaris.exporter.model.converter;
 
 import com.google.common.base.Functions;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -386,13 +385,14 @@ public class ExportDocumentConverter extends ExportConverterBase {
 
         commonExportDocument.setThesisType(thesis.getThesisType());
 
-        if (Objects.nonNull(thesis.getThesisDefenceDate())) {
-            commonExportDocument.setThesisDefenceDate(thesis.getThesisDefenceDate());
+        var thesisDefenceDate = FlexibleDate.validCopyOf(thesis.getThesisDefenceDate());
+        if (Objects.nonNull(thesisDefenceDate)) {
+            commonExportDocument.setThesisDefenceDate(thesisDefenceDate);
         } else if (Objects.nonNull(thesis.getPublicReviewStartDates()) &&
             !thesis.getPublicReviewStartDates().isEmpty()) {
             var latestPublicReviewDate = thesis.getPublicReviewStartDates().stream()
                 .max(Comparator.naturalOrder()).stream().findFirst().get();
-            commonExportDocument.setThesisDefenceDate(latestPublicReviewDate);
+            commonExportDocument.setThesisDefenceDate(FlexibleDate.of(latestPublicReviewDate));
         }
 
         if (Objects.nonNull(thesis.getOrganisationUnit())) {
@@ -1126,8 +1126,7 @@ public class ExportDocumentConverter extends ExportConverterBase {
             if (Objects.nonNull(exportDocument.getThesisDefenceDate())) {
                 dimPublication.getFields()
                     .add(new DimField("dc", "date", "issued", null, null, null,
-                        exportDocument.getThesisDefenceDate()
-                            .format(DateTimeFormatter.ISO_LOCAL_DATE)));
+                        FlexibleDate.toISOString(exportDocument.getThesisDefenceDate())));
             } else {
                 dimPublication.getFields()
                     .add(new DimField("dc", "date", "issued", null, null, null,
@@ -1303,8 +1302,7 @@ public class ExportDocumentConverter extends ExportConverterBase {
         if (exportDocument.getType().equals(ExportPublicationType.THESIS)) {
             if (Objects.nonNull(exportDocument.getThesisDefenceDate())) {
                 dcPublication.getDate()
-                    .add(exportDocument.getThesisDefenceDate()
-                        .format(DateTimeFormatter.ISO_LOCAL_DATE));
+                    .add(FlexibleDate.toISOString(exportDocument.getThesisDefenceDate()));
             } else {
                 dcPublication.getDate().add(thesisDocumentDate(exportDocument));
             }
