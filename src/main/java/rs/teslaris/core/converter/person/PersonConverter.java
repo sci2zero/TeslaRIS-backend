@@ -9,6 +9,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
+import org.hibernate.Hibernate;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 import rs.teslaris.core.converter.commontypes.MultilingualContentConverter;
@@ -262,7 +263,7 @@ public class PersonConverter {
             .forEach(expertiseOrSkill -> {
                 if (expertiseOrSkill instanceof LanguageKnowledge languageKnowledge) {
                     languageKnowledges.add(LanguageKnowledgeConverter.toDTO(languageKnowledge));
-                } else {
+                } else if (Hibernate.getClass(expertiseOrSkill) == ExpertiseOrSkill.class) {
                     expertisesOrSkills.add(ExpertiseOrSkillConverter.toDTO(expertiseOrSkill));
                 }
             });

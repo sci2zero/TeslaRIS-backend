@@ -417,6 +417,8 @@ public class SecurityConfiguration {
                 .requestMatchers(HttpMethod.GET, "/api/project/{projectId}/events").permitAll()
                 .requestMatchers(HttpMethod.GET,
                     "/api/project/{projectId}/research-infrastructure").permitAll()
+                .requestMatchers(HttpMethod.GET,
+                    "/api/person/{personId}/research-infrastructure-skill").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/funding/search").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/funding/{fundingId}").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/funding-application/search").permitAll()
