@@ -44,6 +44,7 @@ public class PersonResearchInfrastructureControllerTest extends BaseTest {
         dto.setPersonId(1);
         dto.setOrderNumber(1);
         dto.setContributionType(type);
+        dto.setContributionDescription(List.of());
         dto.setDisplayAffiliationStatement(List.of());
         dto.setDateFrom(LocalDate.of(2016, 1, 1));
         dto.setDateTo(LocalDate.of(2018, 12, 31));
