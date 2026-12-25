@@ -148,6 +148,35 @@ public class PersonResearchInfrastructureContributionServiceTest {
     }
 
     @Test
+    void shouldReadContributionsOfPersonWithResearchInfrastructure() {
+        // given
+        when(personService.findOne(5)).thenReturn(person(5));
+        when(personResearchInfrastructureContributionRepository.findAllForPerson(5))
+            .thenReturn(List.of(contribution()));
+
+        // when
+        var contributions = contributionService.readContributionsForPerson(5);
+
+        // then
+        assertEquals(1, contributions.size());
+        assertEquals(1, contributions.getFirst().getResearchInfrastructureId());
+        assertEquals(PersonResearchInfrastructureContributionType.OPERATOR,
+            contributions.getFirst().getContributionType());
+    }
+
+    @Test
+    void shouldThrowNotFoundWhenReadingContributionsOfNonExistentPerson() {
+        // given
+        when(personService.findOne(99)).thenThrow(new NotFoundException("Person not found."));
+
+        // when & then
+        assertThrows(NotFoundException.class,
+            () -> contributionService.readContributionsForPerson(99));
+        verify(personResearchInfrastructureContributionRepository, never())
+            .findAllForPerson(anyInt());
+    }
+
+    @Test
     void shouldAddApprovedContributionAndReindexResearchInfrastructure() {
         // given
         var institution = new OrganisationUnit();

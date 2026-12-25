@@ -15,6 +15,9 @@ public interface PersonResearchInfrastructureContributionService
     List<PersonResearchInfrastructureContributionDTO> readContributions(
         Integer researchInfrastructureId);
 
+    List<PersonResearchInfrastructureContributionDTO> readContributionsForPerson(
+        Integer personId);
+
     PersonResearchInfrastructureContributionDTO addContribution(
         Integer researchInfrastructureId, PersonResearchInfrastructureContributionDTO dto);
 

@@ -82,6 +82,17 @@ public class PersonResearchInfrastructureContributionServiceImpl
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public List<PersonResearchInfrastructureContributionDTO> readContributionsForPerson(
+        Integer personId) {
+        personService.findOne(personId);
+        return personResearchInfrastructureContributionRepository.findAllForPerson(personId)
+            .stream()
+            .map(PersonResearchInfrastructureContributionConverter::toDTO)
+            .toList();
+    }
+
+    @Override
     public PersonResearchInfrastructureContributionDTO addContribution(
         Integer researchInfrastructureId, PersonResearchInfrastructureContributionDTO dto) {
         var contribution = new PersonResearchInfrastructureContribution();
