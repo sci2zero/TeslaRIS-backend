@@ -1,0 +1,3456 @@
+databaseChangeLog:
+- changeSet:
+    id: 1798220926666-10
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: assessment_date_from_day
+            type: INTEGER
+        tableName: commissions
+- changeSet:
+    id: 1798220926666-11
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_day
+            type: INTEGER
+        tableName: person_names
+- changeSet:
+    id: 1798220926666-12
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_day
+            type: INTEGER
+        tableName: prizes
+- changeSet:
+    id: 1798220926666-13
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: decision_date_day
+            type: INTEGER
+        tableName: funding_applications
+- changeSet:
+    id: 1798220926666-14
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: assessment_date_from_month
+            type: INTEGER
+        tableName: commissions
+- changeSet:
+    id: 1798220926666-15
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: birth_date_day
+            type: INTEGER
+        tableName: persons
+- changeSet:
+    id: 1798220926666-16
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_day
+            type: INTEGER
+        tableName: conferences
+- changeSet:
+    id: 1798220926666-17
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_day
+            type: INTEGER
+        tableName: courses
+- changeSet:
+    id: 1798220926666-18
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_day
+            type: INTEGER
+        tableName: educations
+- changeSet:
+    id: 1798220926666-19
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_day
+            type: INTEGER
+        tableName: employments
+- changeSet:
+    id: 1798220926666-20
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_day
+            type: INTEGER
+        tableName: entity_indicators
+- changeSet:
+    id: 1798220926666-21
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_day
+            type: INTEGER
+        tableName: exhibitions
+- changeSet:
+    id: 1798220926666-22
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_day
+            type: INTEGER
+        tableName: involvements
+- changeSet:
+    id: 1798220926666-23
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_day
+            type: INTEGER
+        tableName: memberships
+- changeSet:
+    id: 1798220926666-24
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_day
+            type: INTEGER
+        tableName: organisation_units_relations
+- changeSet:
+    id: 1798220926666-25
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_day
+            type: INTEGER
+        tableName: other_events
+- changeSet:
+    id: 1798220926666-26
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_month
+            type: INTEGER
+        tableName: person_names
+- changeSet:
+    id: 1798220926666-27
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_month
+            type: INTEGER
+        tableName: prizes
+- changeSet:
+    id: 1798220926666-28
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: decision_date_month
+            type: INTEGER
+        tableName: funding_applications
+- changeSet:
+    id: 1798220926666-29
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: assessment_date_from_year
+            type: INTEGER
+        tableName: commissions
+- changeSet:
+    id: 1798220926666-30
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: birth_date_month
+            type: INTEGER
+        tableName: persons
+- changeSet:
+    id: 1798220926666-31
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_day
+            type: INTEGER
+        tableName: funding_calls
+- changeSet:
+    id: 1798220926666-32
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_day
+            type: INTEGER
+        tableName: funding_programs
+- changeSet:
+    id: 1798220926666-33
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_day
+            type: INTEGER
+        tableName: organisation_unit_contributions
+- changeSet:
+    id: 1798220926666-34
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_day
+            type: INTEGER
+        tableName: person_contributions
+- changeSet:
+    id: 1798220926666-35
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_month
+            type: INTEGER
+        tableName: conferences
+- changeSet:
+    id: 1798220926666-36
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_month
+            type: INTEGER
+        tableName: courses
+- changeSet:
+    id: 1798220926666-37
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_month
+            type: INTEGER
+        tableName: educations
+- changeSet:
+    id: 1798220926666-38
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_month
+            type: INTEGER
+        tableName: employments
+- changeSet:
+    id: 1798220926666-39
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_month
+            type: INTEGER
+        tableName: entity_indicators
+- changeSet:
+    id: 1798220926666-40
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_month
+            type: INTEGER
+        tableName: exhibitions
+- changeSet:
+    id: 1798220926666-41
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_month
+            type: INTEGER
+        tableName: involvements
+- changeSet:
+    id: 1798220926666-42
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_month
+            type: INTEGER
+        tableName: memberships
+- changeSet:
+    id: 1798220926666-43
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_month
+            type: INTEGER
+        tableName: organisation_units_relations
+- changeSet:
+    id: 1798220926666-44
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_month
+            type: INTEGER
+        tableName: other_events
+- changeSet:
+    id: 1798220926666-45
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_year
+            type: INTEGER
+        tableName: person_names
+- changeSet:
+    id: 1798220926666-46
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_year
+            type: INTEGER
+        tableName: prizes
+- changeSet:
+    id: 1798220926666-47
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: decision_date_year
+            type: INTEGER
+        tableName: funding_applications
+- changeSet:
+    id: 1798220926666-48
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: assessment_date_to_day
+            type: INTEGER
+        tableName: commissions
+- changeSet:
+    id: 1798220926666-49
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: birth_date_year
+            type: INTEGER
+        tableName: persons
+- changeSet:
+    id: 1798220926666-50
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_awarded_day
+            type: INTEGER
+        tableName: fundings
+- changeSet:
+    id: 1798220926666-51
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_dissolved_day
+            type: INTEGER
+        tableName: organisation_units
+- changeSet:
+    id: 1798220926666-52
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_day
+            type: INTEGER
+        tableName: organisation_unit_project_contributions
+- changeSet:
+    id: 1798220926666-53
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_day
+            type: INTEGER
+        tableName: person_event_contributions
+- changeSet:
+    id: 1798220926666-54
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_day
+            type: INTEGER
+        tableName: person_funding_call_contributions
+- changeSet:
+    id: 1798220926666-55
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_day
+            type: INTEGER
+        tableName: person_journal_contributions
+- changeSet:
+    id: 1798220926666-56
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_day
+            type: INTEGER
+        tableName: person_project_contribution
+- changeSet:
+    id: 1798220926666-57
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_day
+            type: INTEGER
+        tableName: projects
+- changeSet:
+    id: 1798220926666-58
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_month
+            type: INTEGER
+        tableName: funding_calls
+- changeSet:
+    id: 1798220926666-59
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_month
+            type: INTEGER
+        tableName: funding_programs
+- changeSet:
+    id: 1798220926666-60
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_month
+            type: INTEGER
+        tableName: organisation_unit_contributions
+- changeSet:
+    id: 1798220926666-61
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_month
+            type: INTEGER
+        tableName: person_contributions
+- changeSet:
+    id: 1798220926666-62
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_year
+            type: INTEGER
+        tableName: conferences
+- changeSet:
+    id: 1798220926666-63
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_year
+            type: INTEGER
+        tableName: courses
+- changeSet:
+    id: 1798220926666-64
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_year
+            type: INTEGER
+        tableName: educations
+- changeSet:
+    id: 1798220926666-65
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_year
+            type: INTEGER
+        tableName: employments
+- changeSet:
+    id: 1798220926666-66
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_year
+            type: INTEGER
+        tableName: entity_indicators
+- changeSet:
+    id: 1798220926666-67
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_year
+            type: INTEGER
+        tableName: exhibitions
+- changeSet:
+    id: 1798220926666-68
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_year
+            type: INTEGER
+        tableName: involvements
+- changeSet:
+    id: 1798220926666-69
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_year
+            type: INTEGER
+        tableName: memberships
+- changeSet:
+    id: 1798220926666-70
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_year
+            type: INTEGER
+        tableName: organisation_units_relations
+- changeSet:
+    id: 1798220926666-71
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_year
+            type: INTEGER
+        tableName: other_events
+- changeSet:
+    id: 1798220926666-72
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_day
+            type: INTEGER
+        tableName: person_names
+- changeSet:
+    id: 1798220926666-73
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_day
+            type: INTEGER
+        tableName: prizes
+- changeSet:
+    id: 1798220926666-74
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: issue_date_day
+            type: INTEGER
+        tableName: assessment_rulebooks
+- changeSet:
+    id: 1798220926666-75
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: assessment_date_to_month
+            type: INTEGER
+        tableName: commissions
+- changeSet:
+    id: 1798220926666-76
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_awarded_month
+            type: INTEGER
+        tableName: fundings
+- changeSet:
+    id: 1798220926666-77
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_dissolved_month
+            type: INTEGER
+        tableName: organisation_units
+- changeSet:
+    id: 1798220926666-78
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_month
+            type: INTEGER
+        tableName: organisation_unit_project_contributions
+- changeSet:
+    id: 1798220926666-79
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_month
+            type: INTEGER
+        tableName: person_event_contributions
+- changeSet:
+    id: 1798220926666-80
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_month
+            type: INTEGER
+        tableName: person_funding_call_contributions
+- changeSet:
+    id: 1798220926666-81
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_month
+            type: INTEGER
+        tableName: person_journal_contributions
+- changeSet:
+    id: 1798220926666-82
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_month
+            type: INTEGER
+        tableName: person_project_contribution
+- changeSet:
+    id: 1798220926666-83
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_month
+            type: INTEGER
+        tableName: projects
+- changeSet:
+    id: 1798220926666-84
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_year
+            type: INTEGER
+        tableName: funding_calls
+- changeSet:
+    id: 1798220926666-85
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_year
+            type: INTEGER
+        tableName: funding_programs
+- changeSet:
+    id: 1798220926666-86
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_year
+            type: INTEGER
+        tableName: organisation_unit_contributions
+- changeSet:
+    id: 1798220926666-87
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_year
+            type: INTEGER
+        tableName: person_contributions
+- changeSet:
+    id: 1798220926666-88
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_day
+            type: INTEGER
+        tableName: conferences
+- changeSet:
+    id: 1798220926666-89
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_day
+            type: INTEGER
+        tableName: courses
+- changeSet:
+    id: 1798220926666-90
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_day
+            type: INTEGER
+        tableName: educations
+- changeSet:
+    id: 1798220926666-91
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_day
+            type: INTEGER
+        tableName: employments
+- changeSet:
+    id: 1798220926666-92
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_day
+            type: INTEGER
+        tableName: entity_indicators
+- changeSet:
+    id: 1798220926666-93
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_day
+            type: INTEGER
+        tableName: exhibitions
+- changeSet:
+    id: 1798220926666-94
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_day
+            type: INTEGER
+        tableName: involvements
+- changeSet:
+    id: 1798220926666-95
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_day
+            type: INTEGER
+        tableName: memberships
+- changeSet:
+    id: 1798220926666-96
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_day
+            type: INTEGER
+        tableName: organisation_units_relations
+- changeSet:
+    id: 1798220926666-97
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_day
+            type: INTEGER
+        tableName: other_events
+- changeSet:
+    id: 1798220926666-98
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_month
+            type: INTEGER
+        tableName: person_names
+- changeSet:
+    id: 1798220926666-99
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_month
+            type: INTEGER
+        tableName: prizes
+- changeSet:
+    id: 1798220926666-100
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: issue_date_month
+            type: INTEGER
+        tableName: assessment_rulebooks
+- changeSet:
+    id: 1798220926666-101
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: assessment_date_to_year
+            type: INTEGER
+        tableName: commissions
+- changeSet:
+    id: 1798220926666-102
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_awarded_year
+            type: INTEGER
+        tableName: fundings
+- changeSet:
+    id: 1798220926666-103
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_dissolved_year
+            type: INTEGER
+        tableName: organisation_units
+- changeSet:
+    id: 1798220926666-104
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_day
+            type: INTEGER
+        tableName: person_document_contribution
+- changeSet:
+    id: 1798220926666-105
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_year
+            type: INTEGER
+        tableName: organisation_unit_project_contributions
+- changeSet:
+    id: 1798220926666-106
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_year
+            type: INTEGER
+        tableName: person_event_contributions
+- changeSet:
+    id: 1798220926666-107
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_year
+            type: INTEGER
+        tableName: person_funding_call_contributions
+- changeSet:
+    id: 1798220926666-108
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_year
+            type: INTEGER
+        tableName: person_journal_contributions
+- changeSet:
+    id: 1798220926666-109
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_year
+            type: INTEGER
+        tableName: person_project_contribution
+- changeSet:
+    id: 1798220926666-110
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_year
+            type: INTEGER
+        tableName: projects
+- changeSet:
+    id: 1798220926666-111
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_day
+            type: INTEGER
+        tableName: funding_calls
+- changeSet:
+    id: 1798220926666-112
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_day
+            type: INTEGER
+        tableName: funding_programs
+- changeSet:
+    id: 1798220926666-113
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_day
+            type: INTEGER
+        tableName: organisation_unit_contributions
+- changeSet:
+    id: 1798220926666-114
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_day
+            type: INTEGER
+        tableName: person_contributions
+- changeSet:
+    id: 1798220926666-115
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_month
+            type: INTEGER
+        tableName: conferences
+- changeSet:
+    id: 1798220926666-116
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_month
+            type: INTEGER
+        tableName: courses
+- changeSet:
+    id: 1798220926666-117
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_month
+            type: INTEGER
+        tableName: educations
+- changeSet:
+    id: 1798220926666-118
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_month
+            type: INTEGER
+        tableName: employments
+- changeSet:
+    id: 1798220926666-119
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_month
+            type: INTEGER
+        tableName: entity_indicators
+- changeSet:
+    id: 1798220926666-120
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_month
+            type: INTEGER
+        tableName: exhibitions
+- changeSet:
+    id: 1798220926666-121
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_month
+            type: INTEGER
+        tableName: involvements
+- changeSet:
+    id: 1798220926666-122
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_month
+            type: INTEGER
+        tableName: memberships
+- changeSet:
+    id: 1798220926666-123
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_month
+            type: INTEGER
+        tableName: organisation_units_relations
+- changeSet:
+    id: 1798220926666-124
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_month
+            type: INTEGER
+        tableName: other_events
+- changeSet:
+    id: 1798220926666-125
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_year
+            type: INTEGER
+        tableName: person_names
+- changeSet:
+    id: 1798220926666-126
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_year
+            type: INTEGER
+        tableName: prizes
+- changeSet:
+    id: 1798220926666-127
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: issue_date_year
+            type: INTEGER
+        tableName: assessment_rulebooks
+- changeSet:
+    id: 1798220926666-128
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_established_day
+            type: INTEGER
+        tableName: organisation_units
+- changeSet:
+    id: 1798220926666-129
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_day
+            type: INTEGER
+        tableName: fundings
+- changeSet:
+    id: 1798220926666-130
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_month
+            type: INTEGER
+        tableName: person_document_contribution
+- changeSet:
+    id: 1798220926666-131
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_day
+            type: INTEGER
+        tableName: organisation_unit_project_contributions
+- changeSet:
+    id: 1798220926666-132
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_day
+            type: INTEGER
+        tableName: person_event_contributions
+- changeSet:
+    id: 1798220926666-133
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_day
+            type: INTEGER
+        tableName: person_funding_call_contributions
+- changeSet:
+    id: 1798220926666-134
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_day
+            type: INTEGER
+        tableName: person_journal_contributions
+- changeSet:
+    id: 1798220926666-135
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_day
+            type: INTEGER
+        tableName: person_project_contribution
+- changeSet:
+    id: 1798220926666-136
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_day
+            type: INTEGER
+        tableName: projects
+- changeSet:
+    id: 1798220926666-137
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_month
+            type: INTEGER
+        tableName: funding_calls
+- changeSet:
+    id: 1798220926666-138
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_month
+            type: INTEGER
+        tableName: funding_programs
+- changeSet:
+    id: 1798220926666-139
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_month
+            type: INTEGER
+        tableName: organisation_unit_contributions
+- changeSet:
+    id: 1798220926666-140
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_month
+            type: INTEGER
+        tableName: person_contributions
+- changeSet:
+    id: 1798220926666-141
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_year
+            type: INTEGER
+        tableName: conferences
+- changeSet:
+    id: 1798220926666-142
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_year
+            type: INTEGER
+        tableName: courses
+- changeSet:
+    id: 1798220926666-143
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_year
+            type: INTEGER
+        tableName: educations
+- changeSet:
+    id: 1798220926666-144
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_year
+            type: INTEGER
+        tableName: employments
+- changeSet:
+    id: 1798220926666-145
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_year
+            type: INTEGER
+        tableName: entity_indicators
+- changeSet:
+    id: 1798220926666-146
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_year
+            type: INTEGER
+        tableName: exhibitions
+- changeSet:
+    id: 1798220926666-147
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_year
+            type: INTEGER
+        tableName: involvements
+- changeSet:
+    id: 1798220926666-148
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_year
+            type: INTEGER
+        tableName: memberships
+- changeSet:
+    id: 1798220926666-149
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_year
+            type: INTEGER
+        tableName: organisation_units_relations
+- changeSet:
+    id: 1798220926666-150
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_year
+            type: INTEGER
+        tableName: other_events
+- changeSet:
+    id: 1798220926666-151
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_established_month
+            type: INTEGER
+        tableName: organisation_units
+- changeSet:
+    id: 1798220926666-152
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_month
+            type: INTEGER
+        tableName: fundings
+- changeSet:
+    id: 1798220926666-153
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_year
+            type: INTEGER
+        tableName: person_document_contribution
+- changeSet:
+    id: 1798220926666-154
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_month
+            type: INTEGER
+        tableName: organisation_unit_project_contributions
+- changeSet:
+    id: 1798220926666-155
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_month
+            type: INTEGER
+        tableName: person_event_contributions
+- changeSet:
+    id: 1798220926666-156
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_month
+            type: INTEGER
+        tableName: person_funding_call_contributions
+- changeSet:
+    id: 1798220926666-157
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_month
+            type: INTEGER
+        tableName: person_journal_contributions
+- changeSet:
+    id: 1798220926666-158
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_month
+            type: INTEGER
+        tableName: person_project_contribution
+- changeSet:
+    id: 1798220926666-159
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_month
+            type: INTEGER
+        tableName: projects
+- changeSet:
+    id: 1798220926666-160
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_year
+            type: INTEGER
+        tableName: funding_calls
+- changeSet:
+    id: 1798220926666-161
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_year
+            type: INTEGER
+        tableName: funding_programs
+- changeSet:
+    id: 1798220926666-162
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_year
+            type: INTEGER
+        tableName: organisation_unit_contributions
+- changeSet:
+    id: 1798220926666-163
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_year
+            type: INTEGER
+        tableName: person_contributions
+- changeSet:
+    id: 1798220926666-164
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_established_year
+            type: INTEGER
+        tableName: organisation_units
+- changeSet:
+    id: 1798220926666-165
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_year
+            type: INTEGER
+        tableName: fundings
+- changeSet:
+    id: 1798220926666-166
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_day
+            type: INTEGER
+        tableName: person_document_contribution
+- changeSet:
+    id: 1798220926666-167
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_year
+            type: INTEGER
+        tableName: organisation_unit_project_contributions
+- changeSet:
+    id: 1798220926666-168
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_year
+            type: INTEGER
+        tableName: person_event_contributions
+- changeSet:
+    id: 1798220926666-169
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_year
+            type: INTEGER
+        tableName: person_funding_call_contributions
+- changeSet:
+    id: 1798220926666-170
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_year
+            type: INTEGER
+        tableName: person_journal_contributions
+- changeSet:
+    id: 1798220926666-171
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_year
+            type: INTEGER
+        tableName: person_project_contribution
+- changeSet:
+    id: 1798220926666-172
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_year
+            type: INTEGER
+        tableName: projects
+- changeSet:
+    id: 1798220926666-173
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_submitted_day
+            type: INTEGER
+        tableName: fundings
+- changeSet:
+    id: 1798220926666-174
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_month
+            type: INTEGER
+        tableName: person_document_contribution
+- changeSet:
+    id: 1798220926666-175
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_submitted_month
+            type: INTEGER
+        tableName: fundings
+- changeSet:
+    id: 1798220926666-176
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_year
+            type: INTEGER
+        tableName: person_document_contribution
+- changeSet:
+    id: 1798220926666-177
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_submitted_year
+            type: INTEGER
+        tableName: fundings
+- changeSet:
+    id: 1798220926666-178
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_day
+            type: INTEGER
+        tableName: fundings
+- changeSet:
+    id: 1798220926666-179
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_month
+            type: INTEGER
+        tableName: fundings
+- changeSet:
+    id: 1798220926666-180
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: review_date_from_day
+            type: INTEGER
+        tableName: funding_applications
+- changeSet:
+    id: 1798220926666-181
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: assessment_date_from_text
+            type: VARCHAR(255)
+        tableName: commissions
+- changeSet:
+    id: 1798220926666-182
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_text
+            type: VARCHAR(255)
+        tableName: person_names
+- changeSet:
+    id: 1798220926666-183
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_year
+            type: INTEGER
+        tableName: fundings
+- changeSet:
+    id: 1798220926666-184
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: issue_date_text
+            type: VARCHAR(255)
+        tableName: assessment_rulebooks
+- changeSet:
+    id: 1798220926666-185
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: review_date_from_month
+            type: INTEGER
+        tableName: funding_applications
+- changeSet:
+    id: 1798220926666-186
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: assessment_date_to_text
+            type: VARCHAR(255)
+        tableName: commissions
+- changeSet:
+    id: 1798220926666-187
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_text
+            type: VARCHAR(255)
+        tableName: person_names
+- changeSet:
+    id: 1798220926666-188
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: review_date_from_year
+            type: INTEGER
+        tableName: funding_applications
+- changeSet:
+    id: 1798220926666-189
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_text
+            type: VARCHAR(255)
+        tableName: prizes
+- changeSet:
+    id: 1798220926666-190
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: review_date_to_day
+            type: INTEGER
+        tableName: funding_applications
+- changeSet:
+    id: 1798220926666-191
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_text
+            type: VARCHAR(255)
+        tableName: exhibitions
+- changeSet:
+    id: 1798220926666-192
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_text
+            type: VARCHAR(255)
+        tableName: funding_programs
+- changeSet:
+    id: 1798220926666-193
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_text
+            type: VARCHAR(255)
+        tableName: organisation_units_relations
+- changeSet:
+    id: 1798220926666-194
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_text
+            type: VARCHAR(255)
+        tableName: prizes
+- changeSet:
+    id: 1798220926666-195
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: review_date_to_month
+            type: INTEGER
+        tableName: funding_applications
+- changeSet:
+    id: 1798220926666-196
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_text
+            type: VARCHAR(255)
+        tableName: conferences
+- changeSet:
+    id: 1798220926666-197
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_text
+            type: VARCHAR(255)
+        tableName: funding_calls
+- changeSet:
+    id: 1798220926666-198
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_text
+            type: VARCHAR(255)
+        tableName: involvements
+- changeSet:
+    id: 1798220926666-199
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_text
+            type: VARCHAR(255)
+        tableName: other_events
+- changeSet:
+    id: 1798220926666-200
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_text
+            type: VARCHAR(255)
+        tableName: exhibitions
+- changeSet:
+    id: 1798220926666-201
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_text
+            type: VARCHAR(255)
+        tableName: funding_programs
+- changeSet:
+    id: 1798220926666-202
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_text
+            type: VARCHAR(255)
+        tableName: organisation_units_relations
+- changeSet:
+    id: 1798220926666-203
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: review_date_to_year
+            type: INTEGER
+        tableName: funding_applications
+- changeSet:
+    id: 1798220926666-204
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_text
+            type: VARCHAR(255)
+        tableName: memberships
+- changeSet:
+    id: 1798220926666-205
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_text
+            type: VARCHAR(255)
+        tableName: conferences
+- changeSet:
+    id: 1798220926666-206
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_text
+            type: VARCHAR(255)
+        tableName: funding_calls
+- changeSet:
+    id: 1798220926666-207
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_text
+            type: VARCHAR(255)
+        tableName: involvements
+- changeSet:
+    id: 1798220926666-208
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_text
+            type: VARCHAR(255)
+        tableName: other_events
+- changeSet:
+    id: 1798220926666-209
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: revised_proposal_date_day
+            type: INTEGER
+        tableName: funding_applications
+- changeSet:
+    id: 1798220926666-210
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_text
+            type: VARCHAR(255)
+        tableName: employments
+- changeSet:
+    id: 1798220926666-211
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_text
+            type: VARCHAR(255)
+        tableName: organisation_unit_contributions
+- changeSet:
+    id: 1798220926666-212
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_text
+            type: VARCHAR(255)
+        tableName: person_contributions
+- changeSet:
+    id: 1798220926666-213
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_text
+            type: VARCHAR(255)
+        tableName: projects
+- changeSet:
+    id: 1798220926666-214
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_text
+            type: VARCHAR(255)
+        tableName: memberships
+- changeSet:
+    id: 1798220926666-215
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: revised_proposal_date_month
+            type: INTEGER
+        tableName: funding_applications
+- changeSet:
+    id: 1798220926666-216
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_text
+            type: VARCHAR(255)
+        tableName: courses
+- changeSet:
+    id: 1798220926666-217
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_text
+            type: VARCHAR(255)
+        tableName: educations
+- changeSet:
+    id: 1798220926666-218
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_text
+            type: VARCHAR(255)
+        tableName: employments
+- changeSet:
+    id: 1798220926666-219
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_text
+            type: VARCHAR(255)
+        tableName: organisation_unit_contributions
+- changeSet:
+    id: 1798220926666-220
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_text
+            type: VARCHAR(255)
+        tableName: person_contributions
+- changeSet:
+    id: 1798220926666-221
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_text
+            type: VARCHAR(255)
+        tableName: projects
+- changeSet:
+    id: 1798220926666-222
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: revised_proposal_date_year
+            type: INTEGER
+        tableName: funding_applications
+- changeSet:
+    id: 1798220926666-223
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: birth_date_text
+            type: VARCHAR(255)
+        tableName: persons
+- changeSet:
+    id: 1798220926666-224
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_text
+            type: VARCHAR(255)
+        tableName: organisation_unit_project_contributions
+- changeSet:
+    id: 1798220926666-225
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_text
+            type: VARCHAR(255)
+        tableName: person_funding_call_contributions
+- changeSet:
+    id: 1798220926666-226
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_text
+            type: VARCHAR(255)
+        tableName: person_journal_contributions
+- changeSet:
+    id: 1798220926666-227
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_text
+            type: VARCHAR(255)
+        tableName: courses
+- changeSet:
+    id: 1798220926666-228
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_text
+            type: VARCHAR(255)
+        tableName: educations
+- changeSet:
+    id: 1798220926666-229
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: submission_date_day
+            type: INTEGER
+        tableName: funding_applications
+- changeSet:
+    id: 1798220926666-230
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_text
+            type: VARCHAR(255)
+        tableName: person_project_contribution
+- changeSet:
+    id: 1798220926666-231
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_text
+            type: VARCHAR(255)
+        tableName: organisation_unit_project_contributions
+- changeSet:
+    id: 1798220926666-232
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_text
+            type: VARCHAR(255)
+        tableName: person_funding_call_contributions
+- changeSet:
+    id: 1798220926666-233
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_text
+            type: VARCHAR(255)
+        tableName: person_journal_contributions
+- changeSet:
+    id: 1798220926666-234
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: submission_date_month
+            type: INTEGER
+        tableName: funding_applications
+- changeSet:
+    id: 1798220926666-235
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_text
+            type: VARCHAR(255)
+        tableName: person_event_contributions
+- changeSet:
+    id: 1798220926666-236
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_text
+            type: VARCHAR(255)
+        tableName: person_project_contribution
+- changeSet:
+    id: 1798220926666-237
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: submission_date_year
+            type: INTEGER
+        tableName: funding_applications
+- changeSet:
+    id: 1798220926666-238
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_text
+            type: VARCHAR(255)
+        tableName: person_event_contributions
+- changeSet:
+    id: 1798220926666-239
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_text
+            type: VARCHAR(255)
+        tableName: entity_indicators
+- changeSet:
+    id: 1798220926666-240
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_text
+            type: VARCHAR(255)
+        tableName: person_document_contribution
+- changeSet:
+    id: 1798220926666-241
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_text
+            type: VARCHAR(255)
+        tableName: entity_indicators
+- changeSet:
+    id: 1798220926666-242
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_text
+            type: VARCHAR(255)
+        tableName: person_document_contribution
+- changeSet:
+    id: 1798220926666-243
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: decision_date_text
+            type: VARCHAR(255)
+        tableName: funding_applications
+- changeSet:
+    id: 1798220926666-244
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_awarded_text
+            type: VARCHAR(255)
+        tableName: fundings
+- changeSet:
+    id: 1798220926666-245
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_dissolved_text
+            type: VARCHAR(255)
+        tableName: organisation_units
+- changeSet:
+    id: 1798220926666-246
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_established_text
+            type: VARCHAR(255)
+        tableName: organisation_units
+- changeSet:
+    id: 1798220926666-247
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_from_text
+            type: VARCHAR(255)
+        tableName: fundings
+- changeSet:
+    id: 1798220926666-248
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: review_date_from_text
+            type: VARCHAR(255)
+        tableName: funding_applications
+- changeSet:
+    id: 1798220926666-249
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_submitted_text
+            type: VARCHAR(255)
+        tableName: fundings
+- changeSet:
+    id: 1798220926666-250
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: review_date_to_text
+            type: VARCHAR(255)
+        tableName: funding_applications
+- changeSet:
+    id: 1798220926666-251
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: date_to_text
+            type: VARCHAR(255)
+        tableName: fundings
+- changeSet:
+    id: 1798220926666-252
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: revised_proposal_date_text
+            type: VARCHAR(255)
+        tableName: funding_applications
+- changeSet:
+    id: 1798220926666-253
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: thesis_defence_date_day
+            type: INTEGER
+        tableName: theses
+- changeSet:
+    id: 1798220926666-254
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: submission_date_text
+            type: VARCHAR(255)
+        tableName: funding_applications
+- changeSet:
+    id: 1798220926666-255
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: thesis_defence_date_month
+            type: INTEGER
+        tableName: theses
+- changeSet:
+    id: 1798220926666-256
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: thesis_defence_date_year
+            type: INTEGER
+        tableName: theses
+- changeSet:
+    id: 1798220926666-257
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: topic_acceptance_date_day
+            type: INTEGER
+        tableName: theses
+- changeSet:
+    id: 1798220926666-258
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: topic_acceptance_date_month
+            type: INTEGER
+        tableName: theses
+- changeSet:
+    id: 1798220926666-259
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: topic_acceptance_date_year
+            type: INTEGER
+        tableName: theses
+- changeSet:
+    id: 1798220926666-260
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: thesis_defence_date_text
+            type: VARCHAR(255)
+        tableName: theses
+- changeSet:
+    id: 1798220926666-261
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: topic_acceptance_date_text
+            type: VARCHAR(255)
+        tableName: theses
+- changeSet:
+    id: 1798220926666-325
+    author: milospopovic
+    changes:
+    - sql:
+        dbms: postgresql
+        stripComments: true
+        sql: |
+          UPDATE assessment_rulebooks
+          SET issue_date_year = EXTRACT(YEAR FROM issue_date)::INTEGER,
+              issue_date_month = EXTRACT(MONTH FROM issue_date)::INTEGER,
+              issue_date_day = EXTRACT(DAY FROM issue_date)::INTEGER
+          WHERE issue_date IS NOT NULL;
+
+          UPDATE commissions
+          SET assessment_date_from_year = EXTRACT(YEAR FROM assessment_date_from)::INTEGER,
+              assessment_date_from_month = EXTRACT(MONTH FROM assessment_date_from)::INTEGER,
+              assessment_date_from_day = EXTRACT(DAY FROM assessment_date_from)::INTEGER
+          WHERE assessment_date_from IS NOT NULL;
+
+          UPDATE commissions
+          SET assessment_date_to_year = EXTRACT(YEAR FROM assessment_date_to)::INTEGER,
+              assessment_date_to_month = EXTRACT(MONTH FROM assessment_date_to)::INTEGER,
+              assessment_date_to_day = EXTRACT(DAY FROM assessment_date_to)::INTEGER
+          WHERE assessment_date_to IS NOT NULL;
+
+          UPDATE conferences
+          SET date_from_year = EXTRACT(YEAR FROM date_from)::INTEGER,
+              date_from_month = EXTRACT(MONTH FROM date_from)::INTEGER,
+              date_from_day = EXTRACT(DAY FROM date_from)::INTEGER
+          WHERE date_from IS NOT NULL;
+
+          UPDATE conferences
+          SET date_to_year = EXTRACT(YEAR FROM date_to)::INTEGER,
+              date_to_month = EXTRACT(MONTH FROM date_to)::INTEGER,
+              date_to_day = EXTRACT(DAY FROM date_to)::INTEGER
+          WHERE date_to IS NOT NULL;
+
+          UPDATE courses
+          SET date_from_year = EXTRACT(YEAR FROM date_from)::INTEGER,
+              date_from_month = EXTRACT(MONTH FROM date_from)::INTEGER,
+              date_from_day = EXTRACT(DAY FROM date_from)::INTEGER
+          WHERE date_from IS NOT NULL;
+
+          UPDATE courses
+          SET date_to_year = EXTRACT(YEAR FROM date_to)::INTEGER,
+              date_to_month = EXTRACT(MONTH FROM date_to)::INTEGER,
+              date_to_day = EXTRACT(DAY FROM date_to)::INTEGER
+          WHERE date_to IS NOT NULL;
+
+          UPDATE educations
+          SET date_from_year = EXTRACT(YEAR FROM date_from)::INTEGER,
+              date_from_month = EXTRACT(MONTH FROM date_from)::INTEGER,
+              date_from_day = EXTRACT(DAY FROM date_from)::INTEGER
+          WHERE date_from IS NOT NULL;
+
+          UPDATE educations
+          SET date_to_year = EXTRACT(YEAR FROM date_to)::INTEGER,
+              date_to_month = EXTRACT(MONTH FROM date_to)::INTEGER,
+              date_to_day = EXTRACT(DAY FROM date_to)::INTEGER
+          WHERE date_to IS NOT NULL;
+
+          UPDATE employments
+          SET date_from_year = EXTRACT(YEAR FROM date_from)::INTEGER,
+              date_from_month = EXTRACT(MONTH FROM date_from)::INTEGER,
+              date_from_day = EXTRACT(DAY FROM date_from)::INTEGER
+          WHERE date_from IS NOT NULL;
+
+          UPDATE employments
+          SET date_to_year = EXTRACT(YEAR FROM date_to)::INTEGER,
+              date_to_month = EXTRACT(MONTH FROM date_to)::INTEGER,
+              date_to_day = EXTRACT(DAY FROM date_to)::INTEGER
+          WHERE date_to IS NOT NULL;
+
+          UPDATE entity_indicators
+          SET date_from_year = EXTRACT(YEAR FROM from_date)::INTEGER,
+              date_from_month = EXTRACT(MONTH FROM from_date)::INTEGER,
+              date_from_day = EXTRACT(DAY FROM from_date)::INTEGER
+          WHERE from_date IS NOT NULL;
+
+          UPDATE entity_indicators
+          SET date_to_year = EXTRACT(YEAR FROM to_date)::INTEGER,
+              date_to_month = EXTRACT(MONTH FROM to_date)::INTEGER,
+              date_to_day = EXTRACT(DAY FROM to_date)::INTEGER
+          WHERE to_date IS NOT NULL;
+
+          UPDATE exhibitions
+          SET date_from_year = EXTRACT(YEAR FROM date_from)::INTEGER,
+              date_from_month = EXTRACT(MONTH FROM date_from)::INTEGER,
+              date_from_day = EXTRACT(DAY FROM date_from)::INTEGER
+          WHERE date_from IS NOT NULL;
+
+          UPDATE exhibitions
+          SET date_to_year = EXTRACT(YEAR FROM date_to)::INTEGER,
+              date_to_month = EXTRACT(MONTH FROM date_to)::INTEGER,
+              date_to_day = EXTRACT(DAY FROM date_to)::INTEGER
+          WHERE date_to IS NOT NULL;
+
+          UPDATE funding_applications
+          SET decision_date_year = EXTRACT(YEAR FROM decision_date)::INTEGER,
+              decision_date_month = EXTRACT(MONTH FROM decision_date)::INTEGER,
+              decision_date_day = EXTRACT(DAY FROM decision_date)::INTEGER
+          WHERE decision_date IS NOT NULL;
+
+          UPDATE funding_applications
+          SET review_date_from_year = EXTRACT(YEAR FROM review_date_from)::INTEGER,
+              review_date_from_month = EXTRACT(MONTH FROM review_date_from)::INTEGER,
+              review_date_from_day = EXTRACT(DAY FROM review_date_from)::INTEGER
+          WHERE review_date_from IS NOT NULL;
+
+          UPDATE funding_applications
+          SET review_date_to_year = EXTRACT(YEAR FROM review_date_to)::INTEGER,
+              review_date_to_month = EXTRACT(MONTH FROM review_date_to)::INTEGER,
+              review_date_to_day = EXTRACT(DAY FROM review_date_to)::INTEGER
+          WHERE review_date_to IS NOT NULL;
+
+          UPDATE funding_applications
+          SET revised_proposal_date_year = EXTRACT(YEAR FROM revised_proposal_date)::INTEGER,
+              revised_proposal_date_month = EXTRACT(MONTH FROM revised_proposal_date)::INTEGER,
+              revised_proposal_date_day = EXTRACT(DAY FROM revised_proposal_date)::INTEGER
+          WHERE revised_proposal_date IS NOT NULL;
+
+          UPDATE funding_applications
+          SET submission_date_year = EXTRACT(YEAR FROM submission_date)::INTEGER,
+              submission_date_month = EXTRACT(MONTH FROM submission_date)::INTEGER,
+              submission_date_day = EXTRACT(DAY FROM submission_date)::INTEGER
+          WHERE submission_date IS NOT NULL;
+
+          UPDATE funding_calls
+          SET date_from_year = EXTRACT(YEAR FROM date_from)::INTEGER,
+              date_from_month = EXTRACT(MONTH FROM date_from)::INTEGER,
+              date_from_day = EXTRACT(DAY FROM date_from)::INTEGER
+          WHERE date_from IS NOT NULL;
+
+          UPDATE funding_calls
+          SET date_to_year = EXTRACT(YEAR FROM date_to)::INTEGER,
+              date_to_month = EXTRACT(MONTH FROM date_to)::INTEGER,
+              date_to_day = EXTRACT(DAY FROM date_to)::INTEGER
+          WHERE date_to IS NOT NULL;
+
+          UPDATE funding_programs
+          SET date_from_year = EXTRACT(YEAR FROM date_from)::INTEGER,
+              date_from_month = EXTRACT(MONTH FROM date_from)::INTEGER,
+              date_from_day = EXTRACT(DAY FROM date_from)::INTEGER
+          WHERE date_from IS NOT NULL;
+
+          UPDATE funding_programs
+          SET date_to_year = EXTRACT(YEAR FROM date_to)::INTEGER,
+              date_to_month = EXTRACT(MONTH FROM date_to)::INTEGER,
+              date_to_day = EXTRACT(DAY FROM date_to)::INTEGER
+          WHERE date_to IS NOT NULL;
+
+          UPDATE fundings
+          SET date_awarded_year = EXTRACT(YEAR FROM date_awarded)::INTEGER,
+              date_awarded_month = EXTRACT(MONTH FROM date_awarded)::INTEGER,
+              date_awarded_day = EXTRACT(DAY FROM date_awarded)::INTEGER
+          WHERE date_awarded IS NOT NULL;
+
+          UPDATE fundings
+          SET date_from_year = EXTRACT(YEAR FROM date_from)::INTEGER,
+              date_from_month = EXTRACT(MONTH FROM date_from)::INTEGER,
+              date_from_day = EXTRACT(DAY FROM date_from)::INTEGER
+          WHERE date_from IS NOT NULL;
+
+          UPDATE fundings
+          SET date_submitted_year = EXTRACT(YEAR FROM date_submitted)::INTEGER,
+              date_submitted_month = EXTRACT(MONTH FROM date_submitted)::INTEGER,
+              date_submitted_day = EXTRACT(DAY FROM date_submitted)::INTEGER
+          WHERE date_submitted IS NOT NULL;
+
+          UPDATE fundings
+          SET date_to_year = EXTRACT(YEAR FROM date_to)::INTEGER,
+              date_to_month = EXTRACT(MONTH FROM date_to)::INTEGER,
+              date_to_day = EXTRACT(DAY FROM date_to)::INTEGER
+          WHERE date_to IS NOT NULL;
+
+          UPDATE involvements
+          SET date_from_year = EXTRACT(YEAR FROM date_from)::INTEGER,
+              date_from_month = EXTRACT(MONTH FROM date_from)::INTEGER,
+              date_from_day = EXTRACT(DAY FROM date_from)::INTEGER
+          WHERE date_from IS NOT NULL;
+
+          UPDATE involvements
+          SET date_to_year = EXTRACT(YEAR FROM date_to)::INTEGER,
+              date_to_month = EXTRACT(MONTH FROM date_to)::INTEGER,
+              date_to_day = EXTRACT(DAY FROM date_to)::INTEGER
+          WHERE date_to IS NOT NULL;
+
+          UPDATE memberships
+          SET date_from_year = EXTRACT(YEAR FROM date_from)::INTEGER,
+              date_from_month = EXTRACT(MONTH FROM date_from)::INTEGER,
+              date_from_day = EXTRACT(DAY FROM date_from)::INTEGER
+          WHERE date_from IS NOT NULL;
+
+          UPDATE memberships
+          SET date_to_year = EXTRACT(YEAR FROM date_to)::INTEGER,
+              date_to_month = EXTRACT(MONTH FROM date_to)::INTEGER,
+              date_to_day = EXTRACT(DAY FROM date_to)::INTEGER
+          WHERE date_to IS NOT NULL;
+
+          UPDATE organisation_unit_contributions
+          SET date_from_year = EXTRACT(YEAR FROM date_from)::INTEGER,
+              date_from_month = EXTRACT(MONTH FROM date_from)::INTEGER,
+              date_from_day = EXTRACT(DAY FROM date_from)::INTEGER
+          WHERE date_from IS NOT NULL;
+
+          UPDATE organisation_unit_contributions
+          SET date_to_year = EXTRACT(YEAR FROM date_to)::INTEGER,
+              date_to_month = EXTRACT(MONTH FROM date_to)::INTEGER,
+              date_to_day = EXTRACT(DAY FROM date_to)::INTEGER
+          WHERE date_to IS NOT NULL;
+
+          UPDATE organisation_unit_project_contributions
+          SET date_from_year = EXTRACT(YEAR FROM date_from)::INTEGER,
+              date_from_month = EXTRACT(MONTH FROM date_from)::INTEGER,
+              date_from_day = EXTRACT(DAY FROM date_from)::INTEGER
+          WHERE date_from IS NOT NULL;
+
+          UPDATE organisation_unit_project_contributions
+          SET date_to_year = EXTRACT(YEAR FROM date_to)::INTEGER,
+              date_to_month = EXTRACT(MONTH FROM date_to)::INTEGER,
+              date_to_day = EXTRACT(DAY FROM date_to)::INTEGER
+          WHERE date_to IS NOT NULL;
+
+          UPDATE organisation_units
+          SET date_dissolved_year = EXTRACT(YEAR FROM date_dissolved)::INTEGER,
+              date_dissolved_month = EXTRACT(MONTH FROM date_dissolved)::INTEGER,
+              date_dissolved_day = EXTRACT(DAY FROM date_dissolved)::INTEGER
+          WHERE date_dissolved IS NOT NULL;
+
+          UPDATE organisation_units
+          SET date_established_year = EXTRACT(YEAR FROM date_established)::INTEGER,
+              date_established_month = EXTRACT(MONTH FROM date_established)::INTEGER,
+              date_established_day = EXTRACT(DAY FROM date_established)::INTEGER
+          WHERE date_established IS NOT NULL;
+
+          UPDATE organisation_units_relations
+          SET date_from_year = EXTRACT(YEAR FROM date_from)::INTEGER,
+              date_from_month = EXTRACT(MONTH FROM date_from)::INTEGER,
+              date_from_day = EXTRACT(DAY FROM date_from)::INTEGER
+          WHERE date_from IS NOT NULL;
+
+          UPDATE organisation_units_relations
+          SET date_to_year = EXTRACT(YEAR FROM date_to)::INTEGER,
+              date_to_month = EXTRACT(MONTH FROM date_to)::INTEGER,
+              date_to_day = EXTRACT(DAY FROM date_to)::INTEGER
+          WHERE date_to IS NOT NULL;
+
+          UPDATE other_events
+          SET date_from_year = EXTRACT(YEAR FROM date_from)::INTEGER,
+              date_from_month = EXTRACT(MONTH FROM date_from)::INTEGER,
+              date_from_day = EXTRACT(DAY FROM date_from)::INTEGER
+          WHERE date_from IS NOT NULL;
+
+          UPDATE other_events
+          SET date_to_year = EXTRACT(YEAR FROM date_to)::INTEGER,
+              date_to_month = EXTRACT(MONTH FROM date_to)::INTEGER,
+              date_to_day = EXTRACT(DAY FROM date_to)::INTEGER
+          WHERE date_to IS NOT NULL;
+
+          UPDATE person_contributions
+          SET date_from_year = EXTRACT(YEAR FROM date_from)::INTEGER,
+              date_from_month = EXTRACT(MONTH FROM date_from)::INTEGER,
+              date_from_day = EXTRACT(DAY FROM date_from)::INTEGER
+          WHERE date_from IS NOT NULL;
+
+          UPDATE person_contributions
+          SET date_to_year = EXTRACT(YEAR FROM date_to)::INTEGER,
+              date_to_month = EXTRACT(MONTH FROM date_to)::INTEGER,
+              date_to_day = EXTRACT(DAY FROM date_to)::INTEGER
+          WHERE date_to IS NOT NULL;
+
+          UPDATE person_document_contribution
+          SET date_from_year = EXTRACT(YEAR FROM date_from)::INTEGER,
+              date_from_month = EXTRACT(MONTH FROM date_from)::INTEGER,
+              date_from_day = EXTRACT(DAY FROM date_from)::INTEGER
+          WHERE date_from IS NOT NULL;
+
+          UPDATE person_document_contribution
+          SET date_to_year = EXTRACT(YEAR FROM date_to)::INTEGER,
+              date_to_month = EXTRACT(MONTH FROM date_to)::INTEGER,
+              date_to_day = EXTRACT(DAY FROM date_to)::INTEGER
+          WHERE date_to IS NOT NULL;
+
+          UPDATE person_event_contributions
+          SET date_from_year = EXTRACT(YEAR FROM date_from)::INTEGER,
+              date_from_month = EXTRACT(MONTH FROM date_from)::INTEGER,
+              date_from_day = EXTRACT(DAY FROM date_from)::INTEGER
+          WHERE date_from IS NOT NULL;
+
+          UPDATE person_event_contributions
+          SET date_to_year = EXTRACT(YEAR FROM date_to)::INTEGER,
+              date_to_month = EXTRACT(MONTH FROM date_to)::INTEGER,
+              date_to_day = EXTRACT(DAY FROM date_to)::INTEGER
+          WHERE date_to IS NOT NULL;
+
+          UPDATE person_funding_call_contributions
+          SET date_from_year = EXTRACT(YEAR FROM date_from)::INTEGER,
+              date_from_month = EXTRACT(MONTH FROM date_from)::INTEGER,
+              date_from_day = EXTRACT(DAY FROM date_from)::INTEGER
+          WHERE date_from IS NOT NULL;
+
+          UPDATE person_funding_call_contributions
+          SET date_to_year = EXTRACT(YEAR FROM date_to)::INTEGER,
+              date_to_month = EXTRACT(MONTH FROM date_to)::INTEGER,
+              date_to_day = EXTRACT(DAY FROM date_to)::INTEGER
+          WHERE date_to IS NOT NULL;
+
+          UPDATE person_journal_contributions
+          SET date_from_year = EXTRACT(YEAR FROM date_from)::INTEGER,
+              date_from_month = EXTRACT(MONTH FROM date_from)::INTEGER,
+              date_from_day = EXTRACT(DAY FROM date_from)::INTEGER
+          WHERE date_from IS NOT NULL;
+
+          UPDATE person_journal_contributions
+          SET date_to_year = EXTRACT(YEAR FROM date_to)::INTEGER,
+              date_to_month = EXTRACT(MONTH FROM date_to)::INTEGER,
+              date_to_day = EXTRACT(DAY FROM date_to)::INTEGER
+          WHERE date_to IS NOT NULL;
+
+          UPDATE person_names
+          SET date_from_year = EXTRACT(YEAR FROM date_from)::INTEGER,
+              date_from_month = EXTRACT(MONTH FROM date_from)::INTEGER,
+              date_from_day = EXTRACT(DAY FROM date_from)::INTEGER
+          WHERE date_from IS NOT NULL;
+
+          UPDATE person_names
+          SET date_to_year = EXTRACT(YEAR FROM date_to)::INTEGER,
+              date_to_month = EXTRACT(MONTH FROM date_to)::INTEGER,
+              date_to_day = EXTRACT(DAY FROM date_to)::INTEGER
+          WHERE date_to IS NOT NULL;
+
+          UPDATE person_project_contribution
+          SET date_from_year = EXTRACT(YEAR FROM date_from)::INTEGER,
+              date_from_month = EXTRACT(MONTH FROM date_from)::INTEGER,
+              date_from_day = EXTRACT(DAY FROM date_from)::INTEGER
+          WHERE date_from IS NOT NULL;
+
+          UPDATE person_project_contribution
+          SET date_to_year = EXTRACT(YEAR FROM date_to)::INTEGER,
+              date_to_month = EXTRACT(MONTH FROM date_to)::INTEGER,
+              date_to_day = EXTRACT(DAY FROM date_to)::INTEGER
+          WHERE date_to IS NOT NULL;
+
+          UPDATE persons
+          SET birth_date_year = EXTRACT(YEAR FROM birth_date)::INTEGER,
+              birth_date_month = EXTRACT(MONTH FROM birth_date)::INTEGER,
+              birth_date_day = EXTRACT(DAY FROM birth_date)::INTEGER
+          WHERE birth_date IS NOT NULL;
+
+          UPDATE prizes
+          SET date_from_year = EXTRACT(YEAR FROM "date")::INTEGER,
+              date_from_month = EXTRACT(MONTH FROM "date")::INTEGER,
+              date_from_day = EXTRACT(DAY FROM "date")::INTEGER
+          WHERE "date" IS NOT NULL;
+
+          UPDATE prizes
+          SET date_to_year = EXTRACT(YEAR FROM end_date)::INTEGER,
+              date_to_month = EXTRACT(MONTH FROM end_date)::INTEGER,
+              date_to_day = EXTRACT(DAY FROM end_date)::INTEGER
+          WHERE end_date IS NOT NULL;
+
+          UPDATE projects
+          SET date_from_year = EXTRACT(YEAR FROM date_from)::INTEGER,
+              date_from_month = EXTRACT(MONTH FROM date_from)::INTEGER,
+              date_from_day = EXTRACT(DAY FROM date_from)::INTEGER
+          WHERE date_from IS NOT NULL;
+
+          UPDATE projects
+          SET date_to_year = EXTRACT(YEAR FROM date_to)::INTEGER,
+              date_to_month = EXTRACT(MONTH FROM date_to)::INTEGER,
+              date_to_day = EXTRACT(DAY FROM date_to)::INTEGER
+          WHERE date_to IS NOT NULL;
+
+          UPDATE theses
+          SET thesis_defence_date_year = EXTRACT(YEAR FROM thesis_defence_date)::INTEGER,
+              thesis_defence_date_month = EXTRACT(MONTH FROM thesis_defence_date)::INTEGER,
+              thesis_defence_date_day = EXTRACT(DAY FROM thesis_defence_date)::INTEGER
+          WHERE thesis_defence_date IS NOT NULL;
+
+          UPDATE theses
+          SET topic_acceptance_date_year = EXTRACT(YEAR FROM topic_acceptance_date)::INTEGER,
+              topic_acceptance_date_month = EXTRACT(MONTH FROM topic_acceptance_date)::INTEGER,
+              topic_acceptance_date_day = EXTRACT(DAY FROM topic_acceptance_date)::INTEGER
+          WHERE topic_acceptance_date IS NOT NULL;
+- changeSet:
+    id: 1798220926666-2
+    author: milospopovic (generated)
+    changes:
+    - dropIndex:
+        indexName: idx_entity_type_category_source_fromdate
+        tableName: entity_indicators
+- changeSet:
+    id: 1798220926666-4
+    author: milospopovic (generated)
+    changes:
+    - dropIndex:
+        indexName: idx_entity_type_pubseries_source_date_category
+        tableName: entity_indicators
+- changeSet:
+    id: 1798220926666-6
+    author: milospopovic (generated)
+    changes:
+    - dropIndex:
+        indexName: idx_entity_type_pubseries_source_from_to
+        tableName: entity_indicators
+- changeSet:
+    id: 1798220926666-8
+    author: milospopovic (generated)
+    changes:
+    - dropIndex:
+        indexName: idx_entity_type_pubseries_source_fromdate
+        tableName: entity_indicators
+- changeSet:
+    id: 1798220926666-262
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: assessment_date_from
+        tableName: commissions
+- changeSet:
+    id: 1798220926666-263
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: assessment_date_to
+        tableName: commissions
+- changeSet:
+    id: 1798220926666-264
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: birth_date
+        tableName: persons
+- changeSet:
+    id: 1798220926666-265
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date
+        tableName: prizes
+- changeSet:
+    id: 1798220926666-266
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date_awarded
+        tableName: fundings
+- changeSet:
+    id: 1798220926666-267
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date_dissolved
+        tableName: organisation_units
+- changeSet:
+    id: 1798220926666-268
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date_established
+        tableName: organisation_units
+- changeSet:
+    id: 1798220926666-269
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date_from
+        tableName: conferences
+- changeSet:
+    id: 1798220926666-270
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date_from
+        tableName: courses
+- changeSet:
+    id: 1798220926666-271
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date_from
+        tableName: educations
+- changeSet:
+    id: 1798220926666-272
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date_from
+        tableName: employments
+- changeSet:
+    id: 1798220926666-273
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date_from
+        tableName: exhibitions
+- changeSet:
+    id: 1798220926666-274
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date_from
+        tableName: funding_calls
+- changeSet:
+    id: 1798220926666-275
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date_from
+        tableName: funding_programs
+- changeSet:
+    id: 1798220926666-276
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date_from
+        tableName: fundings
+- changeSet:
+    id: 1798220926666-277
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date_from
+        tableName: involvements
+- changeSet:
+    id: 1798220926666-278
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date_from
+        tableName: memberships
+- changeSet:
+    id: 1798220926666-279
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date_from
+        tableName: organisation_unit_contributions
+- changeSet:
+    id: 1798220926666-280
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date_from
+        tableName: organisation_unit_project_contributions
+- changeSet:
+    id: 1798220926666-281
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date_from
+        tableName: organisation_units_relations
+- changeSet:
+    id: 1798220926666-282
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date_from
+        tableName: other_events
+- changeSet:
+    id: 1798220926666-283
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date_from
+        tableName: person_contributions
+- changeSet:
+    id: 1798220926666-284
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date_from
+        tableName: person_document_contribution
+- changeSet:
+    id: 1798220926666-285
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date_from
+        tableName: person_event_contributions
+- changeSet:
+    id: 1798220926666-286
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date_from
+        tableName: person_funding_call_contributions
+- changeSet:
+    id: 1798220926666-287
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date_from
+        tableName: person_journal_contributions
+- changeSet:
+    id: 1798220926666-288
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date_from
+        tableName: person_names
+- changeSet:
+    id: 1798220926666-289
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date_from
+        tableName: person_project_contribution
+- changeSet:
+    id: 1798220926666-290
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date_from
+        tableName: projects
+- changeSet:
+    id: 1798220926666-291
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date_submitted
+        tableName: fundings
+- changeSet:
+    id: 1798220926666-292
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date_to
+        tableName: conferences
+- changeSet:
+    id: 1798220926666-293
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date_to
+        tableName: courses
+- changeSet:
+    id: 1798220926666-294
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date_to
+        tableName: educations
+- changeSet:
+    id: 1798220926666-295
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date_to
+        tableName: employments
+- changeSet:
+    id: 1798220926666-296
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date_to
+        tableName: exhibitions
+- changeSet:
+    id: 1798220926666-297
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date_to
+        tableName: funding_calls
+- changeSet:
+    id: 1798220926666-298
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date_to
+        tableName: funding_programs
+- changeSet:
+    id: 1798220926666-299
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date_to
+        tableName: fundings
+- changeSet:
+    id: 1798220926666-300
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date_to
+        tableName: involvements
+- changeSet:
+    id: 1798220926666-301
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date_to
+        tableName: memberships
+- changeSet:
+    id: 1798220926666-302
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date_to
+        tableName: organisation_unit_contributions
+- changeSet:
+    id: 1798220926666-303
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date_to
+        tableName: organisation_unit_project_contributions
+- changeSet:
+    id: 1798220926666-304
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date_to
+        tableName: organisation_units_relations
+- changeSet:
+    id: 1798220926666-305
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date_to
+        tableName: other_events
+- changeSet:
+    id: 1798220926666-306
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date_to
+        tableName: person_contributions
+- changeSet:
+    id: 1798220926666-307
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date_to
+        tableName: person_document_contribution
+- changeSet:
+    id: 1798220926666-308
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date_to
+        tableName: person_event_contributions
+- changeSet:
+    id: 1798220926666-309
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date_to
+        tableName: person_funding_call_contributions
+- changeSet:
+    id: 1798220926666-310
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date_to
+        tableName: person_journal_contributions
+- changeSet:
+    id: 1798220926666-311
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date_to
+        tableName: person_names
+- changeSet:
+    id: 1798220926666-312
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date_to
+        tableName: person_project_contribution
+- changeSet:
+    id: 1798220926666-313
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: date_to
+        tableName: projects
+- changeSet:
+    id: 1798220926666-314
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: decision_date
+        tableName: funding_applications
+- changeSet:
+    id: 1798220926666-315
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: end_date
+        tableName: prizes
+- changeSet:
+    id: 1798220926666-316
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: issue_date
+        tableName: assessment_rulebooks
+- changeSet:
+    id: 1798220926666-317
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: review_date_from
+        tableName: funding_applications
+- changeSet:
+    id: 1798220926666-318
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: review_date_to
+        tableName: funding_applications
+- changeSet:
+    id: 1798220926666-319
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: revised_proposal_date
+        tableName: funding_applications
+- changeSet:
+    id: 1798220926666-320
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: submission_date
+        tableName: funding_applications
+- changeSet:
+    id: 1798220926666-321
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: thesis_defence_date
+        tableName: theses
+- changeSet:
+    id: 1798220926666-322
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: topic_acceptance_date
+        tableName: theses
+- changeSet:
+    id: 1798220926666-323
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: from_date
+        tableName: entity_indicators
+- changeSet:
+    id: 1798220926666-324
+    author: milospopovic (generated)
+    changes:
+    - dropColumn:
+        columnName: to_date
+        tableName: entity_indicators
+- changeSet:
+    id: 1798220926666-1
+    author: milospopovic (generated)
+    changes:
+    - dropDefaultValue:
+        columnDataType: boolean
+        columnName: is_mandatory_after_migration
+        tableName: data_quality_fixator_pipeline
+- changeSet:
+    id: 1798220926666-3
+    author: milospopovic (generated)
+    changes:
+    - createIndex:
+        columns:
+        - column:
+            name: entity_type
+        - column:
+            name: category_identifier
+        - column:
+            name: source
+        - column:
+            name: date_from_year
+        indexName: idx_entity_type_category_source_fromdate
+        tableName: entity_indicators
+        unique: false
+- changeSet:
+    id: 1798220926666-5
+    author: milospopovic (generated)
+    changes:
+    - createIndex:
+        columns:
+        - column:
+            name: entity_type
+        - column:
+            name: publication_series_id
+        - column:
+            name: source
+        - column:
+            name: date_from_year
+        - column:
+            name: category_identifier
+        indexName: idx_entity_type_pubseries_source_date_category
+        tableName: entity_indicators
+        unique: false
+- changeSet:
+    id: 1798220926666-7
+    author: milospopovic (generated)
+    changes:
+    - createIndex:
+        columns:
+        - column:
+            name: entity_type
+        - column:
+            name: publication_series_id
+        - column:
+            name: source
+        - column:
+            name: date_from_year
+        - column:
+            name: date_to_year
+        indexName: idx_entity_type_pubseries_source_from_to
+        tableName: entity_indicators
+        unique: false
+- changeSet:
+    id: 1798220926666-9
+    author: milospopovic (generated)
+    changes:
+    - createIndex:
+        columns:
+        - column:
+            name: entity_type
+        - column:
+            name: publication_series_id
+        - column:
+            name: source
+        - column:
+            name: date_from_year
+        indexName: idx_entity_type_pubseries_source_fromdate
+        tableName: entity_indicators
+        unique: false
+
