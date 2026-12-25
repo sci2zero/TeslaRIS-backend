@@ -20,6 +20,12 @@ public interface PersonResearchInfrastructureContributionRepository
         "FROM PersonResearchInfrastructureContribution c WHERE c.person.id = :personId")
     List<Integer> findResearchInfrastructureIdsByPersonId(Integer personId);
 
+    @Query("SELECT c FROM PersonResearchInfrastructureContribution c " +
+        "JOIN c.researchInfrastructure ri " +
+        "WHERE c.person.id = :personId AND ri.deleted = false " +
+        "ORDER BY c.dateFrom DESC NULLS LAST, c.id DESC")
+    List<PersonResearchInfrastructureContribution> findAllForPerson(Integer personId);
+
     List<PersonResearchInfrastructureContribution>
     findAllByResearchInfrastructureIdOrderByOrderNumberAsc(Integer researchInfrastructureId);
 

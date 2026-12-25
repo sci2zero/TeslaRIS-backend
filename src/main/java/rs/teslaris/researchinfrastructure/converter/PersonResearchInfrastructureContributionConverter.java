@@ -1,5 +1,6 @@
 package rs.teslaris.researchinfrastructure.converter;
 
+import java.util.Objects;
 import rs.teslaris.core.converter.commontypes.MultilingualContentConverter;
 import rs.teslaris.core.converter.commontypes.ResearchAreaConverter;
 import rs.teslaris.core.converter.document.DocumentFileConverter;
@@ -30,6 +31,14 @@ public class PersonResearchInfrastructureContributionConverter {
         dto.setIsInvitedContributor(contribution.getIsInvitedContributor());
         dto.setProofs(contribution.getProofs().stream()
             .map(DocumentFileConverter::toDTO).toList());
+
+        var researchInfrastructure = contribution.getResearchInfrastructure();
+        if (Objects.nonNull(researchInfrastructure)) {
+            dto.setResearchInfrastructureId(researchInfrastructure.getId());
+            dto.setResearchInfrastructureName(MultilingualContentConverter
+                .getMultilingualContentDTO(researchInfrastructure.getName()));
+            dto.setResearchInfrastructureKind(researchInfrastructure.getKind());
+        }
 
         return dto;
     }

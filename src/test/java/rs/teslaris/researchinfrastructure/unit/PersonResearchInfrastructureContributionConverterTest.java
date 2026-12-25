@@ -20,6 +20,8 @@ import rs.teslaris.core.model.person.PersonNameType;
 import rs.teslaris.researchinfrastructure.converter.PersonResearchInfrastructureContributionConverter;
 import rs.teslaris.researchinfrastructure.model.PersonResearchInfrastructureContribution;
 import rs.teslaris.researchinfrastructure.model.PersonResearchInfrastructureContributionType;
+import rs.teslaris.researchinfrastructure.model.ResearchInfrastructure;
+import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureKind;
 
 public class PersonResearchInfrastructureContributionConverterTest {
 
@@ -53,9 +55,15 @@ public class PersonResearchInfrastructureContributionConverterTest {
         affiliation.setDisplayPersonName(
             new PersonName("Ivan", "", "Mrsulja", null, null, PersonNameType.CITATION_NAME));
 
+        var researchInfrastructure = new ResearchInfrastructure();
+        researchInfrastructure.setId(7);
+        researchInfrastructure.setName(Set.of(content("Electron microscope")));
+        researchInfrastructure.setKind(ResearchInfrastructureKind.EQUIPMENT);
+
         var contribution = new PersonResearchInfrastructureContribution();
         contribution.setId(1);
         contribution.setPerson(person);
+        contribution.setResearchInfrastructure(researchInfrastructure);
         contribution.setOrderNumber(2);
         contribution.setContributionDescription(Set.of(content("Runs the microscope")));
         contribution.setAffiliationStatement(affiliation);
@@ -89,6 +97,10 @@ public class PersonResearchInfrastructureContributionConverterTest {
         assertEquals(Set.of("https://example.org/operator"), dto.getUris());
         assertTrue(dto.getIsMainContributor());
         assertFalse(dto.getIsInvitedContributor());
+        assertEquals(7, dto.getResearchInfrastructureId());
+        assertEquals("Electron microscope", dto.getResearchInfrastructureName().getFirst()
+            .getContent());
+        assertEquals(ResearchInfrastructureKind.EQUIPMENT, dto.getResearchInfrastructureKind());
     }
 
     @Test
@@ -114,5 +126,7 @@ public class PersonResearchInfrastructureContributionConverterTest {
         assertNull(dto.getDateFrom());
         assertNull(dto.getDateTo());
         assertTrue(dto.getInstitutionIds().isEmpty());
+        assertNull(dto.getResearchInfrastructureId());
+        assertTrue(dto.getResearchInfrastructureName().isEmpty());
     }
 }
