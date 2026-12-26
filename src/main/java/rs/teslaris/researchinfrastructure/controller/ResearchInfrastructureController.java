@@ -32,6 +32,7 @@ import rs.teslaris.researchinfrastructure.dto.ResearchInfrastructureDTO;
 import rs.teslaris.researchinfrastructure.dto.ResearchInfrastructureResponseDTO;
 import rs.teslaris.researchinfrastructure.indexmodel.ResearchInfrastructureIndex;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureKind;
+import rs.teslaris.researchinfrastructure.service.interfaces.ResearchInfrastructureCreationService;
 import rs.teslaris.researchinfrastructure.service.interfaces.ResearchInfrastructureService;
 
 @RestController
@@ -41,6 +42,8 @@ import rs.teslaris.researchinfrastructure.service.interfaces.ResearchInfrastruct
 public class ResearchInfrastructureController {
 
     private final ResearchInfrastructureService researchInfrastructureService;
+
+    private final ResearchInfrastructureCreationService researchInfrastructureCreationService;
 
 
     @GetMapping("/{researchInfrastructureId}/can-edit")
@@ -85,7 +88,7 @@ public class ResearchInfrastructureController {
     public ResearchInfrastructureResponseDTO createResearchInfrastructure(
         @RequestBody @Valid ResearchInfrastructureDTO researchInfrastructureDTO) {
         return ResearchInfrastructureConverter.toResponseDTO(
-            researchInfrastructureService.createResearchInfrastructure(
+            researchInfrastructureCreationService.createResearchInfrastructure(
                 researchInfrastructureDTO));
     }
 

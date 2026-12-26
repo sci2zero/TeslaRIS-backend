@@ -73,4 +73,12 @@ public class ResearchInfrastructureDTO {
 
     @Valid
     private FlexibleDateDTO dateDecommissioned;
+
+    // Initial contributions, read only on creation
+    @Valid
+    private List<PersonResearchInfrastructureContributionDTO> persons = new ArrayList<>();
+
+    @Valid
+    private List<OrganisationUnitResearchInfrastructureContributionDTO> organisations =
+        new ArrayList<>();
 }
