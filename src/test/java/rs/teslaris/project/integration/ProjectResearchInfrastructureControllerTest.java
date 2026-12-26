@@ -23,8 +23,8 @@ import rs.teslaris.core.integration.BaseTest;
 import rs.teslaris.core.model.project.PersonProjectContributionType;
 import rs.teslaris.core.model.project.ProjectResearchInfrastructureType;
 
-// Seeded: research infrastructures 1-3, projects 1-3, fundings 1 and 3 of project 1, 2 of
-// project 2; the researcher (person 2) has no role on projects 2 and 3 or on any infrastructure.
+// Seeded: research infrastructures 1-3, projects 1-4, fundings 1 and 3 of project 1, 4 of
+// project 4; the researcher (person 2) has no role on projects 2 and 4 or on any infrastructure.
 @SpringBootTest
 public class ProjectResearchInfrastructureControllerTest extends BaseTest {
 
@@ -205,19 +205,19 @@ public class ProjectResearchInfrastructureControllerTest extends BaseTest {
     @Test
     @WithMockUser(username = "test.researcher@test.com", password = "testResearcher")
     public void testResearcherOfProjectCanLinkInfrastructureWithoutRoleOnIt() throws Exception {
-        var contributionId = addResearcherToProject(authenticateAdminAndGetToken(), 3,
+        var contributionId = addResearcherToProject(authenticateAdminAndGetToken(), 4,
             "MOCK_KEY_PROJECT_RI_RESEARCHER_MEMBER");
 
         String jwtToken = authenticateResearcherAndGetToken();
-        var linkId = addLinkAndGetId(jwtToken, 3,
-            getTestPayload(3, 1, ProjectResearchInfrastructureType.USED),
+        var linkId = addLinkAndGetId(jwtToken, 4,
+            getTestPayload(4, 1, ProjectResearchInfrastructureType.USED),
             "MOCK_KEY_PROJECT_RI_RESEARCHER");
-        deleteLink(jwtToken, 3, linkId);
+        deleteLink(jwtToken, 4, linkId);
 
         String adminToken = authenticateAdminAndGetToken();
         mockMvc.perform(MockMvcRequestBuilders.delete(
                     "http://localhost:8081/api/project/{projectId}/remove-person/{contributionId}",
-                    3, contributionId)
+                    4, contributionId)
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
             .andExpect(status().isNoContent());
     }
@@ -320,7 +320,7 @@ public class ProjectResearchInfrastructureControllerTest extends BaseTest {
     @WithMockUser(username = "test.admin@test.com", password = "testAdmin")
     public void testAddLinkWithFundingPartOfAnotherProject() throws Exception {
         String jwtToken = authenticateAdminAndGetToken();
-        var fundingPartId = createFundingPart(jwtToken, 2, "MOCK_KEY_PROJECT_RI_PART_OTHER");
+        var fundingPartId = createFundingPart(jwtToken, 4, "MOCK_KEY_PROJECT_RI_PART_OTHER");
 
         var dto = getTestPayload(1, 1, ProjectResearchInfrastructureType.USED);
         dto.setFundingPartIds(List.of(fundingPartId));

@@ -133,6 +133,15 @@ public class ProjectDataInitializer {
         project3.setNationalId("TEST-PROJ-0003");
         project3.setCosts(new MonetaryAmount(100000, currencyEuro));
 
+        var project4 = new Project();
+        project4.setName(Set.of(new MultiLingualContent(englishTag, "Test Project 4", 1)));
+        project4.setStatus(ProjectStatus.SUBMITTED);
+        project4.setCollaborationType(ProjectCollaborationType.INTERNAL);
+        project4.setResearchType(ProjectResearchType.OTHER);
+        project4.setDateFrom(LocalDate.of(2023, 1, 1));
+        project4.setDateTo(LocalDate.of(2026, 12, 31));
+        project4.setNationalId("TEST-PROJ-0004");
+
         var investigator = new PersonProjectContribution();
         investigator.setPerson(person1);
         investigator.setContributionType(
@@ -178,7 +187,7 @@ public class ProjectDataInitializer {
 
         project1.setOrganisations(new HashSet<>(Set.of(coordinator, consortiumMember)));
 
-        projectRepository.saveAll(List.of(project1, project2, project3));
+        projectRepository.saveAll(List.of(project1, project2, project3, project4));
 
         var funding1 = new Funding();
         funding1.setName(Set.of(new MultiLingualContent(englishTag, "Test Funding", 1)));
@@ -207,7 +216,16 @@ public class ProjectDataInitializer {
         funding3.setFundingCall(fundingCall1);
         project1.addFunding(funding3);
 
-        fundingRepository.saveAll(List.of(funding1, funding2, funding3));
+        var funding4 = new Funding();
+        funding4.setName(Set.of(new MultiLingualContent(englishTag, "Other Funding", 1)));
+        funding4.setDateFrom(LocalDate.of(2023, 7, 6));
+        funding4.setDateTo(LocalDate.of(2024, 3, 17));
+        funding4.setAmount(new MonetaryAmount(1000000, currencyEuro));
+        funding4.setFunder(funder1);
+        funding4.setFundingCall(fundingCall1);
+        project4.addFunding(funding4);
+
+        fundingRepository.saveAll(List.of(funding1, funding2, funding3, funding4));
 
         var fundingPart1 = new FundingPart();
         fundingPart1.setDescription(Set.of(new MultiLingualContent(englishTag, "Small Part", 1)));
