@@ -20,6 +20,9 @@ public class ResearchInfrastructureDocumentDTO {
     @NotNull(message = "You have to provide a document.")
     private Integer documentId;
 
+    // Required only when the link is managed from the document side
+    private Integer researchInfrastructureId;
+
     @NotNull(message = "You have to provide a relation type.")
     private ResearchInfrastructureDocumentType relationType;
 

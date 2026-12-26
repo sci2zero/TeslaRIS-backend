@@ -31,7 +31,7 @@ public class ResearchInfrastructureDocumentControllerTest extends BaseTest {
 
     private static ResearchInfrastructureDocumentDTO getTestPayload(
         ResearchInfrastructureDocumentType type) {
-        return new ResearchInfrastructureDocumentDTO(5, type,
+        return new ResearchInfrastructureDocumentDTO(5, null, type,
             List.of(new MultilingualContentDTO(1, "EN", "Test description", 1)));
     }
 

@@ -34,4 +34,14 @@ public interface ResearchInfrastructureDocumentService
 
     void deleteProof(Integer researchInfrastructureId, Integer researchInfrastructureDocumentId,
                      Integer proofId);
+
+    List<ResearchInfrastructureDocumentResponseDTO> readForDocument(Integer documentId);
+
+    ResearchInfrastructureDocumentResponseDTO addForDocument(Integer documentId,
+                                                             ResearchInfrastructureDocumentDTO dto);
+
+    void updateForDocument(Integer documentId, Integer researchInfrastructureDocumentId,
+                           ResearchInfrastructureDocumentDTO dto);
+
+    void deleteForDocument(Integer documentId, Integer researchInfrastructureDocumentId);
 }

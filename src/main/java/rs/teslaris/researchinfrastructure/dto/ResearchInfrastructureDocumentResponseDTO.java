@@ -9,6 +9,7 @@ import lombok.Setter;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureDocumentType;
+import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureKind;
 
 @Getter
 @Setter
@@ -17,6 +18,12 @@ import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureDocumentTy
 public class ResearchInfrastructureDocumentResponseDTO {
 
     private Integer id;
+
+    private Integer researchInfrastructureId;
+
+    private List<MultilingualContentDTO> researchInfrastructureName = new ArrayList<>();
+
+    private ResearchInfrastructureKind researchInfrastructureKind;
 
     private Integer documentId;
 

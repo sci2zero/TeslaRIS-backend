@@ -8,6 +8,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import jakarta.validation.ValidationException;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -31,6 +32,7 @@ import rs.teslaris.researchinfrastructure.dto.ResearchInfrastructureDocumentDTO;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructure;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureDocument;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureDocumentType;
+import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureKind;
 import rs.teslaris.researchinfrastructure.repository.ResearchInfrastructureDocumentRepository;
 import rs.teslaris.researchinfrastructure.service.impl.ResearchInfrastructureDocumentServiceImpl;
 import rs.teslaris.researchinfrastructure.service.interfaces.ResearchInfrastructureService;
@@ -69,6 +71,7 @@ public class ResearchInfrastructureDocumentServiceTest {
     private static ResearchInfrastructureDocument link() {
         var researchInfrastructure = new ResearchInfrastructure();
         researchInfrastructure.setId(1);
+        researchInfrastructure.setKind(ResearchInfrastructureKind.EQUIPMENT);
         var proof = new DocumentFile();
         proof.setId(5);
         proof.setServerFilename("file-5");
@@ -191,5 +194,69 @@ public class ResearchInfrastructureDocumentServiceTest {
         assertThrows(NotFoundException.class,
             () -> researchInfrastructureDocumentService.updateProof(1, 10, proof));
         verify(documentFileService, never()).editDocumentFile(any(), any());
+    }
+
+    @Test
+    void shouldReadForDocumentWithResearchInfrastructure() {
+        when(researchInfrastructureDocumentRepository.findAllByDocumentId(7))
+            .thenReturn(List.of(link()));
+
+        var link = researchInfrastructureDocumentService.readForDocument(7).getFirst();
+
+        assertEquals(1, link.getResearchInfrastructureId());
+        assertEquals(ResearchInfrastructureKind.EQUIPMENT, link.getResearchInfrastructureKind());
+    }
+
+    @Test
+    void shouldAddForDocumentWithDocumentFromPath() {
+        var dto = dto(99);
+        dto.setResearchInfrastructureId(1);
+        when(researchInfrastructureService.findOne(1)).thenReturn(new ResearchInfrastructure());
+        when(documentPublicationService.findOne(7)).thenReturn(document(7));
+        when(researchInfrastructureDocumentRepository.save(any()))
+            .thenAnswer(invocation -> invocation.getArgument(0));
+        mockIndex(7);
+
+        var added = researchInfrastructureDocumentService.addForDocument(7, dto);
+
+        assertEquals(7, added.getDocumentId());
+    }
+
+    @Test
+    void shouldRejectAddingForDocumentWithoutResearchInfrastructure() {
+        assertThrows(ValidationException.class,
+            () -> researchInfrastructureDocumentService.addForDocument(7, dto(7)));
+        verify(researchInfrastructureDocumentRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldUpdateForDocumentWithAnotherResearchInfrastructure() {
+        var link = link();
+        var other = new ResearchInfrastructure();
+        other.setId(2);
+        var dto = dto(7);
+        dto.setResearchInfrastructureId(2);
+        when(researchInfrastructureDocumentRepository.findById(10)).thenReturn(Optional.of(link));
+        when(researchInfrastructureService.findOne(2)).thenReturn(other);
+        when(documentPublicationService.findOne(7)).thenReturn(document(7));
+
+        researchInfrastructureDocumentService.updateForDocument(7, 10, dto);
+
+        assertEquals(2, link.getResearchInfrastructure().getId());
+        verify(researchInfrastructureDocumentRepository).save(link);
+    }
+
+    @Test
+    void shouldRejectChangingLinkOfAnotherDocument() {
+        when(researchInfrastructureDocumentRepository.findById(10))
+            .thenReturn(Optional.of(link()));
+        var dto = dto(8);
+        dto.setResearchInfrastructureId(1);
+
+        assertThrows(NotFoundException.class,
+            () -> researchInfrastructureDocumentService.updateForDocument(8, 10, dto));
+        assertThrows(NotFoundException.class,
+            () -> researchInfrastructureDocumentService.deleteForDocument(8, 10));
+        verify(researchInfrastructureDocumentRepository, never()).save(any());
     }
 }

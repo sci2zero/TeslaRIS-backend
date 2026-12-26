@@ -1,5 +1,6 @@
 package rs.teslaris.researchinfrastructure.service.impl;
 
+import jakarta.validation.ValidationException;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -137,6 +138,40 @@ public class ResearchInfrastructureDocumentServiceImpl
         documentFileService.deleteDocumentFile(documentFile.getServerFilename());
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<ResearchInfrastructureDocumentResponseDTO> readForDocument(Integer documentId) {
+        return researchInfrastructureDocumentRepository.findAllByDocumentId(documentId).stream()
+            .map(ResearchInfrastructureDocumentConverter::toResponseDTO)
+            .toList();
+    }
+
+    @Override
+    public ResearchInfrastructureDocumentResponseDTO addForDocument(
+        Integer documentId, ResearchInfrastructureDocumentDTO dto) {
+        dto.setDocumentId(documentId);
+        return addDocument(requireResearchInfrastructure(dto), dto);
+    }
+
+    @Override
+    public void updateForDocument(Integer documentId, Integer researchInfrastructureDocumentId,
+                                  ResearchInfrastructureDocumentDTO dto) {
+        var document = findOwnDocumentForDocument(documentId, researchInfrastructureDocumentId);
+        dto.setDocumentId(documentId);
+        document.setResearchInfrastructure(
+            researchInfrastructureService.findOne(requireResearchInfrastructure(dto)));
+        document.getRelationDescription().clear();
+        setCommonFields(document, dto);
+
+        save(document);
+    }
+
+    @Override
+    public void deleteForDocument(Integer documentId, Integer researchInfrastructureDocumentId) {
+        findOwnDocumentForDocument(documentId, researchInfrastructureDocumentId);
+        delete(researchInfrastructureDocumentId);
+    }
+
     private ResearchInfrastructureDocument findOwnDocument(
         Integer researchInfrastructureId, Integer researchInfrastructureDocumentId) {
         var document = findOne(researchInfrastructureDocumentId);
@@ -145,6 +180,24 @@ public class ResearchInfrastructureDocumentServiceImpl
         }
 
         return document;
+    }
+
+    private ResearchInfrastructureDocument findOwnDocumentForDocument(
+        Integer documentId, Integer researchInfrastructureDocumentId) {
+        var document = findOne(researchInfrastructureDocumentId);
+        if (!document.getDocument().getId().equals(documentId)) {
+            throw new NotFoundException("Research infrastructure document does not exist.");
+        }
+
+        return document;
+    }
+
+    private Integer requireResearchInfrastructure(ResearchInfrastructureDocumentDTO dto) {
+        if (Objects.isNull(dto.getResearchInfrastructureId())) {
+            throw new ValidationException("researchInfrastructureRequiredMessage");
+        }
+
+        return dto.getResearchInfrastructureId();
     }
 
     private DocumentFile findProof(ResearchInfrastructureDocument document, Integer proofId) {

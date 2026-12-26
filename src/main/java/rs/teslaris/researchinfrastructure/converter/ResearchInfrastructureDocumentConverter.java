@@ -12,6 +12,12 @@ public class ResearchInfrastructureDocumentConverter {
         ResearchInfrastructureDocument researchInfrastructureDocument) {
         var dto = new ResearchInfrastructureDocumentResponseDTO();
         dto.setId(researchInfrastructureDocument.getId());
+        var researchInfrastructure = researchInfrastructureDocument.getResearchInfrastructure();
+        dto.setResearchInfrastructureId(researchInfrastructure.getId());
+        dto.setResearchInfrastructureName(
+            MultilingualContentConverter.getMultilingualContentDTO(
+                researchInfrastructure.getName()));
+        dto.setResearchInfrastructureKind(researchInfrastructure.getKind());
         dto.setDocumentId(researchInfrastructureDocument.getDocument().getId());
         dto.setRelationType(researchInfrastructureDocument.getRelationType());
         dto.setRelationDescription(MultilingualContentConverter.getMultilingualContentDTO(

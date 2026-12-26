@@ -14,4 +14,8 @@ public interface ResearchInfrastructureDocumentRepository
         "WHERE d.researchInfrastructure.id = :researchInfrastructureId ORDER BY d.id")
     List<ResearchInfrastructureDocument> findAllByResearchInfrastructureId(
         Integer researchInfrastructureId);
+
+    @Query("SELECT d FROM ResearchInfrastructureDocument d " +
+        "WHERE d.document.id = :documentId ORDER BY d.id")
+    List<ResearchInfrastructureDocument> findAllByDocumentId(Integer documentId);
 }
