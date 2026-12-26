@@ -2,6 +2,8 @@ package rs.teslaris.researchinfrastructure.unit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -12,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.aspectj.lang.ProceedingJoinPoint;
+import org.aspectj.lang.reflect.MethodSignature;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -30,7 +33,10 @@ import rs.teslaris.core.service.interfaces.user.UserService;
 import rs.teslaris.core.util.exceptionhandling.exception.CantEditException;
 import rs.teslaris.core.util.institution.OrganisationUnitAssociationCalculator.OrganisationUnitAssociation;
 import rs.teslaris.core.util.jwt.JwtUtil;
+import rs.teslaris.researchinfrastructure.annotation.ResearchInfrastructureEditCheck;
 import rs.teslaris.researchinfrastructure.annotation.aspect.ResearchInfrastructureEditCheckAspect;
+import rs.teslaris.researchinfrastructure.dto.PersonResearchInfrastructureContributionDTO;
+import rs.teslaris.researchinfrastructure.dto.ResearchInfrastructureDTO;
 import rs.teslaris.researchinfrastructure.repository.PersonResearchInfrastructureContributionRepository;
 import rs.teslaris.researchinfrastructure.service.interfaces.ResearchInfrastructureService;
 
@@ -56,11 +62,15 @@ public class ResearchInfrastructureEditCheckAspectTest {
     @Mock
     private ProceedingJoinPoint joinPoint;
 
+    @Mock
+    private MethodSignature signature;
+
     @InjectMocks
     private ResearchInfrastructureEditCheckAspect aspect;
 
     @BeforeEach
-    void setUp() {
+    void setUp() throws NoSuchMethodException {
+        annotatedWith("edit");
         var request = new MockHttpServletRequest();
         request.addHeader("Authorization", "Bearer token");
         request.setAttribute(HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE,
@@ -69,18 +79,34 @@ public class ResearchInfrastructureEditCheckAspectTest {
         when(tokenUtil.extractUserIdFromToken("token")).thenReturn(1);
     }
 
+    private void annotatedWith(String annotatedMethod) throws NoSuchMethodException {
+        when(joinPoint.getSignature()).thenReturn(signature);
+        when(signature.getMethod()).thenReturn(
+            AnnotatedMethods.class.getDeclaredMethod(annotatedMethod));
+    }
+
+    private ResearchInfrastructureDTO creationRequestWithPersons(Integer... personIds) {
+        var researchInfrastructureDTO = new ResearchInfrastructureDTO();
+        for (var personId : personIds) {
+            var contribution = new PersonResearchInfrastructureContributionDTO();
+            contribution.setPersonId(personId);
+            researchInfrastructureDTO.getPersons().add(contribution);
+        }
+        return researchInfrastructureDTO;
+    }
+
     @AfterEach
     void tearDown() {
         RequestContextHolder.resetRequestAttributes();
     }
 
     @Test
-    void shouldAllowAdminWithoutContributionLookup() throws Throwable {
+    void shouldNotCalculateAssociationForAdmin() throws Throwable {
         when(tokenUtil.extractUserRoleFromToken("token")).thenReturn("ADMIN");
         when(joinPoint.proceed()).thenReturn("ok");
 
         assertEquals("ok", aspect.checkResearchInfrastructureEdit(joinPoint));
-        verifyNoInteractions(personResearchInfrastructureContributionRepository);
+        verify(researchInfrastructureService, never()).calculateAssociation(anyInt());
     }
 
     @Test
@@ -156,5 +182,87 @@ public class ResearchInfrastructureEditCheckAspectTest {
 
         assertEquals("ok", aspect.checkResearchInfrastructureEdit(joinPoint));
         verifyNoInteractions(researchInfrastructureService);
+    }
+
+    @Test
+    void shouldAllowResearcherWhoIsAmongCreatedResearchInfrastructurePersons()
+        throws Throwable {
+        annotatedWith("create");
+        when(tokenUtil.extractUserRoleFromToken("token")).thenReturn("RESEARCHER");
+        when(userService.getPersonIdForUser(1)).thenReturn(10);
+        when(joinPoint.getArgs()).thenReturn(new Object[] {creationRequestWithPersons(11, 10)});
+        when(joinPoint.proceed()).thenReturn("ok");
+
+        assertEquals("ok", aspect.checkResearchInfrastructureEdit(joinPoint));
+        verifyNoInteractions(personResearchInfrastructureContributionRepository);
+    }
+
+    @Test
+    void shouldRejectResearcherWhoIsNotAmongCreatedResearchInfrastructurePersons()
+        throws Throwable {
+        annotatedWith("create");
+        when(tokenUtil.extractUserRoleFromToken("token")).thenReturn("RESEARCHER");
+        when(userService.getPersonIdForUser(1)).thenReturn(10);
+        when(joinPoint.getArgs()).thenReturn(new Object[] {creationRequestWithPersons(11)});
+
+        assertThrows(CantEditException.class,
+            () -> aspect.checkResearchInfrastructureEdit(joinPoint));
+        verify(joinPoint, never()).proceed();
+    }
+
+    @Test
+    void shouldCheckInstitutionalEditorByCreatedResearchInfrastructureData() throws Throwable {
+        annotatedWith("create");
+        editorOfInstitution(20);
+        var researchInfrastructureDTO = creationRequestWithPersons();
+        when(joinPoint.getArgs()).thenReturn(new Object[] {researchInfrastructureDTO});
+        when(organisationUnitService.getOrganisationUnitIdsFromSubHierarchy(20))
+            .thenReturn(List.of(20, 21));
+        when(researchInfrastructureService.calculateAssociation(researchInfrastructureDTO))
+            .thenReturn(associatedOnlyBy(0, Set.of(21)));
+        when(joinPoint.proceed()).thenReturn("ok");
+
+        assertEquals("ok", aspect.checkResearchInfrastructureEdit(joinPoint));
+        verify(researchInfrastructureService, never()).calculateAssociation(anyInt());
+    }
+
+    @Test
+    void shouldRejectInstitutionalEditorWhenCreatedResearchInfrastructureIsNotAssociated()
+        throws Throwable {
+        annotatedWith("create");
+        editorOfInstitution(20);
+        var researchInfrastructureDTO = creationRequestWithPersons();
+        when(joinPoint.getArgs()).thenReturn(new Object[] {researchInfrastructureDTO});
+        when(organisationUnitService.getOrganisationUnitIdsFromSubHierarchy(20))
+            .thenReturn(List.of(20, 21));
+        when(researchInfrastructureService.calculateAssociation(researchInfrastructureDTO))
+            .thenReturn(associatedOnlyBy(0, Set.of(30)));
+
+        assertThrows(CantEditException.class,
+            () -> aspect.checkResearchInfrastructureEdit(joinPoint));
+        verify(joinPoint, never()).proceed();
+    }
+
+    @Test
+    void shouldAllowAdminToCreateWithoutAssociationLookup() throws Throwable {
+        annotatedWith("create");
+        when(tokenUtil.extractUserRoleFromToken("token")).thenReturn("ADMIN");
+        when(joinPoint.getArgs()).thenReturn(new Object[] {creationRequestWithPersons()});
+        when(joinPoint.proceed()).thenReturn("ok");
+
+        assertEquals("ok", aspect.checkResearchInfrastructureEdit(joinPoint));
+        verify(researchInfrastructureService, never()).calculateAssociation(
+            any(ResearchInfrastructureDTO.class));
+    }
+
+    private static class AnnotatedMethods {
+
+        @ResearchInfrastructureEditCheck
+        void edit() {
+        }
+
+        @ResearchInfrastructureEditCheck("CREATE")
+        void create() {
+        }
     }
 }

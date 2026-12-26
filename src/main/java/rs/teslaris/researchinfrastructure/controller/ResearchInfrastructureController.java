@@ -83,6 +83,7 @@ public class ResearchInfrastructureController {
 
     @PostMapping
     @PreAuthorize("hasAuthority('EDIT_RESEARCH_INFRASTRUCTURES')")
+    @ResearchInfrastructureEditCheck("CREATE")
     @ResponseStatus(HttpStatus.CREATED)
     @Idempotent
     public ResearchInfrastructureResponseDTO createResearchInfrastructure(

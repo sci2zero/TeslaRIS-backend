@@ -58,7 +58,9 @@ import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.core.util.institution.OrganisationUnitAssociationCalculator.Contribution;
 import rs.teslaris.core.util.institution.OrganisationUnitAssociationCalculator.OrganisationUnitAssociation;
 import rs.teslaris.core.util.institution.OrganisationUnitAssociationCalculator;
+import rs.teslaris.researchinfrastructure.dto.OrganisationUnitResearchInfrastructureContributionDTO;
 import rs.teslaris.researchinfrastructure.dto.OrganisationUnitResearchInfrastructureDTO;
+import rs.teslaris.researchinfrastructure.dto.PersonResearchInfrastructureContributionDTO;
 import rs.teslaris.researchinfrastructure.dto.ResearchInfrastructureDTO;
 import rs.teslaris.researchinfrastructure.indexmodel.ResearchInfrastructureIndex;
 import rs.teslaris.researchinfrastructure.indexrepository.ResearchInfrastructureIndexRepository;
@@ -280,6 +282,34 @@ public class ResearchInfrastructureServiceTest {
             isNull())).thenReturn(association);
 
         assertEquals(association, researchInfrastructureService.calculateAssociation(5));
+    }
+
+    @Test
+    void shouldCalculateAssociationOfResearchInfrastructureBeingCreated() {
+        var organisationContribution = new OrganisationUnitResearchInfrastructureContributionDTO();
+        organisationContribution.setOrganisationUnitId(22);
+        var externalOrganisationContribution =
+            new OrganisationUnitResearchInfrastructureContributionDTO();
+        var personContribution = new PersonResearchInfrastructureContributionDTO();
+        personContribution.setPersonId(10);
+        personContribution.setInstitutionIds(List.of(31));
+        var externalPersonContribution = new PersonResearchInfrastructureContributionDTO();
+        var researchInfrastructureDTO = new ResearchInfrastructureDTO();
+        researchInfrastructureDTO.getOrganisations()
+            .addAll(List.of(organisationContribution, externalOrganisationContribution));
+        researchInfrastructureDTO.getPersons()
+            .addAll(List.of(personContribution, externalPersonContribution));
+        var association =
+            new OrganisationUnitAssociation(Set.of(22), Set.of(31), Set.of(), Set.of());
+
+        when(organisationUnitAssociationCalculator.calculate(eq(List.of(22)),
+            eq(List.of(new Contribution(10, Set.of(31), null, null),
+                new Contribution(null, Set.of(), null, null))), isNull(), isNull()))
+            .thenReturn(association);
+
+        assertEquals(association,
+            researchInfrastructureService.calculateAssociation(researchInfrastructureDTO));
+        verify(researchInfrastructureRepository, never()).findById(any());
     }
 
     @Test

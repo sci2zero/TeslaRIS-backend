@@ -43,6 +43,9 @@ public interface ResearchInfrastructureService extends JPAService<ResearchInfras
 
     OrganisationUnitAssociation calculateAssociation(Integer researchInfrastructureId);
 
+    OrganisationUnitAssociation calculateAssociation(
+        ResearchInfrastructureDTO researchInfrastructureDTO);
+
     DocumentFileResponseDTO addFile(Integer researchInfrastructureId, DocumentFileDTO file);
 
     DocumentFileResponseDTO updateFile(Integer researchInfrastructureId, DocumentFileDTO file);

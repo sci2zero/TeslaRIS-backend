@@ -596,6 +596,27 @@ public class ResearchInfrastructureServiceImpl extends JPAServiceImpl<ResearchIn
         return calculateAssociation(findOne(researchInfrastructureId));
     }
 
+    @Override
+    public OrganisationUnitAssociation calculateAssociation(
+        ResearchInfrastructureDTO researchInfrastructureDTO) {
+        var directOrganisationUnitIds = researchInfrastructureDTO.getOrganisations().stream()
+            .map(OrganisationUnitResearchInfrastructureContributionDTO::getOrganisationUnitId)
+            .filter(Objects::nonNull)
+            .distinct().toList();
+
+        var contributions = researchInfrastructureDTO.getPersons().stream()
+            .map(contribution -> new Contribution(
+                contribution.getPersonId(),
+                new HashSet<>(Objects.requireNonNullElse(contribution.getInstitutionIds(),
+                    List.<Integer>of())),
+                contribution.getDateFrom(),
+                contribution.getDateTo()))
+            .toList();
+
+        return organisationUnitAssociationCalculator.calculate(directOrganisationUnitIds,
+            contributions, null, null);
+    }
+
     private OrganisationUnitAssociation calculateAssociation(
         ResearchInfrastructure researchInfrastructure) {
         var directOrganisationUnitIds = researchInfrastructure.getOrganisations().stream()

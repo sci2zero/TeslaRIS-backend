@@ -17,10 +17,13 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.integration.BaseTest;
+import rs.teslaris.researchinfrastructure.dto.PersonResearchInfrastructureContributionDTO;
 import rs.teslaris.researchinfrastructure.dto.ResearchInfrastructureDTO;
+import rs.teslaris.researchinfrastructure.model.PersonResearchInfrastructureContributionType;
 import rs.teslaris.researchinfrastructure.model.ResearchInfrastructureKind;
 
-// Seeded: research infrastructure 1 (EQUIPMENT, type 3 SEM); type 4 Laboratory is FACILITY
+// Seeded: research infrastructure 1 (EQUIPMENT, type 3 SEM); type 4 Laboratory is FACILITY;
+// the researcher author2 is person 2
 @SpringBootTest
 public class ResearchInfrastructureControllerTest extends BaseTest {
 
@@ -35,6 +38,19 @@ public class ResearchInfrastructureControllerTest extends BaseTest {
         dto.setName(List.of(new MultilingualContentDTO(1, "EN", "Test microscope", 1)));
         dto.setKind(ResearchInfrastructureKind.EQUIPMENT);
         dto.setTypeIds(typeIds);
+        return dto;
+    }
+
+    private static ResearchInfrastructureDTO getTestPayloadWithPerson(Integer personId) {
+        var contribution = new PersonResearchInfrastructureContributionDTO();
+        contribution.setPersonId(personId);
+        contribution.setOrderNumber(1);
+        contribution.setContributionType(PersonResearchInfrastructureContributionType.USER);
+        contribution.setContributionDescription(List.of());
+        contribution.setDisplayAffiliationStatement(List.of());
+
+        var dto = getTestPayload(Set.of(3));
+        dto.getPersons().add(contribution);
         return dto;
     }
 
@@ -61,11 +77,25 @@ public class ResearchInfrastructureControllerTest extends BaseTest {
         String jwtToken = authenticateResearcherAndGetToken();
 
         mockMvc.perform(MockMvcRequestBuilders.post(BASE_URL)
-                .content(objectMapper.writeValueAsString(getTestPayload(Set.of(3))))
+                .content(objectMapper.writeValueAsString(getTestPayloadWithPerson(2)))
                 .contentType(MediaType.APPLICATION_JSON)
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + jwtToken)
                 .header("Idempotency-Key", "MOCK_KEY_RI_RESEARCHER_CREATE"))
             .andExpect(status().isCreated());
+    }
+
+    @Test
+    @WithMockUser(username = "test.researcher@test.com", password = "testResearcher")
+    public void testResearcherCannotCreateResearchInfrastructureWithoutThemselves()
+        throws Exception {
+        String jwtToken = authenticateResearcherAndGetToken();
+
+        mockMvc.perform(MockMvcRequestBuilders.post(BASE_URL)
+                .content(objectMapper.writeValueAsString(getTestPayloadWithPerson(1)))
+                .contentType(MediaType.APPLICATION_JSON)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + jwtToken)
+                .header("Idempotency-Key", "MOCK_KEY_RI_RESEARCHER_CREATE_WITHOUT_SELF"))
+            .andExpect(status().isForbidden());
     }
 
     @Test
