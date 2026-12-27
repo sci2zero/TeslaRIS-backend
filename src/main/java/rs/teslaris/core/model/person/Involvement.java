@@ -30,8 +30,10 @@ import rs.teslaris.core.model.commontypes.BaseEntity;
 import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.commontypes.ResearchArea;
+import rs.teslaris.core.model.commontypes.SdgGoalScore;
 import rs.teslaris.core.model.document.DocumentFile;
 import rs.teslaris.core.model.institution.OrganisationUnit;
+import rs.teslaris.core.sdg.SdgClassifiable;
 
 @Getter
 @Setter
@@ -52,7 +54,7 @@ import rs.teslaris.core.model.institution.OrganisationUnit;
 )
 @SQLRestriction("deleted=false")
 @Inheritance(strategy = InheritanceType.TABLE_PER_CLASS)
-public class Involvement extends BaseEntity {
+public class Involvement extends BaseEntity implements SdgClassifiable {
 
     @Embedded
     @AttributeOverrides({
@@ -110,6 +112,10 @@ public class Involvement extends BaseEntity {
 
     @ManyToMany(fetch = FetchType.LAZY)
     private Set<OrganisationUnit> hostInstitutions = new HashSet<>();
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb", name = "sdgs")
+    private Set<SdgGoalScore> sdgs;
 
 
     @Override

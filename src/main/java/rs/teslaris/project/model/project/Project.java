@@ -30,10 +30,12 @@ import rs.teslaris.core.model.commontypes.MonetaryAmount;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.commontypes.PublicationCandidacyHolder;
 import rs.teslaris.core.model.commontypes.ResearchArea;
+import rs.teslaris.core.model.commontypes.SdgGoalScore;
 import rs.teslaris.core.model.project.OrganisationUnitProjectContributionType;
 import rs.teslaris.core.model.project.ProjectCollaborationType;
 import rs.teslaris.core.model.project.ProjectResearchType;
 import rs.teslaris.core.model.project.ProjectStatus;
+import rs.teslaris.core.sdg.SdgClassifiable;
 import rs.teslaris.project.model.funding.Funding;
 import rs.teslaris.project.model.funding.FundingApplication;
 
@@ -45,7 +47,7 @@ import rs.teslaris.project.model.funding.FundingApplication;
 @DynamicUpdate
 @Table(name = "projects")
 @SQLRestriction("deleted=false")
-public class Project extends BaseEntity implements PublicationCandidacyHolder {
+public class Project extends BaseEntity implements PublicationCandidacyHolder, SdgClassifiable {
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb", name = "internal_identifiers")
@@ -58,6 +60,10 @@ public class Project extends BaseEntity implements PublicationCandidacyHolder {
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb", name = "merged_ids")
     private Set<String> mergedIds = new HashSet<>();
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb", name = "sdgs")
+    private Set<SdgGoalScore> sdgs;
 
     @Column(name = "doi")
     private String doi;

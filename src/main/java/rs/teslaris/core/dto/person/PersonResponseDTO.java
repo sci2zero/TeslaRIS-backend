@@ -9,6 +9,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
+import rs.teslaris.core.dto.commontypes.SdgGoalScoreDTO;
 import rs.teslaris.core.model.commontypes.ApproveStatus;
 
 @Getter
@@ -47,6 +48,8 @@ public class PersonResponseDTO {
 
     private Boolean showFullBirthdate = true;
 
+    private List<SdgGoalScoreDTO> sdgs;
+
 
     public PersonResponseDTO(PersonResponseDTO other) {
         this.id = other.id;
@@ -83,5 +86,6 @@ public class PersonResponseDTO {
             : null;
         this.imageServerFilename = other.imageServerFilename;
         this.showFullBirthdate = other.showFullBirthdate;
+        this.sdgs = Objects.nonNull(other.sdgs) ? new ArrayList<>(other.sdgs) : null;
     }
 }

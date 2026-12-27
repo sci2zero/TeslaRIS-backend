@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -22,7 +23,9 @@ import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
 import rs.teslaris.core.dto.funding.FundingPartDTO;
 import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.MonetaryAmount;
+import rs.teslaris.core.model.commontypes.SdgClassificationTarget;
 import rs.teslaris.core.model.document.AccessRights;
+import rs.teslaris.core.sdg.SdgTextChanges;
 import rs.teslaris.core.service.impl.JPAServiceImpl;
 import rs.teslaris.core.service.interfaces.commontypes.CurrencyService;
 import rs.teslaris.core.service.interfaces.commontypes.MultilingualContentService;
@@ -33,6 +36,7 @@ import rs.teslaris.core.util.exceptionhandling.exception.DateRangeException;
 import rs.teslaris.core.util.exceptionhandling.exception.ReferenceConstraintException;
 import rs.teslaris.core.util.functional.FunctionalUtil;
 import rs.teslaris.core.util.reindex.ReindexResumeState;
+import rs.teslaris.core.util.sdg.SdgGoalScoreUtil;
 import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.project.converter.funding.FundingApplicationConverter;
 import rs.teslaris.project.dto.funding.FundingApplicationDTO;
@@ -43,6 +47,7 @@ import rs.teslaris.project.model.funding.FundingCall;
 import rs.teslaris.project.model.funding.FundingPart;
 import rs.teslaris.project.repository.funding.FundingApplicationRepository;
 import rs.teslaris.project.repository.funding.FundingPartRepository;
+import rs.teslaris.project.sdg.ProjectSdgTextBuilders;
 import rs.teslaris.project.service.interfaces.funding.FundingApplicationService;
 import rs.teslaris.project.service.interfaces.funding.FundingCallService;
 import rs.teslaris.project.service.interfaces.funding.FundingService;
@@ -78,6 +83,8 @@ public class FundingApplicationServiceImpl extends JPAServiceImpl<FundingApplica
 
     private final PersonService personService;
 
+    private final ApplicationEventPublisher applicationEventPublisher;
+
     @Override
     protected JpaRepository<FundingApplication, Integer> getEntityRepository() {
         return fundingApplicationRepository;
@@ -102,6 +109,10 @@ public class FundingApplicationServiceImpl extends JPAServiceImpl<FundingApplica
         fundingApplicationIndexRepository.save(
             indexCommonFields(saved, new FundingApplicationIndex()));
 
+        SdgTextChanges.onSave(applicationEventPublisher,
+            SdgClassificationTarget.FUNDING_APPLICATION, saved, null,
+            ProjectSdgTextBuilders.forFundingApplication(saved));
+
         return saved;
     }
 
@@ -110,9 +121,14 @@ public class FundingApplicationServiceImpl extends JPAServiceImpl<FundingApplica
     public void updateFundingApplication(Integer fundingApplicationId,
                                          FundingApplicationDTO fundingApplicationDTO) {
         var applicationToUpdate = findOne(fundingApplicationId);
+        var sdgTextBefore = ProjectSdgTextBuilders.forFundingApplication(applicationToUpdate);
 
         clearCommonFields(applicationToUpdate);
         setCommonFields(applicationToUpdate, fundingApplicationDTO);
+
+        SdgTextChanges.onSave(applicationEventPublisher,
+            SdgClassificationTarget.FUNDING_APPLICATION, applicationToUpdate, sdgTextBefore,
+            ProjectSdgTextBuilders.forFundingApplication(applicationToUpdate));
 
         save(applicationToUpdate);
 
@@ -266,6 +282,8 @@ public class FundingApplicationServiceImpl extends JPAServiceImpl<FundingApplica
             multilingualContentService.getMultilingualContent(dto.getDescription()));
         application.setResponseSummary(
             multilingualContentService.getMultilingualContent(dto.getResponseSummary()));
+        application.setSdgs(
+            SdgGoalScoreUtil.applyUserSelection(application.getSdgs(), dto.getSdgs()));
 
         if (Objects.nonNull(dto.getRequestedAmount()) &&
             Objects.nonNull(dto.getRequestedAmount().getCurrencyId())) {
@@ -362,6 +380,7 @@ public class FundingApplicationServiceImpl extends JPAServiceImpl<FundingApplica
     private FundingApplicationIndex indexCommonFields(FundingApplication application,
                                                       FundingApplicationIndex index) {
         index.setDatabaseId(application.getId());
+        index.setSdgs(SdgGoalScoreUtil.goalNames(application.getSdgs()));
         index.setFundingCallId(application.getFundingCall().getId());
 
         indexFundingCallNameFields(application, index);

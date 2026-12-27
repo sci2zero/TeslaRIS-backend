@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Objects;
 import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.commontypes.MultilingualContentConverter;
+import rs.teslaris.core.converter.commontypes.SdgGoalScoreConverter;
 import rs.teslaris.core.converter.person.ContactConverter;
 import rs.teslaris.core.converter.person.PersonNameConverter;
 import rs.teslaris.core.converter.person.PostalAddressConverter;
@@ -19,6 +20,7 @@ public class PersonProjectContributionConverter {
 
         dto.setId(contribution.getId());
         dto.setOrderNumber(contribution.getOrderNumber());
+        dto.setSdgs(SdgGoalScoreConverter.toDTO(contribution.getSdgs()));
 
         if (Objects.nonNull(contribution.getPerson())) {
             dto.setPersonId(contribution.getPerson().getId());

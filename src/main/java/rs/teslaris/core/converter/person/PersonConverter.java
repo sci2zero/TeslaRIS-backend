@@ -13,6 +13,7 @@ import org.springframework.stereotype.Component;
 import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.commontypes.MultilingualContentConverter;
 import rs.teslaris.core.converter.commontypes.ResearchAreaConverter;
+import rs.teslaris.core.converter.commontypes.SdgGoalScoreConverter;
 import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.commontypes.ResearchAreaHierarchyDTO;
@@ -104,7 +105,8 @@ public class PersonConverter {
             expertisesOrSkills, languageKnowledges, prizes,
             Objects.nonNull(person.getProfilePhoto()) ?
                 person.getProfilePhoto().getImageServerName() : null,
-            false
+            false,
+            SdgGoalScoreConverter.toDTO(person.getSdgs())
         );
     }
 

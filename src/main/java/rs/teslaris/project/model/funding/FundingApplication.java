@@ -19,13 +19,17 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.SQLRestriction;
+import org.hibernate.type.SqlTypes;
 import rs.teslaris.core.model.commontypes.BaseEntity;
 import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.MonetaryAmount;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
+import rs.teslaris.core.model.commontypes.SdgGoalScore;
 import rs.teslaris.core.model.document.DocumentFile;
 import rs.teslaris.core.model.person.Person;
+import rs.teslaris.core.sdg.SdgClassifiable;
 import rs.teslaris.project.model.project.Project;
 
 @Getter
@@ -35,7 +39,7 @@ import rs.teslaris.project.model.project.Project;
 @Entity
 @Table(name = "funding_applications")
 @SQLRestriction("deleted=false")
-public class FundingApplication extends BaseEntity {
+public class FundingApplication extends BaseEntity implements SdgClassifiable {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "project_id")
@@ -123,4 +127,8 @@ public class FundingApplication extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "submitter_id")
     private Person submitter;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb", name = "sdgs")
+    private Set<SdgGoalScore> sdgs;
 }

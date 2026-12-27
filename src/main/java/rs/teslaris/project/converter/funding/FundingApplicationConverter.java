@@ -3,6 +3,7 @@ package rs.teslaris.project.converter.funding;
 import java.util.Objects;
 import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.commontypes.MultilingualContentConverter;
+import rs.teslaris.core.converter.commontypes.SdgGoalScoreConverter;
 import rs.teslaris.core.converter.document.DocumentFileConverter;
 import rs.teslaris.core.dto.commontypes.MonetaryAmountDTO;
 import rs.teslaris.project.dto.funding.FundingApplicationDTO;
@@ -53,6 +54,7 @@ public class FundingApplicationConverter {
 
         dto.setResponseSummary(MultilingualContentConverter.getMultilingualContentDTO(
             fundingApplication.getResponseSummary()));
+        dto.setSdgs(SdgGoalScoreConverter.toDTO(fundingApplication.getSdgs()));
 
         dto.setSubmissionDate(FlexibleDateConverter.toDTO(fundingApplication.getSubmissionDate()));
         dto.setReviewDateFrom(FlexibleDateConverter.toDTO(fundingApplication.getReviewDateFrom()));

@@ -19,6 +19,7 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
+import rs.teslaris.core.annotation.SdgBulkWrite;
 import rs.teslaris.core.indexmodel.DocumentPublicationIndex;
 import rs.teslaris.core.indexmodel.DocumentPublicationType;
 import rs.teslaris.core.indexrepository.DocumentPublicationIndexRepository;
@@ -27,6 +28,7 @@ import rs.teslaris.core.model.commontypes.ScheduledTaskMetadata;
 import rs.teslaris.core.model.commontypes.ScheduledTaskType;
 import rs.teslaris.core.model.user.UserRole;
 import rs.teslaris.core.repository.user.UserRepository;
+import rs.teslaris.core.sdg.SdgAutoUpdateScope;
 import rs.teslaris.core.service.interfaces.commontypes.NotificationService;
 import rs.teslaris.core.service.interfaces.commontypes.TaskManagerService;
 import rs.teslaris.core.util.functional.FunctionalUtil;
@@ -242,7 +244,8 @@ public class CommonHarvesterImpl implements CommonHarvester {
                 institutionIds.stream().map(String::valueOf).collect(Collectors.joining("_")) +
                 "-" + (autoload ? "AUTO" : "UI"),
             timeToRun,
-            () -> enrichMetadataForInstitution(institutionIds, autoload),
+            () -> SdgAutoUpdateScope.run(
+                () -> enrichMetadataForInstitution(institutionIds, autoload)),
             userId, recurrenceType);
 
         taskManagerService.saveTaskMetadata(
@@ -256,6 +259,7 @@ public class CommonHarvesterImpl implements CommonHarvester {
 
     @Override
     @Async
+    @SdgBulkWrite
     public void enrichMetadataForInstitution(List<Integer> institutionIds, boolean autoupdate) {
         var typesToFetch =
             autoupdate ? Arrays.stream(DocumentPublicationType.values()).map(Enum::name).toList() :

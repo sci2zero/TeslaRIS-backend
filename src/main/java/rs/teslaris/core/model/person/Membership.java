@@ -19,6 +19,7 @@ import rs.teslaris.core.model.commontypes.ApproveStatus;
 import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.commontypes.ResearchArea;
+import rs.teslaris.core.model.commontypes.SdgGoalScore;
 import rs.teslaris.core.model.document.DocumentFile;
 import rs.teslaris.core.model.institution.OrganisationUnit;
 
@@ -53,12 +54,13 @@ public class Membership extends Involvement {
                       OrganisationUnit organisationUnit, Boolean favorite, Set<String> uris,
                       Set<MultiLingualContent> description, Set<MultiLingualContent> keywords,
                       Set<ResearchArea> researchAreas, Set<OrganisationUnit> hostInstitutions,
+                      Set<SdgGoalScore> sdgs,
                       Set<MultiLingualContent> contributionDescription,
                       Set<MultiLingualContent> role,
                       MembershipType membershipType) {
         super(dateFrom, dateTo, approveStatus, proofs, involvementType, displayOrganisationUnit,
             personInvolved, organisationUnit, favorite, uris, description, keywords, researchAreas,
-            hostInstitutions);
+            hostInstitutions, sdgs);
         this.contributionDescription = contributionDescription;
         this.role = role;
         this.membershipType = membershipType;

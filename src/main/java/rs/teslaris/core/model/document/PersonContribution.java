@@ -33,8 +33,10 @@ import rs.teslaris.core.model.commontypes.BaseEntity;
 import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.commontypes.ResearchArea;
+import rs.teslaris.core.model.commontypes.SdgGoalScore;
 import rs.teslaris.core.model.institution.OrganisationUnit;
 import rs.teslaris.core.model.person.Person;
+import rs.teslaris.core.sdg.SdgClassifiable;
 
 @Getter
 @Setter
@@ -45,7 +47,7 @@ import rs.teslaris.core.model.person.Person;
 @Table(name = "person_contributions")
 @SQLRestriction("deleted=false")
 @Inheritance(strategy = InheritanceType.TABLE_PER_CLASS)
-public class PersonContribution extends BaseEntity {
+public class PersonContribution extends BaseEntity implements SdgClassifiable {
 
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "person_id")
@@ -114,6 +116,10 @@ public class PersonContribution extends BaseEntity {
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb", name = "uris")
     private Set<String> uris = new HashSet<>();
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb", name = "sdgs")
+    private Set<SdgGoalScore> sdgs;
 
     @Column(name = "main_contributor", nullable = false)
     private Boolean isMainContributor = false;

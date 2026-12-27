@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.commontypes.MultilingualContentConverter;
 import rs.teslaris.core.converter.commontypes.ResearchAreaConverter;
+import rs.teslaris.core.converter.commontypes.SdgGoalScoreConverter;
 import rs.teslaris.core.converter.person.PersonContributionConverter;
 import rs.teslaris.core.dto.commontypes.TableExportRequestDTO;
 import rs.teslaris.core.dto.document.DocumentDTO;
@@ -112,6 +113,7 @@ public class DocumentPublicationConverter {
             PersonContributionConverter.documentContributionToDTO(publication.getContributors()));
 
         publicationDTO.setUris(publication.getUris());
+        publicationDTO.setSdgs(SdgGoalScoreConverter.toDTO(publication.getSdgs()));
         publicationDTO.setDocumentDate(FlexibleDateConverter.toDTO(publication.getDocumentDate()));
         publicationDTO.setDoi(publication.getDoi());
         publicationDTO.setScopusId(publication.getScopusId());

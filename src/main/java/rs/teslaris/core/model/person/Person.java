@@ -31,7 +31,9 @@ import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.commontypes.ProfilePhotoOrLogo;
 import rs.teslaris.core.model.commontypes.PublicationCandidacyHolder;
 import rs.teslaris.core.model.commontypes.ResearchArea;
+import rs.teslaris.core.model.commontypes.SdgGoalScore;
 import rs.teslaris.core.model.user.User;
+import rs.teslaris.core.sdg.SdgClassifiable;
 import rs.teslaris.core.util.deduplication.Accounted;
 import rs.teslaris.core.util.deduplication.Mergeable;
 
@@ -50,7 +52,8 @@ import rs.teslaris.core.util.deduplication.Mergeable;
     @Index(name = "idx_person_name_id", columnList = "name_id")
 })
 @SQLRestriction("deleted=false")
-public class Person extends BaseEntity implements Mergeable, Accounted, PublicationCandidacyHolder {
+public class Person extends BaseEntity
+    implements Mergeable, Accounted, PublicationCandidacyHolder, SdgClassifiable {
 
     @OneToOne(fetch = FetchType.EAGER, cascade = CascadeType.ALL)
     private PersonName name;
@@ -157,6 +160,10 @@ public class Person extends BaseEntity implements Mergeable, Accounted, Publicat
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb", name = "internal_identifiers")
     private Set<String> internalIdentifiers = new HashSet<>();
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb", name = "sdgs")
+    private Set<SdgGoalScore> sdgs;
 
 
     public void addInvolvement(Involvement involvement) {

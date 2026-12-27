@@ -1,25 +1,35 @@
 {
   "fieldExclusions": {
-    "DATASET": [],
+    "DATASET": [
+      "sdgs"
+    ],
     "PATENT": [
-      "publisherName"
+      "publisherName",
+      "sdgs"
     ],
     "INTANGIBLE_PRODUCT": [
-      "researchAreas"
+      "researchAreas",
+      "sdgs"
     ],
     "MONOGRAPH": [
       "publicationSeriesName",
-      "publisherName"
+      "publisherName",
+      "sdgs"
     ],
     "MONOGRAPH_PUBLICATION": [
-      "monographName"
+      "monographName",
+      "sdgs"
     ],
-    "PROCEEDINGS": [],
+    "PROCEEDINGS": [
+      "sdgs"
+    ],
     "PROCEEDINGS_PUBLICATION": [
-      "proceedingsName"
+      "proceedingsName",
+      "sdgs"
     ],
     "JOURNAL_PUBLICATION": [
-      "journalName"
+      "journalName",
+      "sdgs"
     ],
     "THESIS": [
       "languageCode",
@@ -38,15 +48,20 @@
       "isShortenedReview",
       "isOnPublicReview",
       "isArchived",
-      "publicReviewStartDate"
+      "publicReviewStartDate",
+      "sdgs"
     ],
-    "GENETIC_MATERIAL": [],
+    "GENETIC_MATERIAL": [
+      "sdgs"
+    ],
     "MATERIAL_PRODUCT": [
-      "researchAreas"
+      "researchAreas",
+      "sdgs"
     ],
     "PERFORMANCE_RELATED_OUTPUT": [
       "researchAreas",
-      "languageTags"
+      "languageTags",
+      "sdgs"
     ],
     "ORGANISATION_UNIT": [
       "researchAreas",
@@ -68,7 +83,8 @@
       "researchAreas",
       "supervisorNames",
       "thesisTitle",
-      "employmentPositionName"
+      "employmentPositionName",
+      "sdgs"
     ],
     "CONFERENCE": [],
     "COURSE": [],
@@ -81,7 +97,8 @@
       "persons",
       "organisations",
       "relations",
-      "funding"
+      "funding",
+      "sdgs"
     ],
     "FUNDING": [
       "oldIds",

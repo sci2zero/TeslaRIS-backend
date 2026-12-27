@@ -32,6 +32,7 @@ import rs.teslaris.core.annotation.PersonEditCheck;
 import rs.teslaris.core.annotation.Traceable;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.commontypes.ProfilePhotoOrLogoDTO;
+import rs.teslaris.core.dto.commontypes.SdgGoalScoreDTO;
 import rs.teslaris.core.dto.person.BasicPersonDTO;
 import rs.teslaris.core.dto.person.PersonNameDTO;
 import rs.teslaris.core.dto.person.PersonResponseDTO;
@@ -221,6 +222,15 @@ public class PersonController {
     public void setPersonKeyword(@RequestBody @Valid List<MultilingualContentDTO> keyword,
                                  @PathVariable Integer personId) {
         personService.setPersonKeyword(keyword, personId);
+    }
+
+    @PatchMapping("/sdgs/{personId}")
+    @PreAuthorize("hasAuthority('EDIT_PERSON_INFORMATION')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PersonEditCheck
+    public void setPersonSdgs(@RequestBody @Valid List<SdgGoalScoreDTO> sdgs,
+                              @PathVariable Integer personId) {
+        personService.setPersonSdgs(sdgs, personId);
     }
 
 

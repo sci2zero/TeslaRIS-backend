@@ -73,6 +73,7 @@ public class PersonDocumentContribution extends PersonContribution {
         this.setDateFrom(other.getDateFrom());
         this.setDateTo(other.getDateTo());
         this.setResearchAreas(new HashSet<>(other.getResearchAreas()));
+        this.setSdgs(Objects.nonNull(other.getSdgs()) ? new HashSet<>(other.getSdgs()) : null);
         this.setKeywords(other.getKeywords().stream()
             .map(mt -> new MultiLingualContent(
                 mt.getLanguage(),

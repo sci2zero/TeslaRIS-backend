@@ -38,6 +38,7 @@ import rs.teslaris.core.model.commontypes.ApproveStatus;
 import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.commontypes.ResearchArea;
+import rs.teslaris.core.model.commontypes.SdgClassificationTarget;
 import rs.teslaris.core.model.document.EmploymentTitle;
 import rs.teslaris.core.model.institution.OrganisationUnit;
 import rs.teslaris.core.model.person.Education;
@@ -49,6 +50,9 @@ import rs.teslaris.core.model.person.Membership;
 import rs.teslaris.core.repository.document.ThesisRepository;
 import rs.teslaris.core.repository.person.EmploymentRepository;
 import rs.teslaris.core.repository.person.InvolvementRepository;
+import rs.teslaris.core.sdg.SdgClassificationText;
+import rs.teslaris.core.sdg.SdgTextBuilders;
+import rs.teslaris.core.sdg.SdgTextChanges;
 import rs.teslaris.core.service.impl.JPAServiceImpl;
 import rs.teslaris.core.service.impl.person.worker.EmploymentMigrationWorker;
 import rs.teslaris.core.service.interfaces.commontypes.MultilingualContentService;
@@ -63,6 +67,7 @@ import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.core.util.migration.MigrationContext;
 import rs.teslaris.core.util.restoration.RestorationContext;
 import rs.teslaris.core.util.restoration.RestorationSupport;
+import rs.teslaris.core.util.sdg.SdgGoalScoreUtil;
 import rs.teslaris.core.util.search.CollectionOperations;
 
 @Slf4j
@@ -131,6 +136,7 @@ public class InvolvementServiceImpl extends JPAServiceImpl<Involvement>
         userService.updateResearcherCurrentOrganisationUnitIfBound(personId);
 
         var savedEducation = involvementRepository.save(newEducation);
+        notifyInvolvementSdgText(newEducation, null);
 
         personService.indexPerson(personInvolved);
         publishPersonRevision(personId, personBeforeChange);
@@ -152,6 +158,7 @@ public class InvolvementServiceImpl extends JPAServiceImpl<Involvement>
         userService.updateResearcherCurrentOrganisationUnitIfBound(personId);
 
         var savedMembership = involvementRepository.save(newMembership);
+        notifyInvolvementSdgText(newMembership, null);
 
         personService.indexPerson(personInvolved);
         publishPersonRevision(personId, personBeforeChange);
@@ -232,6 +239,7 @@ public class InvolvementServiceImpl extends JPAServiceImpl<Involvement>
         personService.savePersonEmploymentHierarchyIds(personInvolved, personIndex);
 
         var savedEmployment = involvementRepository.save(newEmployment);
+        notifyInvolvementSdgText(newEmployment, null);
 
         // TODO: import shouldn't bump minor version per added employment
         publishPersonRevision(personId, personBeforeChange);
@@ -364,6 +372,7 @@ public class InvolvementServiceImpl extends JPAServiceImpl<Involvement>
         var educationToUpdate = castInvolvement(involvementId, Education.class);
         var personId = educationToUpdate.getPersonInvolved().getId();
         var personBeforeChange = personSnapshot(personId);
+        var sdgTextBefore = SdgTextBuilders.forInvolvement(educationToUpdate);
 
         clearCommonCollections(educationToUpdate);
         educationToUpdate.getTitle().clear();
@@ -381,6 +390,7 @@ public class InvolvementServiceImpl extends JPAServiceImpl<Involvement>
         setEducationCommonFields(educationToUpdate, education);
 
         involvementRepository.save(educationToUpdate);
+        notifyInvolvementSdgText(educationToUpdate, sdgTextBefore);
         userService.updateResearcherCurrentOrganisationUnitIfBound(personId);
 
         personService.indexPerson(educationToUpdate.getPersonInvolved());
@@ -393,6 +403,7 @@ public class InvolvementServiceImpl extends JPAServiceImpl<Involvement>
         var membershipToUpdate = castInvolvement(involvementId, Membership.class);
         var personId = membershipToUpdate.getPersonInvolved().getId();
         var personBeforeChange = personSnapshot(personId);
+        var sdgTextBefore = SdgTextBuilders.forInvolvement(membershipToUpdate);
 
         clearCommonCollections(membershipToUpdate);
         membershipToUpdate.getContributionDescription().clear();
@@ -402,6 +413,7 @@ public class InvolvementServiceImpl extends JPAServiceImpl<Involvement>
         setMembershipCommonFields(membershipToUpdate, membership);
 
         involvementRepository.save(membershipToUpdate);
+        notifyInvolvementSdgText(membershipToUpdate, sdgTextBefore);
         userService.updateResearcherCurrentOrganisationUnitIfBound(personId);
 
         personService.indexPerson(membershipToUpdate.getPersonInvolved());
@@ -414,6 +426,7 @@ public class InvolvementServiceImpl extends JPAServiceImpl<Involvement>
         var employmentToUpdate = castInvolvement(involvementId, Employment.class);
         var personId = employmentToUpdate.getPersonInvolved().getId();
         var personBeforeChange = personSnapshot(personId);
+        var sdgTextBefore = SdgTextBuilders.forInvolvement(employmentToUpdate);
 
         clearCommonCollections(employmentToUpdate);
         employmentToUpdate.getRole().clear();
@@ -422,6 +435,7 @@ public class InvolvementServiceImpl extends JPAServiceImpl<Involvement>
         setEmploymentCommonFields(employmentToUpdate, employment);
 
         involvementRepository.save(employmentToUpdate);
+        notifyInvolvementSdgText(employmentToUpdate, sdgTextBefore);
         userService.updateResearcherCurrentOrganisationUnitIfBound(personId);
 
         publishPersonRevision(personId, personBeforeChange);
@@ -571,6 +585,16 @@ public class InvolvementServiceImpl extends JPAServiceImpl<Involvement>
         return involvementClass.cast(involvement);
     }
 
+    private void notifyInvolvementSdgText(Involvement involvement,
+                                          SdgClassificationText before) {
+        if (Objects.isNull(involvement)) {
+            return;
+        }
+
+        SdgTextChanges.onSave(applicationEventPublisher, SdgClassificationTarget.INVOLVEMENT,
+            involvement, before, SdgTextBuilders.forInvolvement(involvement));
+    }
+
     private void setCommonFields(Involvement involvement, InvolvementDTO commonFields) {
         // An involvement already has a weaker way to name where it happened, so an institution
         // deleted since the revision was captured degrades to the display name instead of failing.
@@ -613,6 +637,8 @@ public class InvolvementServiceImpl extends JPAServiceImpl<Involvement>
             multilingualContentService.getMultilingualContent(commonFields.getKeywords());
         involvement.setDescription(description);
         involvement.setKeywords(keywords);
+        involvement.setSdgs(
+            SdgGoalScoreUtil.applyUserSelection(involvement.getSdgs(), commonFields.getSdgs()));
 
         var requestedResearchAreaIds = commonFields.getResearchAreasId().stream().toList();
         var researchAreas = researchAreaService.getResearchAreasByIds(requestedResearchAreaIds);

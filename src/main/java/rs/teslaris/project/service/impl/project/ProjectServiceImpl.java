@@ -33,9 +33,14 @@ import rs.teslaris.core.indexmodel.EntityType;
 import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.MonetaryAmount;
 import rs.teslaris.core.model.commontypes.ResearchArea;
+import rs.teslaris.core.model.commontypes.SdgClassificationTarget;
+import rs.teslaris.core.model.document.OrganisationUnitContribution;
+import rs.teslaris.core.model.document.PersonContribution;
 import rs.teslaris.core.model.person.InvolvementType;
 import rs.teslaris.core.model.project.ProjectStatus;
 import rs.teslaris.core.repository.person.InvolvementRepository;
+import rs.teslaris.core.sdg.SdgTextBuilders;
+import rs.teslaris.core.sdg.SdgTextChanges;
 import rs.teslaris.core.service.impl.JPAServiceImpl;
 import rs.teslaris.core.service.interfaces.commontypes.CrisContextInformationService;
 import rs.teslaris.core.service.interfaces.commontypes.CurrencyService;
@@ -55,6 +60,7 @@ import rs.teslaris.core.util.persistence.IdentifierUtil;
 import rs.teslaris.core.util.project.ProjectActivityCalculator;
 import rs.teslaris.core.util.reindex.ReindexResumeState;
 import rs.teslaris.core.util.restoration.RestorationSupport;
+import rs.teslaris.core.util.sdg.SdgGoalScoreUtil;
 import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.core.util.visibility.PublicVisibility;
 import rs.teslaris.core.util.visibility.PublicVisibilityQueries;
@@ -73,6 +79,7 @@ import rs.teslaris.project.repository.project.PersonProjectContributionRepositor
 import rs.teslaris.project.repository.project.ProjectDocumentRepository;
 import rs.teslaris.project.repository.project.ProjectEventRepository;
 import rs.teslaris.project.repository.project.ProjectRepository;
+import rs.teslaris.project.sdg.ProjectSdgTextBuilders;
 import rs.teslaris.project.service.interfaces.project.OrganisationUnitProjectContributionService;
 import rs.teslaris.project.service.interfaces.project.PersonProjectContributionService;
 import rs.teslaris.project.service.interfaces.project.ProjectService;
@@ -308,6 +315,11 @@ public class ProjectServiceImpl extends JPAServiceImpl<Project> implements Proje
 
         buildCollections(savedProject, projectDTO);
 
+        SdgTextChanges.onSave(applicationEventPublisher, SdgClassificationTarget.PROJECT,
+            savedProject, null, ProjectSdgTextBuilders.forProject(savedProject));
+        savedProject.getPersons().forEach(this::notifyContributionSdgText);
+        savedProject.getOrganisations().forEach(this::notifyContributionSdgText);
+
         projectIndexRepository.save(
             indexCommonFields(savedProject, new ProjectIndex()));
 
@@ -342,8 +354,13 @@ public class ProjectServiceImpl extends JPAServiceImpl<Project> implements Proje
             )
         );
 
+        var sdgTextBefore = ProjectSdgTextBuilders.forProject(projectToUpdate);
+
         clearCommonFields(projectToUpdate);
         setCommonFields(projectToUpdate, projectDTO);
+
+        SdgTextChanges.onSave(applicationEventPublisher, SdgClassificationTarget.PROJECT,
+            projectToUpdate, sdgTextBefore, ProjectSdgTextBuilders.forProject(projectToUpdate));
 
         projectIndexRepository.findProjectIndexByDatabaseId(projectId)
             .ifPresent(index -> {
@@ -521,6 +538,9 @@ public class ProjectServiceImpl extends JPAServiceImpl<Project> implements Proje
 
         project.setResearchAreas(new HashSet<>(researchAreas));
 
+        project.setSdgs(
+            SdgGoalScoreUtil.applyUserSelection(project.getSdgs(), projectDTO.getSdgs()));
+
         project.setUris(projectDTO.getUris());
         IdentifierUtil.validateAndSetIdentifier(
             projectDTO.getDoi(),
@@ -578,6 +598,22 @@ public class ProjectServiceImpl extends JPAServiceImpl<Project> implements Proje
         }
     }
 
+    private void notifyContributionSdgText(PersonContribution contribution) {
+        if (Objects.nonNull(contribution) && Objects.isNull(contribution.getSdgs())) {
+            SdgTextChanges.onSave(applicationEventPublisher,
+                SdgClassificationTarget.PERSON_CONTRIBUTION, contribution, null,
+                SdgTextBuilders.forPersonContribution(contribution));
+        }
+    }
+
+    private void notifyContributionSdgText(OrganisationUnitContribution contribution) {
+        if (Objects.nonNull(contribution) && Objects.isNull(contribution.getSdgs())) {
+            SdgTextChanges.onSave(applicationEventPublisher,
+                SdgClassificationTarget.ORGANISATION_UNIT_CONTRIBUTION, contribution, null,
+                SdgTextBuilders.forOrganisationUnitContribution(contribution));
+        }
+    }
+
     private void clearCommonFields(Project project) {
         project.getName().clear();
         project.getDescription().clear();
@@ -624,6 +660,7 @@ public class ProjectServiceImpl extends JPAServiceImpl<Project> implements Proje
         project.getPersons().add(person);
         save(project);
         refreshProjectIndex(project);
+        notifyContributionSdgText(person);
 
         return PersonProjectContributionConverter.toDTO(person);
     }
@@ -650,6 +687,7 @@ public class ProjectServiceImpl extends JPAServiceImpl<Project> implements Proje
         project.getOrganisations().add(organisation);
         save(project);
         refreshProjectIndex(project);
+        notifyContributionSdgText(organisation);
 
         return OrganisationUnitProjectContributionConverter.toDTO(organisation);
     }
@@ -689,6 +727,8 @@ public class ProjectServiceImpl extends JPAServiceImpl<Project> implements Proje
     }
 
     private ProjectIndex indexCommonFields(Project project, ProjectIndex index) {
+        index.setSdgs(SdgGoalScoreUtil.goalNames(project.getSdgs()));
+
         var srContent = new StringBuilder();
         var otherContent = new StringBuilder();
 

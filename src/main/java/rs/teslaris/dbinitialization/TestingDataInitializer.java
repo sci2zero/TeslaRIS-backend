@@ -51,8 +51,10 @@ import rs.teslaris.core.model.commontypes.LanguageTag;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.commontypes.RecurrenceType;
 import rs.teslaris.core.model.commontypes.ResearchArea;
+import rs.teslaris.core.model.commontypes.SDGoal;
 import rs.teslaris.core.model.commontypes.ScheduledTaskMetadata;
 import rs.teslaris.core.model.commontypes.ScheduledTaskType;
+import rs.teslaris.core.model.commontypes.SdgGoalScore;
 import rs.teslaris.core.model.document.AccessRights;
 import rs.teslaris.core.model.document.AffiliationStatement;
 import rs.teslaris.core.model.document.BookSeries;
@@ -264,6 +266,9 @@ public class TestingDataInitializer {
 
     private final PublicationSeriesIdentifierRepository publicationSeriesIdentifierRepository;
 
+    private static Set<SdgGoalScore> sdgs(SdgGoalScore... goals) {
+        return new HashSet<>(Set.of(goals));
+    }
 
     public void initializeIntegrationTestingData(LanguageTag serbianTag, Language serbianLanguage,
                                                  Language englishLanguage, LanguageTag englishTag,
@@ -460,6 +465,9 @@ public class TestingDataInitializer {
             patent.getOldIds().add(992);
         }
 
+        patent.setSdgs(sdgs(
+            new SdgGoalScore(SDGoal.INDUSTRY_INNOVATION_AND_INFRASTRUCTURE, 0.82),
+            new SdgGoalScore(SDGoal.AFFORDABLE_AND_CLEAN_ENERGY, 0.47)));
         intellectualPropertyRepository.save(patent);
 
         var dataset = new IntangibleProduct();
@@ -483,6 +491,8 @@ public class TestingDataInitializer {
                 new Contact("", "", "", "")));
 
         dataset.setContributors(Set.of(datasetContribution));
+        dataset.setSdgs(sdgs(
+            new SdgGoalScore(SDGoal.INDUSTRY_INNOVATION_AND_INFRASTRUCTURE, 0.64)));
         intangibleProductRepository.save(dataset);
 
         var sci2zero = new OrganisationUnit();
@@ -506,32 +516,32 @@ public class TestingDataInitializer {
             new Employment(new FlexibleDate(2021, 10, 3), null, ApproveStatus.APPROVED,
                 new HashSet<>(), InvolvementType.EMPLOYED_AT, new HashSet<>(), null,
                 dummyOU, false, new HashSet<>(), new HashSet<>(),
-                new HashSet<>(), new HashSet<>(), new HashSet<>(),
+                new HashSet<>(), new HashSet<>(), new HashSet<>(), null,
                 EmploymentPosition.TEACHING_ASSISTANT,
                 Set.of(new MultiLingualContent(englishTag,
                     "Courses: Digital Documents Management, Secure IntangibleProduct Development",
-                    1))));
+                    1)), null));
         person1.addInvolvement(
             new Employment(new FlexibleDate(2021, 10), null, ApproveStatus.APPROVED,
                 new HashSet<>(), InvolvementType.HIRED_BY, new HashSet<>(), null,
                 sci2zero, true, new HashSet<>(), new HashSet<>(),
-                new HashSet<>(), new HashSet<>(), new HashSet<>(),
+                new HashSet<>(), new HashSet<>(), new HashSet<>(), null,
                 EmploymentPosition.COLLABORATOR,
                 Set.of(new MultiLingualContent(englishTag,
-                    "TeslaRIS - reingeneering of CRIS at the university of Novi Sad.", 1))));
+                    "TeslaRIS - reingeneering of CRIS at the university of Novi Sad.", 1)), null));
         person1.addInvolvement(
             new Employment(new FlexibleDate(2015, 2), new FlexibleDate(2019),
                 ApproveStatus.APPROVED,
                 new HashSet<>(), InvolvementType.EMPLOYED_AT, new HashSet<>(), null,
                 dummyOU2, false, new HashSet<>(), new HashSet<>(),
-                new HashSet<>(), new HashSet<>(), new HashSet<>(),
+                new HashSet<>(), new HashSet<>(), new HashSet<>(), null,
                 EmploymentPosition.RESEARCHER,
-                Set.of(new MultiLingualContent(englishTag, "Research Assistant", 1))));
+                Set.of(new MultiLingualContent(englishTag, "Research Assistant", 1)), null));
         person1.addInvolvement(
             new Membership(new FlexibleDate(2021), null,
                 ApproveStatus.APPROVED, new HashSet<>(), InvolvementType.MEMBER_OF, new HashSet<>(),
                 null, sci2zero, false, new HashSet<>(),
-                new HashSet<>(), new HashSet<>(), new HashSet<>(), new HashSet<>(),
+                new HashSet<>(), new HashSet<>(), new HashSet<>(), new HashSet<>(), null,
                 Set.of(new MultiLingualContent(englishTag,
                     "I just wanted to be around cool kids...", 1)),
                 Set.of(new MultiLingualContent(englishTag,
@@ -541,7 +551,7 @@ public class TestingDataInitializer {
                 ApproveStatus.APPROVED,
                 new HashSet<>(), InvolvementType.STUDIED_AT, new HashSet<>(), null,
                 dummyOU, false, new HashSet<>(), new HashSet<>(),
-                new HashSet<>(), new HashSet<>(), new HashSet<>(),
+                new HashSet<>(), new HashSet<>(), new HashSet<>(), null,
                 Set.of(new MultiLingualContent(englishTag, "Master in Software", 1),
                     new MultiLingualContent(englishTag, "Master inženjer softvera", 1)),
                 Set.of(new MultiLingualContent(englishTag, "Msc", 1)),
@@ -616,6 +626,10 @@ public class TestingDataInitializer {
                 AccessRights.OPEN_ACCESS, License.BY_NC, ApproveStatus.APPROVED, true,
                 LocalDateTime.now(), false, false, null, null, person1, false)),
             new FlexibleDate(2023, 4, 17), null, person1, PrizeType.AWARD, new HashSet<>(), true));
+        person1.setSdgs(sdgs(
+            new SdgGoalScore(SDGoal.INDUSTRY_INNOVATION_AND_INFRASTRUCTURE, 0.71),
+            new SdgGoalScore(SDGoal.QUALITY_EDUCATION, 0.55),
+            new SdgGoalScore(SDGoal.PEACE_JUSTICE_AND_STRONG_INSTITUTIONS, null)));
         personRepository.save(person1);
 
         country.getName().add(new MultiLingualContent(serbianTag, "Srbija", 1));
@@ -671,6 +685,9 @@ public class TestingDataInitializer {
             new PersonName("Joachim", "N.", "S.", null, null, PersonNameType.DISPLAY_NAME));
 
         monograph1.getContributors().add(monographContribution);
+        monograph1.setSdgs(sdgs(
+            new SdgGoalScore(SDGoal.QUALITY_EDUCATION, 0.77),
+            new SdgGoalScore(SDGoal.REDUCED_INEQUALITIES, 0.52)));
         monographRepository.save(monograph1);
 
         var monograph2 = new Monograph();
@@ -684,6 +701,7 @@ public class TestingDataInitializer {
             Set.of(new MultiLingualContent(serbianTag, "Monografija 2", 1)));
         monograph2.setMonographType(MonographType.EDITED_BOOK);
         monograph2.setDocumentDate(new FlexibleDate(2024));
+        monograph2.setSdgs(new HashSet<>());
         monographRepository.save(monograph2);
 
         var researcherUser2 =
@@ -789,6 +807,8 @@ public class TestingDataInitializer {
         monographPublication1.setMonographPublicationType(MonographPublicationType.PREFACE);
         monographPublication1.setTitle(
             Set.of(new MultiLingualContent(englishTag, "Monograph Publication 1", 1)));
+        monographPublication1.setSdgs(sdgs(
+            new SdgGoalScore(SDGoal.GOOD_HEALTH_AND_WELL_BEING, 0.68)));
         monographPublicationRepository.save(monographPublication1);
 
         var monographPublication2 = new MonographPublication();
@@ -830,6 +850,10 @@ public class TestingDataInitializer {
                     "21000"), new Contact("", "", "", "")));
 
         thesis1.setContributors(Set.of(thesisContribution));
+        thesis1.setSdgs(sdgs(
+            new SdgGoalScore(SDGoal.CLIMATE_ACTION, 0.91),
+            new SdgGoalScore(SDGoal.AFFORDABLE_AND_CLEAN_ENERGY, 0.63),
+            new SdgGoalScore(SDGoal.SUSTAINABLE_CITIES_AND_COMMUNITIES, 0.44)));
         thesisRepository.save(thesis1);
 
         var thesis2 = new Thesis();
@@ -840,6 +864,8 @@ public class TestingDataInitializer {
         thesis2.setTitle(
             Set.of(new MultiLingualContent(serbianTag, "Master rad", 1)));
         thesis2.setTopicAcceptanceDate(new FlexibleDate(2023, 9));
+        thesis2.setSdgs(sdgs(
+            new SdgGoalScore(SDGoal.CLEAN_WATER_AND_SANITATION, 0.58)));
         thesisRepository.save(thesis2);
 
         var conferenceEvent4 = new Conference();
@@ -1203,6 +1229,10 @@ public class TestingDataInitializer {
         personContributionRepository.save(intangibleProductContribution3);
 
         intangibleProduct2.addDocumentContribution(intangibleProductContribution3);
+        intangibleProduct2.setSdgs(sdgs(
+            new SdgGoalScore(SDGoal.QUALITY_EDUCATION, 0.73),
+            new SdgGoalScore(SDGoal.INDUSTRY_INNOVATION_AND_INFRASTRUCTURE, 0.58),
+            new SdgGoalScore(SDGoal.PARTNERSHIPS_FOR_THE_GOALS, null)));
         intangibleProductRepository.save(intangibleProduct2);
 
         var promotion1 = new Promotion();

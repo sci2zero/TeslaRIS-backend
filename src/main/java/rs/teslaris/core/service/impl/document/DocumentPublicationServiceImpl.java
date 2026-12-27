@@ -62,6 +62,8 @@ import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.commontypes.NotificationType;
 import rs.teslaris.core.model.commontypes.ResearchArea;
+import rs.teslaris.core.model.commontypes.SdgClassificationTarget;
+import rs.teslaris.core.model.commontypes.SdgGoalScore;
 import rs.teslaris.core.model.document.BibliographicFormat;
 import rs.teslaris.core.model.document.Document;
 import rs.teslaris.core.model.document.DocumentContributionType;
@@ -77,6 +79,11 @@ import rs.teslaris.core.model.user.UserRole;
 import rs.teslaris.core.repository.document.DocumentRepository;
 import rs.teslaris.core.repository.institution.CommissionRepository;
 import rs.teslaris.core.repository.person.InvolvementRepository;
+import rs.teslaris.core.sdg.SdgAutoUpdateScope;
+import rs.teslaris.core.sdg.SdgClassificationText;
+import rs.teslaris.core.sdg.SdgDocumentContributionsChangedEvent;
+import rs.teslaris.core.sdg.SdgTextBuilders;
+import rs.teslaris.core.sdg.SdgTextChanges;
 import rs.teslaris.core.service.impl.JPAServiceImpl;
 import rs.teslaris.core.service.interfaces.classification.AssessmentGroupResolver;
 import rs.teslaris.core.service.interfaces.commontypes.CountryService;
@@ -106,6 +113,7 @@ import rs.teslaris.core.util.language.SerbianTransliteration;
 import rs.teslaris.core.util.notificationhandling.NotificationFactory;
 import rs.teslaris.core.util.persistence.IdentifierUtil;
 import rs.teslaris.core.util.restoration.RestorationSupport;
+import rs.teslaris.core.util.sdg.SdgGoalScoreUtil;
 import rs.teslaris.core.util.search.CollectionOperations;
 import rs.teslaris.core.util.search.ExpressionTransformer;
 import rs.teslaris.core.util.search.SearchFieldsLoader;
@@ -587,6 +595,7 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
         clearCommonIndexFields(index);
 
         setBasicMetadata(document, index);
+        index.setSdgs(SdgGoalScoreUtil.goalNames(document.getSdgs()));
         setContributors(document, index);
         setAdditionalMetadata(document.getId(), index);
 
@@ -1119,6 +1128,11 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
             throw new CantEditException("Document is archived. Can't edit.");
         }
 
+        var sdgTextBefore = Objects.nonNull(document.getSdgTextBeforeEdit())
+            ? document.getSdgTextBeforeEdit()
+            : SdgTextBuilders.forDocument(document);
+        document.setSdgTextBeforeEdit(null);
+
         document.setTitle(
             multilingualContentService.getMultilingualContent(documentDTO.getTitle()));
         document.setSubTitle(
@@ -1146,6 +1160,9 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
 
         setResearchAreas(document, documentDTO);
 
+        document.setSdgs(
+            SdgGoalScoreUtil.applyUserSelection(document.getSdgs(), documentDTO.getSdgs()));
+
         document.setPeerReviewed(documentDTO.getPeerReviewed());
         document.setOpenAccess(documentDTO.getOpenAccess());
         document.setAuthorReprint(documentDTO.getAuthorReprint());
@@ -1155,6 +1172,7 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
         }
 
         personContributionService.setPersonDocumentContributionsForDocument(document, documentDTO);
+        notifyContributionSdgTexts(document);
 
         oldContributorIds.addAll(documentDTO.getContributions().stream()
             .map(PersonContributionDTO::getPersonId)
@@ -1203,6 +1221,65 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
                 .equals(UserRole.ADMIN.name())) {
             document.setAdminNote(documentDTO.getNote());
         }
+
+        SdgTextChanges.onSave(applicationEventPublisher, SdgClassificationTarget.DOCUMENT,
+            document, sdgTextBefore, SdgTextBuilders.forDocument(document));
+    }
+
+    private void notifyContributionSdgTexts(Document document) {
+        var previousSdgs = Objects.requireNonNullElse(document.getContributionSdgsBeforeEdit(),
+            Map.<String, Set<SdgGoalScore>>of());
+        document.setContributionSdgsBeforeEdit(null);
+
+        var anyMissing = new AtomicBoolean(false);
+        document.getContributors().stream()
+            .filter(contribution -> Objects.nonNull(contribution) &&
+                Objects.isNull(contribution.getSdgs()))
+            .forEach(contribution -> {
+                var text = SdgTextBuilders.forPersonContribution(contribution);
+                if (Objects.isNull(text)) {
+                    return;
+                }
+
+                var carriedOver = previousSdgs.get(contributionSdgKey(contribution, text));
+                if (Objects.nonNull(carriedOver)) {
+                    contribution.setSdgs(new HashSet<>(carriedOver));
+                } else {
+                    anyMissing.set(true);
+                }
+            });
+
+        if (anyMissing.get() && !SdgAutoUpdateScope.isActive()) {
+            applicationEventPublisher.publishEvent(
+                new SdgDocumentContributionsChangedEvent(document));
+        }
+    }
+
+    private Map<String, Set<SdgGoalScore>> contributionSdgsByKey(Document document) {
+        var sdgsByKey = new HashMap<String, Set<SdgGoalScore>>();
+        document.getContributors().stream()
+            .filter(contribution -> Objects.nonNull(contribution) &&
+                Objects.nonNull(contribution.getSdgs()))
+            .forEach(contribution -> {
+                var text = SdgTextBuilders.forPersonContribution(contribution);
+                if (Objects.nonNull(text)) {
+                    sdgsByKey.put(contributionSdgKey(contribution, text),
+                        new HashSet<>(contribution.getSdgs()));
+                }
+            });
+
+        return sdgsByKey;
+    }
+
+    private String contributionSdgKey(PersonDocumentContribution contribution,
+                                      SdgClassificationText text) {
+        var contributor = Objects.nonNull(contribution.getPerson())
+            ? String.valueOf(contribution.getPerson().getId())
+            : Objects.nonNull(contribution.getAffiliationStatement())
+            ? String.valueOf(contribution.getAffiliationStatement().getDisplayPersonName())
+            : "";
+
+        return contributor + "|" + contribution.getContributionType() + "|" + text;
     }
 
     private void setCommonIdentifiers(Document document, DocumentDTO documentDTO) {
@@ -1405,6 +1482,9 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
 
     protected HashSet<Integer> clearCommonFields(Document publication) {
         var oldContributorIds = new HashSet<Integer>();
+
+        publication.setSdgTextBeforeEdit(SdgTextBuilders.forDocument(publication));
+        publication.setContributionSdgsBeforeEdit(contributionSdgsByKey(publication));
 
         publication.getTitle().clear();
         publication.getSubTitle().clear();

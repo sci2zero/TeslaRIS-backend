@@ -10,6 +10,7 @@ import lombok.Setter;
 import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MonetaryAmountDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
+import rs.teslaris.core.dto.commontypes.SdgGoalScoreDTO;
 import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
 import rs.teslaris.core.dto.funding.FundingPartDTO;
 import rs.teslaris.project.model.funding.FundingApplicationResult;
@@ -37,6 +38,9 @@ public class FundingApplicationDTO {
     private List<MultilingualContentDTO> description = new ArrayList<>();
 
     private List<MultilingualContentDTO> responseSummary = new ArrayList<>();
+
+    @Valid
+    private List<SdgGoalScoreDTO> sdgs;
 
     @Valid
     private FlexibleDateDTO submissionDate;

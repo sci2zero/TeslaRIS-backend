@@ -14,6 +14,7 @@ import rs.teslaris.core.service.interfaces.commontypes.CurrencyService;
 import rs.teslaris.core.service.interfaces.commontypes.MultilingualContentService;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
 import rs.teslaris.core.service.interfaces.person.PersonService;
+import rs.teslaris.core.util.sdg.SdgGoalScoreUtil;
 import rs.teslaris.project.model.funding.FundingPart;
 import rs.teslaris.project.model.project.OrganisationUnitProjectContribution;
 import rs.teslaris.project.model.project.Project;
@@ -66,6 +67,7 @@ public class OrganisationUnitProjectContributionServiceImpl
         contribution.setContributionDescription(
             multilingualContentService.getMultilingualContent(
                 dto.getContributionDescription()));
+        contribution.setSdgs(SdgGoalScoreUtil.fromSubmitted(dto.getSdgs()));
         contribution.setOrderNumber(dto.getOrderNumber());
         contribution.setApproveStatus(ApproveStatus.APPROVED);
         contribution.setDateFrom(FlexibleDateConverter.fromDTONullable(dto.getDateFrom()));

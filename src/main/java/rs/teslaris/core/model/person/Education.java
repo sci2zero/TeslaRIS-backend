@@ -22,6 +22,7 @@ import rs.teslaris.core.model.commontypes.ApproveStatus;
 import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.commontypes.ResearchArea;
+import rs.teslaris.core.model.commontypes.SdgGoalScore;
 import rs.teslaris.core.model.document.DocumentFile;
 import rs.teslaris.core.model.document.Thesis;
 import rs.teslaris.core.model.institution.OrganisationUnit;
@@ -79,6 +80,7 @@ public class Education extends Involvement {
                      OrganisationUnit organisationUnit, Boolean favorite, Set<String> uris,
                      Set<MultiLingualContent> description, Set<MultiLingualContent> keywords,
                      Set<ResearchArea> researchAreas, Set<OrganisationUnit> hostInstitutions,
+                     Set<SdgGoalScore> sdgs,
                      Set<MultiLingualContent> title, Set<MultiLingualContent> abbreviationTitle,
                      DegreeType degreeType, EducationStatus educationStatus,
                      Set<MultiLingualContent> courseCode,
@@ -87,7 +89,7 @@ public class Education extends Involvement {
                      Set<MultiLingualContent> displayThesisSupervisors) {
         super(dateFrom, dateTo, approveStatus, proofs, involvementType, displayOrganisationUnit,
             personInvolved, organisationUnit, favorite, uris, description, keywords, researchAreas,
-            hostInstitutions);
+            hostInstitutions, sdgs);
         this.title = title;
         this.abbreviationTitle = abbreviationTitle;
         this.degreeType = degreeType;

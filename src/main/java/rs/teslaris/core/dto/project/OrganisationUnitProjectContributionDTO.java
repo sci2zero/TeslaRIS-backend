@@ -15,6 +15,7 @@ import rs.teslaris.core.annotation.ValidDateRange;
 import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MonetaryAmountDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
+import rs.teslaris.core.dto.commontypes.SdgGoalScoreDTO;
 import rs.teslaris.core.dto.funding.FundingPartDTO;
 import rs.teslaris.core.model.project.OrganisationUnitProjectContributionType;
 
@@ -37,6 +38,9 @@ public class OrganisationUnitProjectContributionDTO {
 
     @Valid
     private List<MultilingualContentDTO> contributionDescription = new ArrayList<>();
+
+    @Valid
+    private List<SdgGoalScoreDTO> sdgs;
 
     @NotNull(message = "You have to provide a contribution type.")
     private OrganisationUnitProjectContributionType contributionType;

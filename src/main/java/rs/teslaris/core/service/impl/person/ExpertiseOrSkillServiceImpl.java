@@ -4,6 +4,7 @@ import java.util.HashSet;
 import java.util.Objects;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,8 +15,13 @@ import rs.teslaris.core.dto.document.DocumentFileDTO;
 import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
 import rs.teslaris.core.dto.person.ExpertiseOrSkillDTO;
 import rs.teslaris.core.dto.person.ExpertiseOrSkillResponseDTO;
+import rs.teslaris.core.model.commontypes.SdgClassificationTarget;
 import rs.teslaris.core.model.person.ExpertiseOrSkill;
+import rs.teslaris.core.model.person.Person;
 import rs.teslaris.core.repository.person.ExpertiseOrSkillRepository;
+import rs.teslaris.core.sdg.SdgClassificationText;
+import rs.teslaris.core.sdg.SdgTextBuilders;
+import rs.teslaris.core.sdg.SdgTextChanges;
 import rs.teslaris.core.service.impl.JPAServiceImpl;
 import rs.teslaris.core.service.interfaces.commontypes.MultilingualContentService;
 import rs.teslaris.core.service.interfaces.commontypes.ResearchAreaService;
@@ -41,6 +47,8 @@ public class ExpertiseOrSkillServiceImpl extends JPAServiceImpl<ExpertiseOrSkill
 
     private final ResearchAreaService researchAreaService;
 
+    private final ApplicationEventPublisher applicationEventPublisher;
+
 
     @Override
     protected JpaRepository<ExpertiseOrSkill, Integer> getEntityRepository() {
@@ -51,6 +59,7 @@ public class ExpertiseOrSkillServiceImpl extends JPAServiceImpl<ExpertiseOrSkill
     public ExpertiseOrSkillResponseDTO addExpertiseOrSkill(Integer personId,
                                                            ExpertiseOrSkillDTO dto) {
         var person = personService.findOne(personId);
+        var sdgTextBefore = SdgTextBuilders.forPerson(person);
         var newExpertiseOrSkill = new ExpertiseOrSkill();
 
         assertExpertiseOrSkillIsNotADuplicate(personId, dto);
@@ -59,6 +68,9 @@ public class ExpertiseOrSkillServiceImpl extends JPAServiceImpl<ExpertiseOrSkill
         newExpertiseOrSkill.setPerson(person);
         var savedExpertiseOrSkill = expertiseOrSkillRepository.save(newExpertiseOrSkill);
 
+        person.getExpertisesAndSkills().add(newExpertiseOrSkill);
+        notifyPersonSdgText(person, sdgTextBefore);
+
         return ExpertiseOrSkillConverter.toDTO(savedExpertiseOrSkill);
     }
 
@@ -66,9 +78,16 @@ public class ExpertiseOrSkillServiceImpl extends JPAServiceImpl<ExpertiseOrSkill
     public ExpertiseOrSkillResponseDTO updateExpertiseOrSkill(Integer expertiseOrSkillId,
                                                               ExpertiseOrSkillDTO dto) {
         var expertiseOrSkill = findOne(expertiseOrSkillId);
+        var person = expertiseOrSkill.getPerson();
+        var sdgTextBefore = Objects.nonNull(person) ? SdgTextBuilders.forPerson(person) : null;
+
         setCommonFields(expertiseOrSkill, dto);
 
         var savedExpertiseOrSkill = expertiseOrSkillRepository.save(expertiseOrSkill);
+
+        if (Objects.nonNull(person)) {
+            notifyPersonSdgText(person, sdgTextBefore);
+        }
 
         return ExpertiseOrSkillConverter.toDTO(savedExpertiseOrSkill);
     }
@@ -76,10 +95,19 @@ public class ExpertiseOrSkillServiceImpl extends JPAServiceImpl<ExpertiseOrSkill
     @Override
     public void deleteExpertiseOrSkill(Integer expertiseOrSkillId, Integer personId) {
         var person = personService.findOne(personId);
+        var sdgTextBefore = SdgTextBuilders.forPerson(person);
+
         person.setExpertisesAndSkills(person.getExpertisesAndSkills().stream().filter(
                 expertiseOrSkill -> !Objects.equals(expertiseOrSkill.getId(), expertiseOrSkillId))
             .collect(Collectors.toSet()));
         delete(expertiseOrSkillId);
+
+        notifyPersonSdgText(person, sdgTextBefore);
+    }
+
+    private void notifyPersonSdgText(Person person, SdgClassificationText before) {
+        SdgTextChanges.onSave(applicationEventPublisher, SdgClassificationTarget.PERSON, person,
+            before, SdgTextBuilders.forPerson(person));
     }
 
     @Override

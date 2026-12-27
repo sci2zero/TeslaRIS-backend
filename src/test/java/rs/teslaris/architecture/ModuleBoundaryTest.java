@@ -32,7 +32,7 @@ public class ModuleBoundaryTest {
 
     private static final List<String> MODULES = List.of(
         "assessment", "exporter", "importer", "migrator", "project", "reporting", "revisioner",
-        "thesislibrary"
+        "sdg", "thesislibrary"
     );
 
     private static final Map<String, Set<String>> KNOWN_EXCEPTIONS = Map.of();

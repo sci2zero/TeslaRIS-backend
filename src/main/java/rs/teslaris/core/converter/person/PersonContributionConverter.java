@@ -10,6 +10,7 @@ import org.jbibtex.StringValue;
 import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.commontypes.MultilingualContentConverter;
 import rs.teslaris.core.converter.commontypes.ResearchAreaConverter;
+import rs.teslaris.core.converter.commontypes.SdgGoalScoreConverter;
 import rs.teslaris.core.dto.document.PersonContributionDTO;
 import rs.teslaris.core.dto.document.PersonDocumentContributionDTO;
 import rs.teslaris.core.dto.document.PersonEventContributionDTO;
@@ -119,6 +120,7 @@ public class PersonContributionConverter {
                 contribution.getAffiliationStatement().getDisplayAffiliationStatement()));
 
         contributionDTO.setOrderNumber(contribution.getOrderNumber());
+        contributionDTO.setSdgs(SdgGoalScoreConverter.toDTO(contribution.getSdgs()));
 
         if (Objects.nonNull(contribution.getPerson())) {
             contributionDTO.setPersonId(contribution.getPerson().getId());

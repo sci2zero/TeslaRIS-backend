@@ -12,6 +12,8 @@ import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.LanguageTag;
 import rs.teslaris.core.model.commontypes.MonetaryAmount;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
+import rs.teslaris.core.model.commontypes.SDGoal;
+import rs.teslaris.core.model.commontypes.SdgGoalScore;
 import rs.teslaris.core.model.document.AffiliationStatement;
 import rs.teslaris.core.model.document.Thesis;
 import rs.teslaris.core.model.institution.OrganisationUnit;
@@ -66,6 +68,10 @@ public class ProjectDataInitializer {
     private final ThesisRepository thesisRepository;
 
     private final ProjectDocumentRepository projectDocumentRepository;
+
+    private static Set<SdgGoalScore> sdgs(SdgGoalScore... goals) {
+        return new HashSet<>(Set.of(goals));
+    }
 
     public void initializeProjectTestingData(LanguageTag englishTag, OrganisationUnit funder1,
                                              OrganisationUnit partner1, Person person1,
@@ -198,6 +204,11 @@ public class ProjectDataInitializer {
             OrganisationUnitProjectContributionType.COORDINATOR, 1, project2);
         project2.setOrganisations(new HashSet<>(Set.of(project2Coordinator)));
 
+        project1.setSdgs(sdgs(
+            new SdgGoalScore(SDGoal.CLIMATE_ACTION, 0.74),
+            new SdgGoalScore(SDGoal.PARTNERSHIPS_FOR_THE_GOALS, null)));
+        project2.setSdgs(sdgs(
+            new SdgGoalScore(SDGoal.INDUSTRY_INNOVATION_AND_INFRASTRUCTURE, 0.66)));
         projectRepository.saveAll(List.of(project1, project2, project3));
 
         var funding1 = new Funding();

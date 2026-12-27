@@ -54,6 +54,7 @@ import rs.teslaris.core.converter.person.PersonConverter;
 import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.commontypes.ProfilePhotoOrLogoDTO;
+import rs.teslaris.core.dto.commontypes.SdgGoalScoreDTO;
 import rs.teslaris.core.dto.person.BasicPersonDTO;
 import rs.teslaris.core.dto.person.ContactDTO;
 import rs.teslaris.core.dto.person.ImportPersonDTO;
@@ -78,6 +79,7 @@ import rs.teslaris.core.model.commontypes.Country;
 import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.commontypes.ProfilePhotoOrLogo;
+import rs.teslaris.core.model.commontypes.SdgClassificationTarget;
 import rs.teslaris.core.model.document.PersonDocumentContribution;
 import rs.teslaris.core.model.identifier.PersonIdentifier;
 import rs.teslaris.core.model.person.Contact;
@@ -100,6 +102,8 @@ import rs.teslaris.core.repository.person.InvolvementRepository;
 import rs.teslaris.core.repository.person.PersonFieldVisibilityRepository;
 import rs.teslaris.core.repository.person.PersonRepository;
 import rs.teslaris.core.repository.person.PrizeRepository;
+import rs.teslaris.core.sdg.SdgTextBuilders;
+import rs.teslaris.core.sdg.SdgTextChanges;
 import rs.teslaris.core.service.impl.JPAServiceImpl;
 import rs.teslaris.core.service.impl.person.worker.PersonEmploymentWorker;
 import rs.teslaris.core.service.interfaces.commontypes.CountryService;
@@ -126,6 +130,7 @@ import rs.teslaris.core.util.migration.MigrationContext;
 import rs.teslaris.core.util.persistence.IdentifierUtil;
 import rs.teslaris.core.util.reindex.ReindexResumeState;
 import rs.teslaris.core.util.restoration.RestorationSupport;
+import rs.teslaris.core.util.sdg.SdgGoalScoreUtil;
 import rs.teslaris.core.util.search.ExpressionTransformer;
 import rs.teslaris.core.util.search.SearchFieldsLoader;
 import rs.teslaris.core.util.search.StringUtil;
@@ -583,8 +588,8 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
                 null, null, status, new HashSet<>(),
                 InvolvementType.EMPLOYED_AT, new HashSet<>(), null,
                 institution, false, new HashSet<>(),
-                new HashSet<>(), new HashSet<>(), new HashSet<>(), new HashSet<>(),
-                personDTO.getEmploymentPosition(), new HashSet<>()
+                new HashSet<>(), new HashSet<>(), new HashSet<>(), new HashSet<>(), null,
+                personDTO.getEmploymentPosition(), new HashSet<>(), null
             );
             person.addInvolvement(employment);
         }
@@ -596,6 +601,7 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
     @Transactional
     public void setPersonBiography(List<MultilingualContentDTO> biographyDTO, Integer personId) {
         var personToUpdate = findOne(personId);
+        var sdgTextBefore = SdgTextBuilders.forPerson(personToUpdate);
 
         var oldPerson = MigrationContext.isActive()
             ? null : PersonConverter.toSnapshotDTO(personToUpdate);
@@ -633,12 +639,30 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
             indexPersonBiography(index, personToUpdate);
             personIndexRepository.save(index);
         });
+
+        SdgTextChanges.onSave(applicationEventPublisher, SdgClassificationTarget.PERSON,
+            personToUpdate, sdgTextBefore, SdgTextBuilders.forPerson(personToUpdate));
+    }
+
+    @Override
+    @Transactional
+    public void setPersonSdgs(List<SdgGoalScoreDTO> sdgs, Integer personId) {
+        var personToUpdate = findOne(personId);
+        personToUpdate.setSdgs(
+            SdgGoalScoreUtil.applyUserSelection(personToUpdate.getSdgs(), sdgs));
+        save(personToUpdate);
+
+        personIndexRepository.findByDatabaseId(personId).ifPresent(index -> {
+            index.setSdgs(SdgGoalScoreUtil.goalNames(personToUpdate.getSdgs()));
+            personIndexRepository.save(index);
+        });
     }
 
     @Override
     @Transactional
     public void setPersonKeyword(List<MultilingualContentDTO> keywordDTO, Integer personId) {
         var personToUpdate = findOne(personId);
+        var sdgTextBefore = SdgTextBuilders.forPerson(personToUpdate);
 
         var oldPerson = MigrationContext.isActive()
             ? null : PersonConverter.toSnapshotDTO(personToUpdate);
@@ -676,6 +700,9 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
             setPersonIndexKeywords(index, personToUpdate);
             personIndexRepository.save(index);
         });
+
+        SdgTextChanges.onSave(applicationEventPublisher, SdgClassificationTarget.PERSON,
+            personToUpdate, sdgTextBefore, SdgTextBuilders.forPerson(personToUpdate));
     }
 
     @Override
@@ -1441,6 +1468,7 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
         personIndex.setNameSortable(personIndex.getName());
         indexPersonBiography(personIndex, savedPerson);
         setPersonIndexKeywords(personIndex, savedPerson);
+        personIndex.setSdgs(SdgGoalScoreUtil.goalNames(savedPerson.getSdgs()));
 
         personIndex.setBirthdate(
             FlexibleDate.toISOString(savedPerson.getPersonalInfo().getBirthDate()));

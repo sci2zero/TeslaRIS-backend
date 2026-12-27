@@ -5,6 +5,7 @@ import java.util.stream.Collectors;
 import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.commontypes.MultilingualContentConverter;
 import rs.teslaris.core.converter.commontypes.ResearchAreaConverter;
+import rs.teslaris.core.converter.commontypes.SdgGoalScoreConverter;
 import rs.teslaris.core.converter.document.DocumentFileConverter;
 import rs.teslaris.core.dto.person.involvement.EducationDTO;
 import rs.teslaris.core.dto.person.involvement.EmploymentDTO;
@@ -151,6 +152,7 @@ public class InvolvementConverter {
             involvement.getDescription()));
         dto.setKeywords(MultilingualContentConverter.getMultilingualContentDTO(
             involvement.getKeywords()));
+        dto.setSdgs(SdgGoalScoreConverter.toDTO(involvement.getSdgs()));
         dto.setPersonBirthDate(FlexibleDate.toLocalDate(
             Objects.requireNonNullElse(involvement.getPersonInvolved().getPersonalInfo(),
                 new PersonalInfo()).getBirthDate()));

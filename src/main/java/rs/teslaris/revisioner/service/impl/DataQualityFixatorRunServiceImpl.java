@@ -36,6 +36,7 @@ import rs.teslaris.core.model.commontypes.ScheduledTaskMetadata;
 import rs.teslaris.core.model.commontypes.ScheduledTaskType;
 import rs.teslaris.core.revision.DataQualityFixator;
 import rs.teslaris.core.revision.RevisionRestorer;
+import rs.teslaris.core.sdg.SdgAutoUpdateScope;
 import rs.teslaris.core.service.interfaces.commontypes.SearchService;
 import rs.teslaris.core.service.interfaces.commontypes.TaskManagerService;
 import rs.teslaris.core.service.interfaces.user.UserService;
@@ -315,12 +316,13 @@ public class DataQualityFixatorRunServiceImpl implements DataQualityFixatorRunSe
             }
 
             if (Boolean.TRUE.equals(pipeline.getCreateVersionOnEveryStep())) {
-                fixStepByStep(pipeline, scope, fixators, restorer, entityType, entityId,
-                    counters);
+                SdgAutoUpdateScope.run(() -> fixStepByStep(pipeline, scope, fixators, restorer,
+                    entityType, entityId, counters));
                 return;
             }
 
-            fixInOneStep(pipeline, scope, fixators, restorer, entityType, entityId, counters);
+            SdgAutoUpdateScope.run(() -> fixInOneStep(pipeline, scope, fixators, restorer,
+                entityType, entityId, counters));
         } catch (Exception e) {
             log.warn("Pipeline '{}' failed on {} with ID {}. Reason: {}",
                 pipeline.getPipelineName(), entityType, entityId, e.getMessage());

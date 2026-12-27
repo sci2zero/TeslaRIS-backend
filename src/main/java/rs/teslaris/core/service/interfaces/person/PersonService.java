@@ -9,6 +9,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.commontypes.ProfilePhotoOrLogoDTO;
+import rs.teslaris.core.dto.commontypes.SdgGoalScoreDTO;
 import rs.teslaris.core.dto.person.BasicPersonDTO;
 import rs.teslaris.core.dto.person.ImportPersonDTO;
 import rs.teslaris.core.dto.person.PersonNameDTO;
@@ -83,6 +84,8 @@ public interface PersonService extends JPAService<Person> {
     void setPersonBiography(List<MultilingualContentDTO> biography, Integer personId);
 
     void setPersonKeyword(List<MultilingualContentDTO> keyword, Integer personId);
+
+    void setPersonSdgs(List<SdgGoalScoreDTO> sdgs, Integer personId);
 
     void setPersonMainName(Integer personNameId, Integer personId);
 

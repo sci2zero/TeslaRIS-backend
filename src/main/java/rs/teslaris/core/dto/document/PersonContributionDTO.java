@@ -15,6 +15,7 @@ import rs.teslaris.core.annotation.ValidDateRange;
 import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.commontypes.ResearchAreaHierarchyDTO;
+import rs.teslaris.core.dto.commontypes.SdgGoalScoreDTO;
 import rs.teslaris.core.dto.person.ContactDTO;
 import rs.teslaris.core.dto.person.PersonNameDTO;
 import rs.teslaris.core.dto.person.PostalAddressDTO;
@@ -58,6 +59,9 @@ public class PersonContributionDTO {
 
     @NotNull(message = "You have to provide research area IDs.")
     private Set<Integer> researchAreasId = new HashSet<>();
+
+    @Valid
+    private List<SdgGoalScoreDTO> sdgs;
 
     @Valid
     private FlexibleDateDTO dateFrom;

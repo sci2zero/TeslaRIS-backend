@@ -120,4 +120,7 @@ public class PersonIndex implements ExternallyEnrichable, PubliclyVisibleIndex {
 
     @Field(type = FieldType.Boolean, name = "is_publicly_visible", store = true)
     private Boolean isPubliclyVisible = true;
+
+    @Field(type = FieldType.Keyword, name = "sdgs", store = true)
+    private List<String> sdgs = new ArrayList<>();
 }

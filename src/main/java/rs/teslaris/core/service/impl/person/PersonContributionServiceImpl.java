@@ -63,6 +63,7 @@ import rs.teslaris.core.util.exceptionhandling.exception.TypeNotAllowedException
 import rs.teslaris.core.util.functional.FunctionalUtil;
 import rs.teslaris.core.util.notificationhandling.NotificationFactory;
 import rs.teslaris.core.util.restoration.RestorationSupport;
+import rs.teslaris.core.util.sdg.SdgGoalScoreUtil;
 import rs.teslaris.core.util.search.CollectionOperations;
 
 @Service
@@ -354,6 +355,7 @@ public class PersonContributionServiceImpl extends JPAServiceImpl<PersonContribu
 
         contribution.setContributionDescription(multilingualContentService.getMultilingualContent(
             contributionDTO.getContributionDescription()));
+        contribution.setSdgs(SdgGoalScoreUtil.fromSubmitted(contributionDTO.getSdgs()));
 
         contribution.setInstitutions(new HashSet<>());
         if (Objects.nonNull(contributor) &&

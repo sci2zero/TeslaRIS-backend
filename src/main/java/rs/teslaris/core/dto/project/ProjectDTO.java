@@ -15,6 +15,7 @@ import rs.teslaris.core.annotation.ValidDateRange;
 import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MonetaryAmountDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
+import rs.teslaris.core.dto.commontypes.SdgGoalScoreDTO;
 import rs.teslaris.core.dto.funding.FundingDTO;
 import rs.teslaris.core.model.project.ProjectCollaborationType;
 import rs.teslaris.core.model.project.ProjectResearchType;
@@ -55,6 +56,9 @@ public class ProjectDTO {
     private List<MultilingualContentDTO> keywords = new ArrayList<>();
 
     private Set<Integer> researchAreasId = new HashSet<>();
+
+    @Valid
+    private List<SdgGoalScoreDTO> sdgs;
 
 
     private Set<String> uris = new HashSet<>();
