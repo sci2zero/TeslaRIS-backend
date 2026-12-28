@@ -152,6 +152,8 @@ public class OrganisationUnitResearchInfrastructureContributionServiceTest {
             .save(captor.capture());
         assertEquals(ApproveStatus.APPROVED, captor.getValue().getApproveStatus());
         assertEquals(1, captor.getValue().getResearchInfrastructure().getId());
+        assertEquals(Set.of(captor.getValue()),
+            captor.getValue().getResearchInfrastructure().getOrganisations());
         verify(researchInfrastructureService).refreshResearchInfrastructureIndex(1);
     }
 

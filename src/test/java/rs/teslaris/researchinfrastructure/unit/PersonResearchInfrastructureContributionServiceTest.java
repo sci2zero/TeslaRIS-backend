@@ -205,6 +205,8 @@ public class PersonResearchInfrastructureContributionServiceTest {
         verify(personResearchInfrastructureContributionRepository).save(captor.capture());
         assertEquals(ApproveStatus.APPROVED, captor.getValue().getApproveStatus());
         assertEquals(1, captor.getValue().getResearchInfrastructure().getId());
+        assertEquals(Set.of(captor.getValue()),
+            captor.getValue().getResearchInfrastructure().getPersons());
         verify(researchInfrastructureService).refreshResearchInfrastructureIndex(1);
         assertEquals(Set.of(5), publishedContributorIds());
     }

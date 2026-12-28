@@ -95,13 +95,14 @@ public class PersonResearchInfrastructureContributionServiceImpl
     @Override
     public PersonResearchInfrastructureContributionDTO addContribution(
         Integer researchInfrastructureId, PersonResearchInfrastructureContributionDTO dto) {
+        var researchInfrastructure = researchInfrastructureService.findOne(researchInfrastructureId);
         var contribution = new PersonResearchInfrastructureContribution();
-        contribution.setResearchInfrastructure(
-            researchInfrastructureService.findOne(researchInfrastructureId));
+        contribution.setResearchInfrastructure(researchInfrastructure);
         contribution.setApproveStatus(ApproveStatus.APPROVED);
         setCommonFields(contribution, dto);
 
         var savedContribution = save(contribution);
+        researchInfrastructure.getPersons().add(savedContribution);
         researchInfrastructureService.refreshResearchInfrastructureIndex(
             researchInfrastructureId);
         publishContributorsChange(savedContribution.getPerson());

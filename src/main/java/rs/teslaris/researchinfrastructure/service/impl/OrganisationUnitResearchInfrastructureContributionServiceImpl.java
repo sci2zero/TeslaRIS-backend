@@ -72,13 +72,14 @@ public class OrganisationUnitResearchInfrastructureContributionServiceImpl
     public OrganisationUnitResearchInfrastructureContributionDTO addContribution(
         Integer researchInfrastructureId,
         OrganisationUnitResearchInfrastructureContributionDTO dto) {
+        var researchInfrastructure = researchInfrastructureService.findOne(researchInfrastructureId);
         var contribution = new OrganisationUnitResearchInfrastructureContribution();
-        contribution.setResearchInfrastructure(
-            researchInfrastructureService.findOne(researchInfrastructureId));
+        contribution.setResearchInfrastructure(researchInfrastructure);
         contribution.setApproveStatus(ApproveStatus.APPROVED);
         setCommonFields(contribution, dto);
 
         var savedContribution = save(contribution);
+        researchInfrastructure.getOrganisations().add(savedContribution);
         researchInfrastructureService.refreshResearchInfrastructureIndex(
             researchInfrastructureId);
 
