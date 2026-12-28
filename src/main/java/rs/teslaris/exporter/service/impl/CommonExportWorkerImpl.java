@@ -50,6 +50,8 @@ public class CommonExportWorkerImpl {
 
     private static final int MAX_REASON_LENGTH = 500;
 
+    private static final int MAX_LOGGED_STACK_TRACES = 5;
+
     private final MongoTemplate mongoTemplate;
 
     /**
@@ -112,11 +114,8 @@ public class CommonExportWorkerImpl {
                         throw e;
                     } catch (Exception e) {
                         failureReasons.put(databaseId, getReason(e));
-                        log.warn("Skipped {} with ID {}{} in common export. Reason: {}",
-                            exportClass.getSimpleName(), databaseId,
-                            Objects.nonNull(exportPublicationType) ?
-                                " (" + exportPublicationType.name() + ")" : "",
-                            e.getMessage(), e);
+                        logSkippedRecord(exportClass, databaseId, exportPublicationType, e,
+                            failureReasons.size() <= MAX_LOGGED_STACK_TRACES);
                     }
                 }
 
@@ -182,6 +181,21 @@ public class CommonExportWorkerImpl {
 
         return Objects.isNull(state.getLastSuccessfulRun()) || fullExportInterrupted ||
             state.getFailedIds().size() > MAX_STORED_FAILURES;
+    }
+
+    private void logSkippedRecord(Class<?> exportClass, Integer databaseId,
+                                  ExportPublicationType exportPublicationType, Exception e,
+                                  boolean withStackTrace) {
+        var type = Objects.nonNull(exportPublicationType) ?
+            " (" + exportPublicationType.name() + ")" : "";
+
+        if (withStackTrace) {
+            log.warn("Skipped {} with ID {}{} in common export. Reason: {}",
+                exportClass.getSimpleName(), databaseId, type, getReason(e), e);
+        } else {
+            log.warn("Skipped {} with ID {}{} in common export. Reason: {}",
+                exportClass.getSimpleName(), databaseId, type, getReason(e));
+        }
     }
 
     private String getReason(Exception e) {
