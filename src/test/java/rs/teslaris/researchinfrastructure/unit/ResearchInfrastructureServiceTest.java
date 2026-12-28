@@ -55,6 +55,7 @@ import rs.teslaris.core.service.interfaces.institution.OrganisationUnitAssociati
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
 import rs.teslaris.core.util.exceptionhandling.exception.DateRangeException;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
+import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.util.institution.OrganisationUnitAssociationCalculator.Contribution;
 import rs.teslaris.core.util.institution.OrganisationUnitAssociationCalculator.OrganisationUnitAssociation;
 import rs.teslaris.core.util.institution.OrganisationUnitAssociationCalculator;
@@ -326,6 +327,31 @@ public class ResearchInfrastructureServiceTest {
 
         verify(researchInfrastructureIndexRepository).save(existingIndex);
         assertEquals(5, existingIndex.getDatabaseId());
+    }
+
+    @Test
+    void shouldIndexNamesOfContributingOrganisationUnits() {
+        var ownerName = new MultiLingualContent(null, "Test Faculty", 1);
+        var owner = new OrganisationUnit();
+        owner.setName(Set.of(ownerName));
+        var ownerContribution = new OrganisationUnitResearchInfrastructureContribution();
+        ownerContribution.setOrganisationUnit(owner);
+        var externalName = new MultiLingualContent(null, "External Institute", 1);
+        var externalContribution = new OrganisationUnitResearchInfrastructureContribution();
+        externalContribution.setDisplayOrganisationUnit(Set.of(externalName));
+        var researchInfrastructure = new ResearchInfrastructure();
+        researchInfrastructure.setId(5);
+        researchInfrastructure.getOrganisations()
+            .addAll(List.of(ownerContribution, externalContribution));
+        when(researchInfrastructureRepository.findById(5))
+            .thenReturn(Optional.of(researchInfrastructure));
+        when(researchInfrastructureIndexRepository.findResearchInfrastructureIndexByDatabaseId(5))
+            .thenReturn(Optional.of(new ResearchInfrastructureIndex()));
+
+        researchInfrastructureService.refreshResearchInfrastructureIndex(5);
+
+        verify(multilingualContentService).buildLanguageStrings(any(), any(),
+            eq(Set.of(ownerName, externalName)), eq(true));
     }
 
     @Test

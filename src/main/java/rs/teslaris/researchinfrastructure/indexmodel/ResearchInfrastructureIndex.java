@@ -68,6 +68,14 @@ public class ResearchInfrastructureIndex implements PubliclyVisibleIndex {
         searchAnalyzer = "english")
     private String typeNamesOther;
 
+    @Field(type = FieldType.Text, name = "organisation_unit_names_sr", store = true,
+        analyzer = "serbian", searchAnalyzer = "serbian")
+    private String organisationUnitNamesSr;
+
+    @Field(type = FieldType.Text, name = "organisation_unit_names_other", store = true,
+        analyzer = "english", searchAnalyzer = "english")
+    private String organisationUnitNamesOther;
+
     @Field(type = FieldType.Text, name = "location", store = true)
     private String location;
 

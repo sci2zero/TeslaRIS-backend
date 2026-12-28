@@ -516,6 +516,10 @@ public class ResearchInfrastructureServiceImpl extends JPAServiceImpl<ResearchIn
                     m -> m.field("type_names_other").query(token).boost(0.7f)));
                 b.should(sb -> sb.match(
                     m -> m.field("location").query(token).boost(0.5f)));
+                b.should(sb -> sb.match(
+                    m -> m.field("organisation_unit_names_sr").query(token).boost(0.5f)));
+                b.should(sb -> sb.match(
+                    m -> m.field("organisation_unit_names_other").query(token).boost(0.5f)));
             });
 
             if (Objects.nonNull(kinds) && !kinds.isEmpty()) {
@@ -567,6 +571,20 @@ public class ResearchInfrastructureServiceImpl extends JPAServiceImpl<ResearchIn
             .map(ResearchInfrastructureType::getId).toList());
         index.setTypeNamesSr(srTypes.toString());
         index.setTypeNamesOther(otherTypes.toString());
+
+        var organisationUnitNames = new HashSet<MultiLingualContent>();
+        researchInfrastructure.getOrganisations().forEach(contribution ->
+            organisationUnitNames.addAll(Objects.nonNull(contribution.getOrganisationUnit()) ?
+                contribution.getOrganisationUnit().getName() :
+                contribution.getDisplayOrganisationUnit()));
+        var srOrganisationUnits = new StringBuilder();
+        var otherOrganisationUnits = new StringBuilder();
+        multilingualContentService.buildLanguageStrings(srOrganisationUnits,
+            otherOrganisationUnits, organisationUnitNames, true);
+        StringUtil.removeTrailingDelimiters(srOrganisationUnits, otherOrganisationUnits);
+
+        index.setOrganisationUnitNamesSr(srOrganisationUnits.toString());
+        index.setOrganisationUnitNamesOther(otherOrganisationUnits.toString());
 
         index.setLocation(researchInfrastructure.getLocations().stream()
             .map(GeoLocation::getAddress)
