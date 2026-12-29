@@ -15,7 +15,10 @@ import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import java.util.HashSet;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.AllArgsConstructor;
@@ -34,6 +37,9 @@ import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.commontypes.PublicationCandidacyHolder;
 import rs.teslaris.core.model.commontypes.ResearchArea;
+import rs.teslaris.core.model.commontypes.SdgGoalScore;
+import rs.teslaris.core.sdg.SdgClassifiable;
+import rs.teslaris.core.sdg.SdgClassificationText;
 import rs.teslaris.core.util.deduplication.Mergeable;
 
 @Getter
@@ -48,7 +54,8 @@ import rs.teslaris.core.util.deduplication.Mergeable;
 })
 @SQLRestriction("deleted=false")
 @Inheritance(strategy = InheritanceType.TABLE_PER_CLASS)
-public abstract class Document extends BaseEntity implements Mergeable, PublicationCandidacyHolder {
+public abstract class Document extends BaseEntity
+    implements Mergeable, PublicationCandidacyHolder, SdgClassifiable {
 
     @OneToMany(fetch = FetchType.EAGER, cascade = CascadeType.ALL)
     private Set<MultiLingualContent> title = new HashSet<>();
@@ -163,6 +170,16 @@ public abstract class Document extends BaseEntity implements Mergeable, Publicat
     @Column(columnDefinition = "jsonb", name = "internal_identifiers")
     private Set<String> internalIdentifiers = new HashSet<>();
 
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb", name = "sdgs")
+    private Set<SdgGoalScore> sdgs;
+
+    @Transient
+    private SdgClassificationText sdgTextBeforeEdit;
+
+    @Transient
+    private Map<String, Set<SdgGoalScore>> contributionSdgsBeforeEdit;
+
     @Column(name = "document_type", nullable = false)
     private DocumentPublicationType documentType;
 
@@ -253,6 +270,7 @@ public abstract class Document extends BaseEntity implements Mergeable, Publicat
         other.mergedIds.clear();
         this.internalIdentifiers = new HashSet<>(other.internalIdentifiers);
         other.internalIdentifiers.clear();
+        this.sdgs = Objects.nonNull(other.sdgs) ? new HashSet<>(other.sdgs) : null;
     }
 
     public void addDocumentContribution(PersonDocumentContribution contribution) {

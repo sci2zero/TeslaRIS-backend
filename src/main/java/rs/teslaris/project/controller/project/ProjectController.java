@@ -6,10 +6,13 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -29,10 +32,13 @@ import rs.teslaris.core.model.project.ProjectStatus;
 import rs.teslaris.core.service.interfaces.person.PersonService;
 import rs.teslaris.core.service.interfaces.user.UserService;
 import rs.teslaris.core.util.jwt.JwtUtil;
+import rs.teslaris.core.util.signposting.LinksetFormat;
+import rs.teslaris.core.util.visibility.VisibilityFilter;
 import rs.teslaris.project.annotation.ProjectEditCheck;
 import rs.teslaris.project.indexmodel.project.ProjectIndex;
 import rs.teslaris.project.service.interfaces.project.ProjectCreationService;
 import rs.teslaris.project.service.interfaces.project.ProjectService;
+import rs.teslaris.project.util.ProjectSignpostingBuilder;
 
 @RestController
 @RequestMapping("/api/project")
@@ -48,6 +54,8 @@ public class ProjectController {
     private final PersonService personService;
 
     private final UserService userService;
+
+    private final ProjectSignpostingBuilder projectSignpostingBuilder;
 
     @GetMapping("/{projectId}/can-edit")
     @PreAuthorize("hasAuthority('EDIT_PROJECTS')")
@@ -68,9 +76,10 @@ public class ProjectController {
                                              boolean onlyWithoutContributions,
                                              @RequestParam(required = false)
                                              List<ProjectStatus> allowedStatuses,
+                                             @ModelAttribute VisibilityFilter visibilityFilter,
                                              Pageable pageable) {
         return projectService.searchProjects(tokens, dateFrom, dateTo, onlyActive,
-            onlyWithoutContributions, allowedStatuses, pageable);
+            onlyWithoutContributions, allowedStatuses, pageable, visibilityFilter);
     }
 
     @GetMapping("/for-researcher/{personId}")
@@ -91,6 +100,27 @@ public class ProjectController {
                                                           @RequestParam Integer year,
                                                           Pageable pageable) {
         return projectService.findActiveProjectsForPerson(personId, year, pageable);
+    }
+
+    @GetMapping("/shared/{sourcePersonId}/{targetPersonId}")
+    public Page<ProjectIndex> findSharedProjects(@PathVariable Integer sourcePersonId,
+                                                 @PathVariable Integer targetPersonId,
+                                                 @RequestParam Integer yearFrom,
+                                                 @RequestParam Integer yearTo,
+                                                 Pageable pageable) {
+        return projectService.findSharedProjects(sourcePersonId, targetPersonId, yearFrom,
+            yearTo, pageable);
+    }
+
+    @GetMapping("/shared/organisation-unit/{sourceOrganisationUnitId}/{targetOrganisationUnitId}")
+    public Page<ProjectIndex> findSharedProjectsOfOrganisationUnits(
+        @PathVariable Integer sourceOrganisationUnitId,
+        @PathVariable Integer targetOrganisationUnitId,
+        @RequestParam Integer yearFrom,
+        @RequestParam Integer yearTo,
+        Pageable pageable) {
+        return projectService.findSharedProjectsOfOrganisationUnits(sourceOrganisationUnitId,
+            targetOrganisationUnitId, yearFrom, yearTo, pageable);
     }
 
     @GetMapping("/for-organisation-unit/{organisationUnitId}/active")
@@ -120,8 +150,22 @@ public class ProjectController {
     }
 
     @GetMapping("/{projectId}")
-    public ProjectDTO readProject(@PathVariable Integer projectId) {
-        return projectService.readProject(projectId);
+    public ResponseEntity<ProjectDTO> readProject(@PathVariable Integer projectId) {
+        var dto = projectService.readProject(projectId);
+
+        return ResponseEntity.ok()
+            .headers(projectSignpostingBuilder.buildProjectHeaders(dto))
+            .body(dto);
+    }
+
+    @GetMapping("/linkset/{projectId}/{linksetFormat}")
+    public ResponseEntity<String> getProjectLinkset(@PathVariable Integer projectId,
+                                                    @PathVariable LinksetFormat linksetFormat) {
+        var dto = projectService.readProject(projectId);
+
+        return ResponseEntity.ok()
+            .header(HttpHeaders.CONTENT_TYPE, linksetFormat.getValue())
+            .body(projectSignpostingBuilder.buildProjectLinkset(dto, linksetFormat));
     }
 
     @PostMapping

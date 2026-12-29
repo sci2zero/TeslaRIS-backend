@@ -52,7 +52,7 @@ public class DataQualityAssessmentListener {
         }
     }
 
-    @Async
+    @Async("dataQualityAssessmentExecutor")
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void handle(DataQualityAssessmentEvent event) {
         try {
@@ -67,6 +67,9 @@ public class DataQualityAssessmentListener {
             .stream()
             .filter(profile -> Objects.isNull(event.profileName()) ||
                 profile.equalsIgnoreCase(event.profileName()))
+            .filter(profile -> !event.onlyMissing() || !event.entityRevision().hasAssessment(
+                profile,
+                DataQualityAssessmentConfigurationLoader.getLatestProfileVersion(profile)))
             .toList();
 
         profiles.forEach(profileName -> {

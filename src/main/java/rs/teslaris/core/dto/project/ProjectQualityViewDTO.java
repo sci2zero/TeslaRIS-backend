@@ -1,12 +1,12 @@
 package rs.teslaris.core.dto.project;
 
-import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MonetaryAmountDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 
@@ -42,11 +42,13 @@ public class ProjectQualityViewDTO {
 
     private List<MultilingualContentDTO> description;
 
+    private List<MultilingualContentDTO> nameAbbreviation;
+
     private Set<Integer> researchAreasId = new HashSet<>();
 
-    private LocalDate dateFrom;
+    private FlexibleDateDTO dateFrom;
 
-    private LocalDate dateTo;
+    private FlexibleDateDTO dateTo;
 
     private MonetaryAmountDTO costs;
 }

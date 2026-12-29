@@ -9,6 +9,9 @@ public record MigrationFixatorStepEvent(
     Instant assessedSince,
     Integer userId,
 
+    List<String> migratedEntityTypes,
+
+
     @Nullable
     List<String> remainingPipelineNames
 ) {

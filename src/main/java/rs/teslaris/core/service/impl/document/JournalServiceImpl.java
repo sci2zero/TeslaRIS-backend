@@ -55,9 +55,11 @@ import rs.teslaris.core.util.exceptionhandling.exception.JournalReferenceConstra
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.core.util.functional.FunctionalUtil;
 import rs.teslaris.core.util.migration.MigrationContext;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.core.util.visibility.PublicVisibility;
 import rs.teslaris.core.util.visibility.PublicVisibilityQueries;
+import rs.teslaris.core.util.visibility.VisibilityFilter;
 
 @Service
 @Slf4j
@@ -114,9 +116,10 @@ public class JournalServiceImpl extends PublicationSeriesServiceImpl implements 
 
     @Override
     public Page<JournalIndex> searchJournals(List<String> tokens, Pageable pageable,
-                                             Integer institutionId, Integer commissionId) {
-        return searchService.runQuery(PublicVisibilityQueries.restrictForAnonymous(
-                buildSimpleSearchQuery(tokens, institutionId, commissionId)),
+                                             Integer institutionId, Integer commissionId,
+                                             VisibilityFilter visibilityFilter) {
+        return searchService.runQuery(PublicVisibilityQueries.restrictForCurrentUser(
+                buildSimpleSearchQuery(tokens, institutionId, commissionId), visibilityFilter),
             pageable, JournalIndex.class, "journal");
     }
 
@@ -307,13 +310,21 @@ public class JournalServiceImpl extends PublicationSeriesServiceImpl implements 
     @Override
     @Async("reindexExecutor")
     @Transactional(readOnly = true)
-    public CompletableFuture<Void> reindexJournals() {
-        journalIndexRepository.deleteAll();
+    public CompletableFuture<Void> reindexJournals(ReindexResumeState resumeState) {
+        if (!resumeState.resume()) {
+            journalIndexRepository.deleteAll();
+        }
 
         FunctionalUtil.performBulkOperation(
             journalJPAService::findAll,
             Sort.by(Sort.Direction.ASC, "id"),
-            (journal) -> indexJournal(journal, new JournalIndex())
+            (journal) -> {
+                if (resumeState.isIndexed(journal.getId())) {
+                    return;
+                }
+
+                indexJournal(journal, new JournalIndex());
+            }
         );
 
         return null;
@@ -427,7 +438,7 @@ public class JournalServiceImpl extends PublicationSeriesServiceImpl implements 
                                             Language defaultLanguage,
                                             String eIssn, String printIssn) {
         var potentialHits = searchJournals(
-            Arrays.stream(journalName.split(" ")).toList(), PageRequest.of(0, 2),
+            Arrays.stream(journalName.split(" ")).toList(), PageRequest.of(0, 20),
             null, null).getContent();
 
         for (var potentialHit : potentialHits) {

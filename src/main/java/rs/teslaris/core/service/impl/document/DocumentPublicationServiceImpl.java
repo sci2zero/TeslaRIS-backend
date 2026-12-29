@@ -62,6 +62,8 @@ import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.commontypes.NotificationType;
 import rs.teslaris.core.model.commontypes.ResearchArea;
+import rs.teslaris.core.model.commontypes.SdgClassificationTarget;
+import rs.teslaris.core.model.commontypes.SdgGoalScore;
 import rs.teslaris.core.model.document.BibliographicFormat;
 import rs.teslaris.core.model.document.Document;
 import rs.teslaris.core.model.document.DocumentContributionType;
@@ -77,6 +79,11 @@ import rs.teslaris.core.model.user.UserRole;
 import rs.teslaris.core.repository.document.DocumentRepository;
 import rs.teslaris.core.repository.institution.CommissionRepository;
 import rs.teslaris.core.repository.person.InvolvementRepository;
+import rs.teslaris.core.sdg.SdgAutoUpdateScope;
+import rs.teslaris.core.sdg.SdgClassificationText;
+import rs.teslaris.core.sdg.SdgDocumentContributionsChangedEvent;
+import rs.teslaris.core.sdg.SdgTextBuilders;
+import rs.teslaris.core.sdg.SdgTextChanges;
 import rs.teslaris.core.service.impl.JPAServiceImpl;
 import rs.teslaris.core.service.interfaces.classification.AssessmentGroupResolver;
 import rs.teslaris.core.service.interfaces.commontypes.CountryService;
@@ -107,6 +114,7 @@ import rs.teslaris.core.util.language.SerbianTransliteration;
 import rs.teslaris.core.util.notificationhandling.NotificationFactory;
 import rs.teslaris.core.util.persistence.IdentifierUtil;
 import rs.teslaris.core.util.restoration.RestorationSupport;
+import rs.teslaris.core.util.sdg.SdgGoalScoreUtil;
 import rs.teslaris.core.util.search.CollectionOperations;
 import rs.teslaris.core.util.search.ExpressionTransformer;
 import rs.teslaris.core.util.search.SearchFieldsLoader;
@@ -115,6 +123,7 @@ import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.core.util.session.SessionUtil;
 import rs.teslaris.core.util.visibility.PublicVisibility;
 import rs.teslaris.core.util.visibility.PublicVisibilityQueries;
+import rs.teslaris.core.util.visibility.VisibilityFilter;
 
 @Service
 @Primary
@@ -190,6 +199,12 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
 
     @Override
     @Transactional(readOnly = true)
+    public DocumentDTO readTypedDocumentPublication(Integer documentId) {
+        return DocumentPublicationConverter.toTypedDTO(findPubliclyReadable(documentId));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Document findOne(Integer documentId) {
         return documentLookupService.fastDocumentLookup(documentId);
     }
@@ -246,7 +261,7 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
             buildSimpleSearchQuery(tokens, null, null, null,
                 null, allowedTypes, null,
                 null, null,
-                null, null);
+                null, null, VisibilityFilter.ALL);
 
         var contributionFilter = TermQuery.of(t -> t
             .field(getContributionField(contributionType))
@@ -338,7 +353,7 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
             buildSimpleSearchQuery(tokens, null, null, null,
                 null, allowedTypes, notArchivedOnly,
                 null, null,
-                null, null);
+                null, null, VisibilityFilter.ALL);
 
         var associationConfiguration =
             organisationUnitAssociationConfigurationService.readConfigurationForOrganisationUnit(
@@ -595,6 +610,7 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
         clearCommonIndexFields(index);
 
         setBasicMetadata(document, index);
+        index.setSdgs(SdgGoalScoreUtil.goalNames(document.getSdgs()));
         setContributors(document, index);
         setAdditionalMetadata(document.getId(), index);
 
@@ -720,8 +736,7 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
                     .forEach(employment -> {
                         var orgId = employment.getOrganisationUnit().getId();
 
-                        if (Objects.isNull(employment.getDateTo()) ||
-                            employment.getDateTo().isAfter(LocalDate.now())) {
+                        if (FlexibleDate.endsAfter(employment.getDateTo(), LocalDate.now())) {
                             // Ongoing employment (dateFrom may be null or set)
                             activeEmploymentInstitutions.add(orgId);
                             var superIds =
@@ -1128,6 +1143,11 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
             throw new CantEditException("Document is archived. Can't edit.");
         }
 
+        var sdgTextBefore = Objects.nonNull(document.getSdgTextBeforeEdit())
+            ? document.getSdgTextBeforeEdit()
+            : SdgTextBuilders.forDocument(document);
+        document.setSdgTextBeforeEdit(null);
+
         document.setTitle(
             multilingualContentService.getMultilingualContent(documentDTO.getTitle()));
         document.setSubTitle(
@@ -1155,6 +1175,9 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
 
         setResearchAreas(document, documentDTO);
 
+        document.setSdgs(
+            SdgGoalScoreUtil.applyUserSelection(document.getSdgs(), documentDTO.getSdgs()));
+
         document.setPeerReviewed(documentDTO.getPeerReviewed());
         document.setOpenAccess(documentDTO.getOpenAccess());
         document.setAuthorReprint(documentDTO.getAuthorReprint());
@@ -1164,6 +1187,7 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
         }
 
         personContributionService.setPersonDocumentContributionsForDocument(document, documentDTO);
+        notifyContributionSdgTexts(document);
 
         oldContributorIds.addAll(documentDTO.getContributions().stream()
             .map(PersonContributionDTO::getPersonId)
@@ -1212,6 +1236,65 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
                 .equals(UserRole.ADMIN.name())) {
             document.setAdminNote(documentDTO.getNote());
         }
+
+        SdgTextChanges.onSave(applicationEventPublisher, SdgClassificationTarget.DOCUMENT,
+            document, sdgTextBefore, SdgTextBuilders.forDocument(document));
+    }
+
+    private void notifyContributionSdgTexts(Document document) {
+        var previousSdgs = Objects.requireNonNullElse(document.getContributionSdgsBeforeEdit(),
+            Map.<String, Set<SdgGoalScore>>of());
+        document.setContributionSdgsBeforeEdit(null);
+
+        var anyMissing = new AtomicBoolean(false);
+        document.getContributors().stream()
+            .filter(contribution -> Objects.nonNull(contribution) &&
+                Objects.isNull(contribution.getSdgs()))
+            .forEach(contribution -> {
+                var text = SdgTextBuilders.forPersonContribution(contribution);
+                if (Objects.isNull(text)) {
+                    return;
+                }
+
+                var carriedOver = previousSdgs.get(contributionSdgKey(contribution, text));
+                if (Objects.nonNull(carriedOver)) {
+                    contribution.setSdgs(new HashSet<>(carriedOver));
+                } else {
+                    anyMissing.set(true);
+                }
+            });
+
+        if (anyMissing.get() && !SdgAutoUpdateScope.isActive()) {
+            applicationEventPublisher.publishEvent(
+                new SdgDocumentContributionsChangedEvent(document));
+        }
+    }
+
+    private Map<String, Set<SdgGoalScore>> contributionSdgsByKey(Document document) {
+        var sdgsByKey = new HashMap<String, Set<SdgGoalScore>>();
+        document.getContributors().stream()
+            .filter(contribution -> Objects.nonNull(contribution) &&
+                Objects.nonNull(contribution.getSdgs()))
+            .forEach(contribution -> {
+                var text = SdgTextBuilders.forPersonContribution(contribution);
+                if (Objects.nonNull(text)) {
+                    sdgsByKey.put(contributionSdgKey(contribution, text),
+                        new HashSet<>(contribution.getSdgs()));
+                }
+            });
+
+        return sdgsByKey;
+    }
+
+    private String contributionSdgKey(PersonDocumentContribution contribution,
+                                      SdgClassificationText text) {
+        var contributor = Objects.nonNull(contribution.getPerson())
+            ? String.valueOf(contribution.getPerson().getId())
+            : Objects.nonNull(contribution.getAffiliationStatement())
+            ? String.valueOf(contribution.getAffiliationStatement().getDisplayPersonName())
+            : "";
+
+        return contributor + "|" + contribution.getContributionType() + "|" + text;
     }
 
     private void setCommonIdentifiers(Document document, DocumentDTO documentDTO) {
@@ -1415,6 +1498,9 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
     protected HashSet<Integer> clearCommonFields(Document publication) {
         var oldContributorIds = new HashSet<Integer>();
 
+        publication.setSdgTextBeforeEdit(SdgTextBuilders.forDocument(publication));
+        publication.setContributionSdgsBeforeEdit(contributionSdgsByKey(publication));
+
         publication.getTitle().clear();
         publication.getSubTitle().clear();
         publication.getDescription().clear();
@@ -1488,11 +1574,32 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
                                                                      Boolean emptyProceedingsOnly,
                                                                      Boolean noContributionsProceedingsOnly,
                                                                      Integer authorId) {
+        return searchDocumentPublications(tokens, pageable, type, institutionId, commissionId,
+            authorReprint, unmanaged, allowedTypes, notArchivedOnly, showProceedings,
+            emptyProceedingsOnly, noContributionsProceedingsOnly, authorId, VisibilityFilter.ALL);
+    }
+
+    @Override
+    @Transactional
+    public Page<DocumentPublicationIndex> searchDocumentPublications(List<String> tokens,
+                                                                     Pageable pageable,
+                                                                     SearchRequestType type,
+                                                                     Integer institutionId,
+                                                                     Integer commissionId,
+                                                                     Boolean authorReprint,
+                                                                     Boolean unmanaged,
+                                                                     List<DocumentPublicationType> allowedTypes,
+                                                                     Boolean notArchivedOnly,
+                                                                     Boolean showProceedings,
+                                                                     Boolean emptyProceedingsOnly,
+                                                                     Boolean noContributionsProceedingsOnly,
+                                                                     Integer authorId,
+                                                                     VisibilityFilter visibilityFilter) {
         if (type.equals(SearchRequestType.SIMPLE)) {
             return searchService.runQuery(
                 buildSimpleSearchQuery(tokens, institutionId, commissionId, authorReprint,
                     unmanaged, allowedTypes, notArchivedOnly, showProceedings, emptyProceedingsOnly,
-                    noContributionsProceedingsOnly, authorId),
+                    noContributionsProceedingsOnly, authorId, visibilityFilter),
                 pageable,
                 DocumentPublicationIndex.class, "document_publication");
         }
@@ -1500,7 +1607,7 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
         return searchService.runQuery(
             buildAdvancedSearchQuery(tokens, institutionId, commissionId, authorReprint,
                 unmanaged, allowedTypes, notArchivedOnly, showProceedings, emptyProceedingsOnly,
-                authorId),
+                authorId, visibilityFilter),
             pageable,
             DocumentPublicationIndex.class, "document_publication");
     }
@@ -1853,7 +1960,8 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
                                            Boolean unmanaged,
                                            List<DocumentPublicationType> allowedTypes,
                                            Boolean notArchivedOnly,
-                                           Integer authorId) {
+                                           Integer authorId,
+                                           VisibilityFilter visibilityFilter) {
         return BoolQuery.of(b -> {
             if (Objects.nonNull(institutionId) && institutionId > 0) {
                 var allSubInstitutions =
@@ -1887,6 +1995,12 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
 
             if (!SessionUtil.isUserLoggedIn()) {
                 b.must(PublicVisibilityQueries.publiclyVisible());
+            } else {
+                var visibilityClause =
+                    PublicVisibilityQueries.documentVisibilityClause(visibilityFilter);
+                if (Objects.nonNull(visibilityClause)) {
+                    b.filter(visibilityClause);
+                }
             }
 
             if (!SessionUtil.isUserLoggedInAndAdmin() &&
@@ -2006,7 +2120,8 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
                                          Boolean showProceedings,
                                          Boolean emptyProceedingsOnly,
                                          Boolean noContributionsProceedingsOnly,
-                                         Integer authorId) {
+                                         Integer authorId,
+                                         VisibilityFilter visibilityFilter) {
         String minShouldMatch;
         if (tokens.size() <= 2) {
             minShouldMatch = "1"; // Allow partial match for very short queries
@@ -2016,7 +2131,7 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
 
         return BoolQuery.of(q -> q.must(mb -> mb.bool(b -> {
             b.must(buildSimpleMetadataQuery(institutionId, commissionId, authorReprint, unmanaged,
-                allowedTypes, notArchivedOnly, authorId));
+                allowedTypes, notArchivedOnly, authorId, visibilityFilter));
             b.must(buildSimpleTokenQuery(tokens, minShouldMatch));
 
             if (Objects.isNull(showProceedings) || !showProceedings) {
@@ -2051,10 +2166,11 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
                                           Boolean notArchivedOnly,
                                           Boolean showProceedings,
                                           Boolean emptyProceedingsOnly,
-                                          Integer authorId) {
+                                          Integer authorId,
+                                          VisibilityFilter visibilityFilter) {
         return BoolQuery.of(q -> q.must(mb -> mb.bool(b -> {
             b.must(buildSimpleMetadataQuery(institutionId, commissionId, authorReprint, unmanaged,
-                allowedTypes, notArchivedOnly, authorId));
+                allowedTypes, notArchivedOnly, authorId, visibilityFilter));
             b.must(expressionTransformer.parseAdvancedQuery(tokens));
 
             if (Objects.isNull(showProceedings) || !showProceedings) {

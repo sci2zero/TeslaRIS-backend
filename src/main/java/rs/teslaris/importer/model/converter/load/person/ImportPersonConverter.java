@@ -9,9 +9,11 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jsoup.Jsoup;
 import org.springframework.stereotype.Component;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.dto.person.ImportPersonDTO;
 import rs.teslaris.core.dto.person.PersonNameDTO;
 import rs.teslaris.core.dto.person.involvement.EmploymentDTO;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.institution.OrganisationUnit;
 import rs.teslaris.core.model.oaipmh.organisationunit.OrgUnit;
 import rs.teslaris.core.model.oaipmh.person.Person;
@@ -67,8 +69,8 @@ public class ImportPersonConverter implements RecordConverter<Person, ImportPers
         }
 
         if (Objects.nonNull(person.getBirthDate())) {
-            dto.setLocalBirthDate(
-                person.getBirthDate().toInstant().atZone(ZoneId.systemDefault()).toLocalDate());
+            dto.setBirthDate(FlexibleDateConverter.toDTO(FlexibleDate.of(
+                person.getBirthDate().toInstant().atZone(ZoneId.systemDefault()).toLocalDate())));
         }
 
         dto.setPlaceOfBirth((Objects.requireNonNullElse(person.getPlaceOfBirth(), "") + " " +
@@ -125,14 +127,14 @@ public class ImportPersonConverter implements RecordConverter<Person, ImportPers
                         position.getStartDate().toInstant().atZone(ZoneId.systemDefault())
                             .toLocalDate();
                     if (startDate.isBefore(LocalDate.now())) {
-                        dto.setDateFrom(startDate);
+                        dto.setDateFrom(FlexibleDateConverter.toDTO(FlexibleDate.of(startDate)));
                     }
                 }
 
                 if (Objects.nonNull(position.getEndDate())) {
-                    dto.setDateTo(
+                    dto.setDateTo(FlexibleDateConverter.toDTO(FlexibleDate.of(
                         position.getEndDate().toInstant().atZone(ZoneId.systemDefault())
-                            .toLocalDate());
+                            .toLocalDate())));
                 }
 
                 employmentsToCreate.add(dto);

@@ -3,13 +3,14 @@ package rs.teslaris.importer.model.converter.load.event;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.time.LocalDate;
-import java.time.Month;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.dto.document.ConferenceDTO;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.oaipmh.event.Event;
 import rs.teslaris.core.service.interfaces.commontypes.CountryService;
 import rs.teslaris.core.util.oaipmh.OAIPMHParseUtility;
@@ -50,22 +51,20 @@ public class EventConverter implements RecordConverter<Event, ConferenceDTO> {
 
         var formatter = new SimpleDateFormat("yyyy-MM-dd");
         try {
-            dto.setDateFrom(
-                LocalDate.ofInstant(formatter.parse(record.getStartDate()).toInstant(),
-                    ZoneId.systemDefault()));
-            dto.setDateTo(
-                LocalDate.ofInstant(formatter.parse(record.getEndDate()).toInstant(),
-                    ZoneId.systemDefault()));
+            var start = LocalDate.ofInstant(formatter.parse(record.getStartDate()).toInstant(),
+                ZoneId.systemDefault());
+            var end = LocalDate.ofInstant(formatter.parse(record.getEndDate()).toInstant(),
+                ZoneId.systemDefault());
 
             // In old CRIS, unknown exact date was modeled as like the event took place on 1.1.
             // This code translates that approach into ours (makes the event last a whole year)
-            if (dto.getDateFrom().getDayOfMonth() == 1 &&
-                dto.getDateFrom().getMonth().equals(Month.JANUARY) &&
-                dto.getDateTo().getDayOfMonth() == 1 &&
-                dto.getDateTo().getMonth().equals(Month.JANUARY)) {
-                var endOfYearDate = LocalDate.of(dto.getDateTo().getYear(), 12, 31);
-                dto.setDateTo(endOfYearDate);
+            if (start.getDayOfYear() == 1 && end.getDayOfYear() == 1) {
+                end = LocalDate.of(end.getYear(), 12, 31);
             }
+
+            var period = FlexibleDate.fromPeriod(start, end);
+            dto.setDateFrom(FlexibleDateConverter.toDTO(period[0]));
+            dto.setDateTo(FlexibleDateConverter.toDTO(period[1]));
         } catch (ParseException e) {
             // pass
         }

@@ -16,6 +16,10 @@ public interface FundingIdentifierRepository extends JpaRepository<FundingIdenti
     List<FundingIdentifier> findIdentifiersForFundingAndIdentifierAccessLevel(Integer fundingId,
                                                                               AccessLevel accessLevel);
 
+    @Query("SELECT COUNT(fi) > 0 FROM FundingIdentifier fi " +
+        "WHERE fi.funding.id = :fundingId AND fi.identifier.code = :identifierCode")
+    boolean existsByFundingIdAndIdentifierCode(Integer fundingId, String identifierCode);
+
     boolean existsByFundingIdAndIdentifierIdAndValue(Integer fundingId, Integer identifierId,
                                                      String value);
 }

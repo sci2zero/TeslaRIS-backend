@@ -1,6 +1,5 @@
 package rs.teslaris.core.dto.person;
 
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -11,6 +10,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.commontypes.ResearchAreaHierarchyDTO;
 import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
@@ -31,13 +31,14 @@ public class PrizeResponseDTO extends PrizeDTO {
 
     public PrizeResponseDTO(List<MultilingualContentDTO> title,
                             List<MultilingualContentDTO> description,
-                            List<MultilingualContentDTO> keywords, LocalDate date,
-                            LocalDate endDate,
+                            List<MultilingualContentDTO> keywords, FlexibleDateDTO dateFrom,
+                            FlexibleDateDTO dateTo,
                             PrizeType prizeType, Boolean favorite,
                             Set<Integer> researchAreasId, Integer id,
                             List<DocumentFileResponseDTO> proofs,
                             List<ResearchAreaHierarchyDTO> researchAreas) {
-        super(title, description, keywords, date, endDate, prizeType, favorite, researchAreasId);
+        super(title, description, keywords, dateFrom, dateTo, prizeType, favorite,
+            researchAreasId);
         this.id = id;
         this.proofs = proofs;
         this.researchAreas = researchAreas;
@@ -57,8 +58,8 @@ public class PrizeResponseDTO extends PrizeDTO {
                 ? other.getKeywords().stream().map(MultilingualContentDTO::new)
                 .collect(Collectors.toList())
                 : null,
-            other.getDate(),
-            other.getEndDate(),
+            other.getDateFrom(),
+            other.getDateTo(),
             other.getPrizeType(),
             other.getFavorite(),
             Objects.nonNull(other.getResearchAreasId()) ?

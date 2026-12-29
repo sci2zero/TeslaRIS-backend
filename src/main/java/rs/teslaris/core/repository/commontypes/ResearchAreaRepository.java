@@ -1,5 +1,7 @@
 package rs.teslaris.core.repository.commontypes;
 
+import java.util.Collection;
+import java.util.Date;
 import java.util.List;
 import java.util.Set;
 import org.springframework.data.domain.Page;
@@ -64,9 +66,11 @@ public interface ResearchAreaRepository extends JpaRepository<ResearchArea, Inte
 
     // Native, so soft-deleted areas are included and removed from push targets.
     @Query(value = "SELECT * FROM research_area ra WHERE " +
-        "(:allTime = TRUE OR ra.last_modification >= CURRENT_TIMESTAMP - INTERVAL '1 DAY') " +
+        "(:allTime = TRUE OR ra.last_modification >= :since " +
+        "OR ra.id IN (:failedIds)) " +
         "ORDER BY ra.id", nativeQuery = true)
-    Page<ResearchArea> findAllModified(Pageable pageable, boolean allTime);
+    Page<ResearchArea> findAllModified(Pageable pageable, boolean allTime, Date since,
+                                       Collection<Integer> failedIds);
 
     @Query(value =
         "SELECT ra FROM ResearchArea ra LEFT JOIN ra.name name WHERE " +

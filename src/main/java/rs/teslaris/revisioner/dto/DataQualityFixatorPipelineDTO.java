@@ -31,6 +31,8 @@ public record DataQualityFixatorPipelineDTO(
     Boolean isMandatoryAfterMigration,
 
     @Positive
-    Integer migrationOrder
+    Integer migrationOrder,
+
+    List<String> migratedTypeFilter
 ) {
 }

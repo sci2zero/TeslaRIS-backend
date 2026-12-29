@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import rs.teslaris.core.indexmodel.OrganisationUnitIndex;
 import rs.teslaris.core.util.functional.Pair;
 import rs.teslaris.reporting.dto.CommissionAssessmentPointsOULeaderboard;
+import rs.teslaris.reporting.dto.CurrencyLeaderboard;
 
 @Service
 public interface OrganisationUnitLeaderboardService {
@@ -21,4 +22,11 @@ public interface OrganisationUnitLeaderboardService {
         Integer institutionId,
         Integer fromYear,
         Integer toYear);
+
+    List<Pair<OrganisationUnitIndex, Long>> getTopSubUnitsByProjectCount(Integer institutionId,
+                                                                         Integer fromYear,
+                                                                         Integer toYear);
+
+    List<CurrencyLeaderboard<OrganisationUnitIndex>> getTopSubUnitsByFunding(
+        Integer institutionId, Integer fromYear, Integer toYear);
 }

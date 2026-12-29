@@ -4,7 +4,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -14,6 +13,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.integration.BaseTest;
 import rs.teslaris.researchinfrastructure.dto.PersonResearchInfrastructureContributionDTO;
@@ -46,8 +46,8 @@ public class PersonResearchInfrastructureControllerTest extends BaseTest {
         dto.setContributionType(type);
         dto.setContributionDescription(List.of());
         dto.setDisplayAffiliationStatement(List.of());
-        dto.setDateFrom(LocalDate.of(2016, 1, 1));
-        dto.setDateTo(LocalDate.of(2018, 12, 31));
+        dto.setDateFrom(new FlexibleDateDTO(2016, 1, 1, null));
+        dto.setDateTo(new FlexibleDateDTO(2018, 12, 31, null));
         return dto;
     }
 

@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import rs.teslaris.core.indexmodel.PersonIndex;
 import rs.teslaris.core.util.functional.Pair;
 import rs.teslaris.reporting.dto.CommissionAssessmentPointsPersonLeaderboard;
+import rs.teslaris.reporting.dto.CurrencyLeaderboard;
 
 @Service
 public interface PersonLeaderboardService {
@@ -25,4 +26,12 @@ public interface PersonLeaderboardService {
 
     List<Pair<PersonIndex, Long>> getTopResearchersByViewCount(Integer institutionId,
                                                                LocalDate from, LocalDate to);
+
+    List<Pair<PersonIndex, Long>> getTopResearchersByProjectCount(Integer institutionId,
+                                                                  Integer fromYear,
+                                                                  Integer toYear);
+
+    List<CurrencyLeaderboard<PersonIndex>> getTopResearchersByFunding(Integer institutionId,
+                                                                      Integer fromYear,
+                                                                      Integer toYear);
 }

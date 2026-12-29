@@ -1,6 +1,5 @@
 package rs.teslaris.migrator.converter.hydrator;
 
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -10,6 +9,7 @@ import java.util.Objects;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.person.PrizeDTO;
 import rs.teslaris.core.model.person.PrizeType;
 import rs.teslaris.migrator.model.hydrator.HydratorCVModel;
@@ -71,8 +71,8 @@ public class HydratorPrizeExtractor
                 conversionUtil.multilingualContent(keywords(distinction), language));
             String rejection = null;
             try {
-                dto.setDate(date(distinction.effectiveDate()));
-                dto.setEndDate(conversionUtil.localDate(distinction.endDate()));
+                dto.setDateFrom(date(distinction.effectiveDate()));
+                dto.setDateTo(conversionUtil.validatedFlexibleDate(distinction.endDate()));
             } catch (InvalidSourceValueException e) {
                 rejection = e.getMessage();
             }
@@ -116,7 +116,7 @@ public class HydratorPrizeExtractor
     }
 
     // The source keeps only the year of award; a non-numeric year is rejected, not guessed
-    private LocalDate date(String effectiveDate) {
+    private FlexibleDateDTO date(String effectiveDate) {
         if (Objects.isNull(effectiveDate) || effectiveDate.isBlank()) {
             return null;
         }
@@ -127,7 +127,7 @@ public class HydratorPrizeExtractor
                 "invalid effective date '" + effectiveDate + "'");
         }
 
-        return LocalDate.of(year, 1, 1);
+        return new FlexibleDateDTO(year, null, null, null);
     }
 
     private PrizeType prizeType(String key, HydratorCVModel.DistinctionType type) {

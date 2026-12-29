@@ -68,7 +68,7 @@ public class CvFundingEntityCreator implements EntityCreator<CvFundingMigrationD
         var team = team(key, dto, ownerId);
 
         if (Objects.nonNull(dto.reference())) {
-            resolveExisting(key, dto, team);
+            resolveExisting(key, dto, team, run.isPerformIndex());
         }
 
         var project = dto.project();
@@ -88,7 +88,7 @@ public class CvFundingEntityCreator implements EntityCreator<CvFundingMigrationD
 
     // Returns only when no project matches; the fundings of a matched project are not touched yet
     private void resolveExisting(String key, CvFundingMigrationDTO dto,
-                                 List<PersonProjectContributionDTO> team) {
+                                 List<PersonProjectContributionDTO> team, boolean performIndex) {
         var match = projectResolver.resolve(dto.reference());
 
         if (match.ambiguous()) {
@@ -100,7 +100,7 @@ public class CvFundingEntityCreator implements EntityCreator<CvFundingMigrationD
             return;
         }
 
-        projectSupplementer.supplement(match.projectId(), dto.project(), team)
+        projectSupplementer.supplement(match.projectId(), dto.project(), team, performIndex)
             .forEach(reason -> dropped(key, HydratorMappingRule.cv(17), reason));
 
         throw new ResolvedToExistingException(null,

@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import org.apache.jena.datatypes.xsd.XSDDatatype;
@@ -15,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import rs.teslaris.core.indexmodel.EventType;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.document.EventsRelationType;
 import rs.teslaris.core.model.document.OtherEventType;
 import rs.teslaris.exporter.model.common.ExportEvent;
@@ -61,8 +61,8 @@ public class VivoEventMapperTest {
             new ArrayList<>(List.of(new ExportMultilingualContent("EN", "About testing.", 1))));
         event.setKeywords(new ArrayList<>(List.of(
             new ExportMultilingualContent("EN", "testing\n quality \n\nsoftware", 1))));
-        event.setDateFrom(LocalDate.of(2025, 5, 12));
-        event.setDateTo(LocalDate.of(2025, 5, 14));
+        event.setDateFrom(new FlexibleDate(2025, 5, 12));
+        event.setDateTo(new FlexibleDate(2025, 5, 14));
         event.setCountryCode("rs");
         return event;
     }
@@ -199,6 +199,29 @@ public class VivoEventMapperTest {
 
         // Then
         assertFalse(model.containsResource(model.createResource(NS + "teslaris-event-12")));
+    }
+
+    @Test
+    public void shouldMapPartialDatesWithTheirPrecision() {
+        // Given
+        var event = event(EventType.CONFERENCE);
+        event.setDateFrom(new FlexibleDate(2025));
+        event.setDateTo(new FlexibleDate(2025, 6));
+
+        // When
+        var model = mapper.toRdf(event, target());
+
+        // Then
+        assertTrue(model.contains(model.createResource(URI + "-start"),
+            model.createProperty(VIVO + "dateTime"),
+            model.createTypedLiteral("2025-01-01T12:00:00Z", XSDDatatype.XSDdateTime)));
+        assertTrue(has(model, URI + "-start", VIVO + "dateTimePrecision",
+            VIVO + "yearPrecision"));
+        assertTrue(model.contains(model.createResource(URI + "-end"),
+            model.createProperty(VIVO + "dateTime"),
+            model.createTypedLiteral("2025-06-01T12:00:00Z", XSDDatatype.XSDdateTime)));
+        assertTrue(has(model, URI + "-end", VIVO + "dateTimePrecision",
+            VIVO + "yearMonthPrecision"));
     }
 
     @Test

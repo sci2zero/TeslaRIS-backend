@@ -67,6 +67,7 @@ import rs.teslaris.core.service.interfaces.document.PublisherService;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitTrustConfigurationService;
 import rs.teslaris.core.service.interfaces.person.PersonContributionService;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 
 @SpringBootTest
 public class IntellectualPropertyServiceTest {
@@ -258,7 +259,7 @@ public class IntellectualPropertyServiceTest {
         when(intellectualPropertyJPAService.findAll(any(PageRequest.class))).thenReturn(page1);
 
         // When
-        intellectualPropertyService.reindexIntellectualProperties();
+        intellectualPropertyService.reindexIntellectualProperties(ReindexResumeState.fresh());
 
         // Then
         verify(documentPublicationIndexRepository, never()).deleteAll();

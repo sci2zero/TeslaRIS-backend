@@ -23,7 +23,7 @@ public class TableExportControllerTest extends BaseTest {
     public void testExportCSVDocuments() throws Exception {
         var request =
             new TableExportRequestDTO(List.of("title_sr", "year"), List.of(), true, 0, "sr",
-                ExportFileType.CSV, null, List.of());
+                ExportFileType.CSV, null, List.of(), null, null);
 
         String requestBody = objectMapper.writeValueAsString(request);
         mockMvc.perform(
@@ -35,7 +35,7 @@ public class TableExportControllerTest extends BaseTest {
     @Test
     public void testExportCSVPersons() throws Exception {
         var request = new TableExportRequestDTO(List.of("name", "orcid"), List.of(), true, 0, "sr",
-            ExportFileType.CSV, null, List.of());
+            ExportFileType.CSV, null, List.of(), null, null);
 
         String requestBody = objectMapper.writeValueAsString(request);
         mockMvc.perform(
@@ -47,7 +47,7 @@ public class TableExportControllerTest extends BaseTest {
     @Test
     public void testExportCSVOrganisationUnits() throws Exception {
         var request = new TableExportRequestDTO(List.of("name_sr"), List.of(), true, 0, "sr",
-            ExportFileType.CSV, null, List.of());
+            ExportFileType.CSV, null, List.of(), null, null);
 
         String requestBody = objectMapper.writeValueAsString(request);
         mockMvc.perform(

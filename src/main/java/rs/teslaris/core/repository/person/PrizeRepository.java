@@ -1,6 +1,5 @@
 package rs.teslaris.core.repository.person;
 
-import java.time.LocalDate;
 import java.util.Collection;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -12,14 +11,16 @@ public interface PrizeRepository extends JpaRepository<Prize, Integer> {
 
     @Query("SELECT COUNT(p) > 0 FROM Prize p JOIN p.title t " +
         "WHERE p.person.id = :personId " +
-        "AND p.date = :date " +
+        "AND p.dateFrom.year = :year " +
+        "AND COALESCE(p.dateFrom.month, 0) = :month " +
+        "AND COALESCE(p.dateFrom.day, 0) = :day " +
         "AND LOWER(TRIM(t.content)) IN :titles")
-    boolean existsForPersonWithTitleAndDate(Integer personId, LocalDate date,
-                                            Collection<String> titles);
+    boolean existsForPersonWithTitleAndDate(Integer personId, Integer year, Integer month,
+                                            Integer day, Collection<String> titles);
 
     @Query("SELECT COUNT(p) > 0 FROM Prize p JOIN p.title t " +
         "WHERE p.person.id = :personId " +
-        "AND p.date IS NULL " +
+        "AND p.dateFrom.year IS NULL " +
         "AND LOWER(TRIM(t.content)) IN :titles")
     boolean existsForPersonWithTitleAndNoDate(Integer personId, Collection<String> titles);
 }

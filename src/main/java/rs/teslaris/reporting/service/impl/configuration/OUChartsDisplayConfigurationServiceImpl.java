@@ -90,6 +90,24 @@ public class OUChartsDisplayConfigurationServiceImpl
         trueConfiguration.setProjectCountByYear(
             createChartSetting(configurations, PROJECT_COUNT_BY_YEAR,
                 ChartsDisplayConfiguration::getOuChartDisplaySettings));
+        trueConfiguration.setFundingTotal(
+            createChartSetting(configurations, FUNDING_TOTAL,
+                ChartsDisplayConfiguration::getOuChartDisplaySettings));
+        trueConfiguration.setFundingByYear(
+            createChartSetting(configurations, FUNDING_BY_YEAR,
+                ChartsDisplayConfiguration::getOuChartDisplaySettings));
+        trueConfiguration.setProjectCountPersonLeaderboard(
+            createChartSetting(configurations, PROJECT_COUNT_PERSON_LEADERBOARD,
+                ChartsDisplayConfiguration::getOuChartDisplaySettings));
+        trueConfiguration.setProjectCountSubUnitLeaderboard(
+            createChartSetting(configurations, PROJECT_COUNT_SUB_UNIT_LEADERBOARD,
+                ChartsDisplayConfiguration::getOuChartDisplaySettings));
+        trueConfiguration.setFundingPersonLeaderboard(
+            createChartSetting(configurations, FUNDING_PERSON_LEADERBOARD,
+                ChartsDisplayConfiguration::getOuChartDisplaySettings));
+        trueConfiguration.setFundingSubUnitLeaderboard(
+            createChartSetting(configurations, FUNDING_SUB_UNIT_LEADERBOARD,
+                ChartsDisplayConfiguration::getOuChartDisplaySettings));
 
         return trueConfiguration;
     }
@@ -110,6 +128,13 @@ public class OUChartsDisplayConfigurationServiceImpl
         setBaseConfigurationFields(configuration.getOuChartDisplaySettings(), settings);
         setProjectConfigurationFields(configuration.getOuChartDisplaySettings(),
             settings.getProjectCountTotal(), settings.getProjectCountByYear());
+        setFundingConfigurationFields(configuration.getOuChartDisplaySettings(),
+            settings.getFundingTotal(), settings.getFundingByYear());
+        setProjectLeaderboardConfigurationFields(configuration.getOuChartDisplaySettings(),
+            settings.getProjectCountPersonLeaderboard(),
+            settings.getProjectCountSubUnitLeaderboard());
+        setFundingLeaderboardConfigurationFields(configuration.getOuChartDisplaySettings(),
+            settings.getFundingPersonLeaderboard(), settings.getFundingSubUnitLeaderboard());
 
         configuration.getOuChartDisplaySettings()
             .put("publicationCountPersonLeaderboard",

@@ -64,8 +64,8 @@ public class HydratorEmploymentExtractor
             dto.setInvolvementType(InvolvementType.EMPLOYED_AT);
             String rejection = null;
             try {
-                dto.setDateFrom(conversionUtil.localDate(employment.startDate()));
-                dto.setDateTo(conversionUtil.localDate(employment.endDate()));
+                dto.setDateFrom(conversionUtil.validatedFlexibleDate(employment.startDate()));
+                dto.setDateTo(conversionUtil.validatedFlexibleDate(employment.endDate()));
             } catch (InvalidSourceValueException e) {
                 rejection = e.getMessage();
             }

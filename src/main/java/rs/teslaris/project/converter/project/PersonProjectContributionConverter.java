@@ -2,7 +2,9 @@ package rs.teslaris.project.converter.project;
 
 import java.util.ArrayList;
 import java.util.Objects;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.commontypes.MultilingualContentConverter;
+import rs.teslaris.core.converter.commontypes.SdgGoalScoreConverter;
 import rs.teslaris.core.converter.person.ContactConverter;
 import rs.teslaris.core.converter.person.PersonNameConverter;
 import rs.teslaris.core.converter.person.PostalAddressConverter;
@@ -18,6 +20,7 @@ public class PersonProjectContributionConverter {
 
         dto.setId(contribution.getId());
         dto.setOrderNumber(contribution.getOrderNumber());
+        dto.setSdgs(SdgGoalScoreConverter.toDTO(contribution.getSdgs()));
 
         if (Objects.nonNull(contribution.getPerson())) {
             dto.setPersonId(contribution.getPerson().getId());
@@ -64,8 +67,8 @@ public class PersonProjectContributionConverter {
             contribution.getKeywords()));
         contribution.getResearchAreas().forEach(ra ->
             dto.getResearchAreasId().add(ra.getId()));
-        dto.setDateFrom(contribution.getDateFrom());
-        dto.setDateTo(contribution.getDateTo());
+        dto.setDateFrom(FlexibleDateConverter.toDTO(contribution.getDateFrom()));
+        dto.setDateTo(FlexibleDateConverter.toDTO(contribution.getDateTo()));
         dto.setUris(contribution.getUris());
         dto.setIsMainContributor(contribution.getIsMainContributor());
         dto.setIsInvitedContributor(contribution.getIsInvitedContributor());

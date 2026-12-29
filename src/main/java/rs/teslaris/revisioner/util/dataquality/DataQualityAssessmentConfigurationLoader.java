@@ -278,7 +278,7 @@ public class DataQualityAssessmentConfigurationLoader {
         var remark = getRemark(profile, version, issueKey);
 
         if (Objects.isNull(remark)) {
-            log.error("No remark '{}' in profile '{}'", issueKey, profile);
+            log.warn("No remark '{}' in profile '{}'", issueKey, profile);
             return null;
         }
 
@@ -366,7 +366,7 @@ public class DataQualityAssessmentConfigurationLoader {
         var remark = getRemarksForProfile(profile.toLowerCase(), version).get(issueKey);
 
         if (Objects.isNull(remark)) {
-            log.error("Missing issue '{}' in profile '{}'", issueKey, profile);
+            log.warn("Missing issue '{}' in profile '{}'", issueKey, profile);
         }
 
         return remark;

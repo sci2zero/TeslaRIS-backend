@@ -3,6 +3,7 @@ package rs.teslaris.core.service.interfaces.document;
 import org.springframework.stereotype.Service;
 import rs.teslaris.core.dto.document.MaterialProductDTO;
 import rs.teslaris.core.model.document.MaterialProduct;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 
 @Service
 public interface MaterialProductService {
@@ -17,7 +18,7 @@ public interface MaterialProductService {
 
     void deleteMaterialProduct(Integer materialProductId);
 
-    void reindexMaterialProducts();
+    void reindexMaterialProducts(ReindexResumeState resumeState);
 
     void indexMaterialProduct(MaterialProduct materialProduct);
 }

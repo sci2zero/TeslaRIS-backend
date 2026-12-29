@@ -16,6 +16,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -51,8 +52,10 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.multipart.MultipartFile;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.person.PersonConverter;
 import rs.teslaris.core.dto.commontypes.CrisContextInformationDTO;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.commontypes.ProfilePhotoOrLogoDTO;
 import rs.teslaris.core.dto.person.BasicPersonDTO;
@@ -63,15 +66,20 @@ import rs.teslaris.core.dto.person.PersonResponseDTO;
 import rs.teslaris.core.dto.person.PersonSnapshotDTO;
 import rs.teslaris.core.dto.person.PersonalInfoDTO;
 import rs.teslaris.core.dto.person.PostalAddressDTO;
+import rs.teslaris.core.export.ProjectExportSource;
 import rs.teslaris.core.indexmodel.PersonIndex;
+import rs.teslaris.core.indexmodel.PrizeIndex;
 import rs.teslaris.core.indexrepository.DocumentPublicationIndexRepository;
 import rs.teslaris.core.indexrepository.PersonIndexRepository;
+import rs.teslaris.core.indexrepository.PrizeIndexRepository;
 import rs.teslaris.core.model.commontypes.ApproveStatus;
 import rs.teslaris.core.model.commontypes.Country;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.LanguageTag;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.commontypes.ProfilePhotoOrLogo;
 import rs.teslaris.core.model.document.License;
+import rs.teslaris.core.model.document.PersonDocumentContribution;
 import rs.teslaris.core.model.identifier.Identifier;
 import rs.teslaris.core.model.identifier.PersonIdentifier;
 import rs.teslaris.core.model.institution.OrganisationUnit;
@@ -85,12 +93,15 @@ import rs.teslaris.core.model.person.PersonName;
 import rs.teslaris.core.model.person.PersonNameType;
 import rs.teslaris.core.model.person.PersonalInfo;
 import rs.teslaris.core.model.person.PostalAddress;
+import rs.teslaris.core.model.person.Prize;
 import rs.teslaris.core.model.person.Sex;
+import rs.teslaris.core.repository.document.DocumentRepository;
 import rs.teslaris.core.repository.document.PersonContributionRepository;
 import rs.teslaris.core.repository.identifier.PersonIdentifierRepository;
 import rs.teslaris.core.repository.person.InvolvementRepository;
 import rs.teslaris.core.repository.person.PersonFieldVisibilityRepository;
 import rs.teslaris.core.repository.person.PersonRepository;
+import rs.teslaris.core.repository.person.PrizeRepository;
 import rs.teslaris.core.service.impl.institution.OrganisationUnitServiceImpl;
 import rs.teslaris.core.service.impl.person.PersonServiceImpl;
 import rs.teslaris.core.service.interfaces.commontypes.CountryService;
@@ -109,6 +120,7 @@ import rs.teslaris.core.util.exceptionhandling.exception.PersonReferenceConstrai
 import rs.teslaris.core.util.files.ImageUtil;
 import rs.teslaris.core.util.functional.Triple;
 import rs.teslaris.core.util.language.LanguageAbbreviations;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 import rs.teslaris.core.util.search.ExpressionTransformer;
 import rs.teslaris.core.util.search.SearchFieldsLoader;
 
@@ -146,6 +158,12 @@ public class PersonServiceTest {
     private PersonIndexRepository personIndexRepository;
 
     @Mock
+    private PrizeRepository prizeRepository;
+
+    @Mock
+    private PrizeIndexRepository prizeIndexRepository;
+
+    @Mock
     private SearchService<PersonIndex> searchService;
 
     @Mock
@@ -180,6 +198,12 @@ public class PersonServiceTest {
 
     @Mock
     private CrisContextInformationService crisContextInformationService;
+    @Mock
+    private DocumentRepository documentRepository;
+
+    @Mock
+    private ProjectExportSource projectExportSource;
+
     @InjectMocks
     private PersonServiceImpl personService;
 
@@ -315,7 +339,7 @@ public class PersonServiceTest {
         personDTO.setPersonName(personNameDTO);
         personDTO.setContactEmail("john.doe@example.com");
         personDTO.setSex(Sex.MALE);
-        personDTO.setLocalBirthDate(LocalDate.of(1985, 5, 15));
+        personDTO.setBirthDate(new FlexibleDateDTO(1985, 5, 15, null));
         personDTO.setPhoneNumber("+1-555-555-5555");
         personDTO.setOrcid("0000-0002-1825-0097");
         personDTO.setScopusAuthorId("00000000000");
@@ -323,7 +347,7 @@ public class PersonServiceTest {
         personDTO.setEmploymentPosition(EmploymentPosition.ASSISTANT_PROFESSOR);
 
         var personalInfo = new PersonalInfo();
-        personalInfo.setLocalBirthDate(LocalDate.now());
+        personalInfo.setBirthDate(FlexibleDate.now());
 
         var person = new Person();
         person.setName(new PersonName());
@@ -346,7 +370,8 @@ public class PersonServiceTest {
         assertEquals("john.doe@example.com",
             result.getPersonalInfo().getProfessionalContact().getContactEmail());
         assertEquals(Sex.MALE, result.getPersonalInfo().getSex());
-        assertEquals(LocalDate.of(1985, 5, 15), result.getPersonalInfo().getLocalBirthDate());
+        assertEquals(LocalDate.of(1985, 5, 15),
+            FlexibleDate.toLocalDate(result.getPersonalInfo().getBirthDate()));
         assertEquals("+1-555-555-5555",
             result.getPersonalInfo().getProfessionalContact().getPhoneNumber());
         assertEquals("0000-0002-1825-0097", result.getOrcid());
@@ -370,7 +395,7 @@ public class PersonServiceTest {
         personDTO.setPersonName(personNameDTO);
         personDTO.setContactEmail("jane.smith@example.com");
         personDTO.setSex(Sex.FEMALE);
-        personDTO.setLocalBirthDate(LocalDate.of(1990, 3, 10));
+        personDTO.setBirthDate(new FlexibleDateDTO(1990, 3, 10, null));
         personDTO.setPhoneNumber("+1-444-444-4444");
         personDTO.setPlaceOfBirth("New York");
         personDTO.setAddressLine(new ArrayList<>());
@@ -383,7 +408,8 @@ public class PersonServiceTest {
         personDTO.setEmploymentPosition(EmploymentPosition.RESEARCH_ASSOCIATE);
 
         var personalInfo = new PersonalInfo();
-        personalInfo.setLocalBirthDate(personDTO.getLocalBirthDate());
+        personalInfo.setBirthDate(
+            FlexibleDateConverter.fromDTO(personDTO.getBirthDate()));
 
         var person = new Person();
         person.setName(new PersonName());
@@ -406,7 +432,8 @@ public class PersonServiceTest {
         assertEquals("jane.smith@example.com",
             result.getPersonalInfo().getProfessionalContact().getContactEmail());
         assertEquals(Sex.FEMALE, result.getPersonalInfo().getSex());
-        assertEquals(LocalDate.of(1990, 3, 10), result.getPersonalInfo().getLocalBirthDate());
+        assertEquals(LocalDate.of(1990, 3, 10),
+            FlexibleDate.toLocalDate(result.getPersonalInfo().getBirthDate()));
         assertEquals("+1-444-444-4444",
             result.getPersonalInfo().getProfessionalContact().getPhoneNumber());
         assertEquals("0000-0002-1825-0000", result.getOrcid());
@@ -428,7 +455,7 @@ public class PersonServiceTest {
         personDTO.setPersonName(personNameDTO);
         personDTO.setContactEmail("jane.smith@example.com");
         personDTO.setSex(Sex.FEMALE);
-        personDTO.setLocalBirthDate(LocalDate.of(1990, 3, 10));
+        personDTO.setBirthDate(new FlexibleDateDTO(1990, 3, 10, null));
         personDTO.setPhoneNumber("+1-444-444-4444");
         personDTO.setPlaceOfBirth("New York");
         personDTO.setAddressLine(new ArrayList<>());
@@ -569,7 +596,7 @@ public class PersonServiceTest {
             new PersonName("Stan", "Jonny", "Doe", null, null, PersonNameType.PRESENTED_NAME);
 
         var personalInfo = new PersonalInfo();
-        personalInfo.setLocalBirthDate(LocalDate.now());
+        personalInfo.setBirthDate(FlexibleDate.now());
 
         var person = new Person();
         person.setId(1);
@@ -683,7 +710,7 @@ public class PersonServiceTest {
         personalInfoDTO.setPostalAddress(
             new PostalAddressDTO(1, new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), null));
         personalInfoDTO.setContact(new ContactDTO("email", "phone", "", ""));
-        personalInfoDTO.setLocalBirthDate(LocalDate.of(1990, 1, 1));
+        personalInfoDTO.setBirthDate(new FlexibleDateDTO(1990, 1, 1, null));
         personalInfoDTO.setSex(Sex.MALE);
 
         var personalInfo = new PersonalInfo();
@@ -718,7 +745,8 @@ public class PersonServiceTest {
         assertEquals("0000-0000-0000-0000", personToUpdate.getOrcid());
         assertEquals("1234567", personToUpdate.getScopusAuthorId());
         assertEquals("City", personalInfo.getPlaceOfBrith());
-        assertEquals(LocalDate.of(1990, 1, 1), personalInfo.getLocalBirthDate());
+        assertEquals(LocalDate.of(1990, 1, 1),
+            FlexibleDate.toLocalDate(personalInfo.getBirthDate()));
         assertEquals(Sex.MALE, personalInfo.getSex());
         assertNotNull(personalInfo.getProfessionalPostalAddress().getCountry());
         assertEquals(0, personalInfo.getProfessionalPostalAddress().getStreetAndNumber().size());
@@ -887,6 +915,30 @@ public class PersonServiceTest {
     }
 
     @Test
+    void shouldRemoveDeletedPersonPrizesFromIndex() {
+        // Given
+        var personId = 5;
+        var prize = new Prize();
+        prize.setId(7);
+        var person = new Person();
+        person.getPrizes().add(prize);
+        var prizeIndex = new PrizeIndex();
+        when(personRepository.hasContribution(personId)).thenReturn(false);
+        when(personRepository.isBoundToUser(personId)).thenReturn(false);
+        when(personRepository.findById(personId)).thenReturn(Optional.of(person));
+        when(prizeIndexRepository.findPrizeIndexByDatabaseId(7)).thenReturn(
+            Optional.of(prizeIndex));
+
+        // When
+        personService.deletePerson(personId);
+
+        // Then
+        assertTrue(prize.getDeleted());
+        verify(prizeRepository).save(prize);
+        verify(prizeIndexRepository).delete(prizeIndex);
+    }
+
+    @Test
     void shouldDeleteUnusedPerson() {
         // Given
         var personId = 5;
@@ -924,7 +976,7 @@ public class PersonServiceTest {
         when(personRepository.findAll(any(PageRequest.class))).thenReturn(page1, page2);
 
         // When
-        personService.reindexPersons();
+        personService.reindexPersons(ReindexResumeState.fresh());
 
         // Then
         verify(personIndexRepository, times(1)).deleteAll();
@@ -1046,6 +1098,32 @@ public class PersonServiceTest {
         verify(personIndexRepository, times(1)).delete(any(PersonIndex.class));
         verify(documentPublicationIndexRepository, times(6)).deleteByAuthorIdsAndType(anyInt(),
             anyString());
+
+        var order = inOrder(documentRepository, personContributionRepository, projectExportSource);
+        order.verify(documentRepository).markContributionsOfPersonChanged(personId);
+        order.verify(personContributionRepository).markPublicationSeriesOfPersonChanged(personId);
+        order.verify(projectExportSource).markProjectsOfPersonChanged(personId);
+        order.verify(personContributionRepository).deletePersonEventContributions(personId);
+    }
+
+    @Test
+    void shouldUnbindPublicationsFromTheLastPageToTheFirst() {
+        // Given
+        var personId = 1;
+        var requestedPages = new ArrayList<Integer>();
+
+        when(personContributionRepository.fetchAllPersonDocumentContributions(eq(personId), any()))
+            .thenAnswer(invocation -> {
+                Pageable pageable = invocation.getArgument(1);
+                requestedPages.add(pageable.getPageNumber());
+                return new PageImpl<PersonDocumentContribution>(List.of(), pageable, 250);
+            });
+
+        // When
+        personService.deletePersonPublications(personId, true);
+
+        // Then
+        assertEquals(List.of(0, 2, 1), requestedPages);
     }
 
     @Test
@@ -1097,6 +1175,10 @@ public class PersonServiceTest {
             times(1)).makePersonPublicationsSeriesContributionsPointToExternalContributor(personId);
         verify(personIndexRepository, times(1)).findByDatabaseId(personId);
         verifyNoInteractions(documentPublicationIndexRepository);
+
+        verify(documentRepository).markContributionsOfPersonChanged(personId);
+        verify(personContributionRepository).markPublicationSeriesOfPersonChanged(personId);
+        verify(projectExportSource).markProjectsOfPersonChanged(personId);
     }
 
     @Test
@@ -1558,7 +1640,8 @@ public class PersonServiceTest {
         // Given
         var personId = 123;
         var personNameDTO = new PersonNameDTO(null, "John", "Middle", "Doe",
-            LocalDate.of(2020, 1, 1), LocalDate.of(2023, 12, 31), PersonNameType.PRESENTED_NAME);
+            new FlexibleDateDTO(2020, 1, 1, null), new FlexibleDateDTO(2023, 12, 31, null),
+            PersonNameType.PRESENTED_NAME);
 
         var existingPerson = new Person();
         existingPerson.setId(personId);
@@ -1584,8 +1667,8 @@ public class PersonServiceTest {
         assertEquals("John", addedName.getFirstname());
         assertEquals("Middle", addedName.getOtherName());
         assertEquals("Doe", addedName.getLastname());
-        assertEquals(LocalDate.of(2020, 1, 1), addedName.getDateFrom());
-        assertEquals(LocalDate.of(2023, 12, 31), addedName.getDateTo());
+        assertEquals(LocalDate.of(2020, 1, 1), FlexibleDate.toLocalDate(addedName.getDateFrom()));
+        assertEquals(LocalDate.of(2023, 12, 31), FlexibleDate.toLocalDate(addedName.getDateTo()));
     }
 
     @Test
@@ -1936,7 +2019,7 @@ public class PersonServiceTest {
 
         var pastEmp = new Employment();
         pastEmp.setInvolvementType(InvolvementType.HIRED_BY);
-        pastEmp.setDateTo(LocalDate.now().minusYears(1));
+        pastEmp.setDateTo(FlexibleDate.of(LocalDate.now().minusYears(1)));
         OrganisationUnit pastOrg = new OrganisationUnit();
         pastOrg.setId(300);
         pastEmp.setOrganisationUnit(pastOrg);

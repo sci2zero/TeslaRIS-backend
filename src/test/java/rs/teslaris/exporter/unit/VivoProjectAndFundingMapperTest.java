@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -16,6 +15,7 @@ import org.apache.jena.vocabulary.RDF;
 import org.apache.jena.vocabulary.RDFS;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.support.StaticMessageSource;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.funding.FundingType;
 import rs.teslaris.core.model.project.OrganisationUnitProjectContributionType;
 import rs.teslaris.core.model.project.PersonProjectContributionType;
@@ -145,8 +145,8 @@ public class VivoProjectAndFundingMapperTest {
         project.setDatabaseId(4);
         project.setName(english("Smart Grids"));
         project.setDescription(english("About grids."));
-        project.setDateFrom(LocalDate.of(2023, 1, 1));
-        project.setDateTo(LocalDate.of(2025, 12, 31));
+        project.setDateFrom(new FlexibleDate(2023, 1, 1));
+        project.setDateTo(new FlexibleDate(2025, 12, 31));
         project.setRaid("10.80368/b1adfb3a");
         project.setPersons(new ArrayList<>(List.of(
             person(7, "Ivan Mrsulja", 1, PersonProjectContributionType.PRINCIPLE_INVESTIGATOR,

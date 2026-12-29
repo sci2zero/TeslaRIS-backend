@@ -92,9 +92,10 @@ public abstract class JournalClassificationRuleEngine {
                         journalRepository.getReferenceById(journalIndex.getDatabaseId());
                     this.currentJournalIndicators = chunkIndicators.stream().filter(ind ->
                         ind.getPublicationSeries().getId().equals(journalIndex.getDatabaseId()) &&
-                            (ind.getFromDate().getYear() == classificationYear ||
-                                (ind.getFromDate().getYear() < classificationYear &&
-                                    Objects.isNull(ind.getToDate())))).toList();
+                            (Objects.equals(ind.getDateFrom().getYear(), classificationYear) ||
+                                (ind.getDateFrom().getYear() < classificationYear &&
+                                    (Objects.isNull(ind.getDateTo()) ||
+                                        Objects.isNull(ind.getDateTo().getYear()))))).toList();
 
                     performClassification(commission, batchClassifications);
                     reasoningProcess.clear();
@@ -231,7 +232,7 @@ public abstract class JournalClassificationRuleEngine {
         return currentJournalIndicators.stream()
             .filter(journalIndicator ->
                 journalIndicator.getIndicator().getCode().equals(code) &&
-                    journalIndicator.getFromDate().getYear() <= this.classificationYear &&
+                    journalIndicator.getDateFrom().getYear() <= this.classificationYear &&
                     (category == null || category.equals(journalIndicator.getCategoryIdentifier())))
             .findFirst()
             .orElse(null);

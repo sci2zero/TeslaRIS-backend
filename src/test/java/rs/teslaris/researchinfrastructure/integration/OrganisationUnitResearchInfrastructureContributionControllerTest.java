@@ -4,7 +4,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,6 +13,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.integration.BaseTest;
 import rs.teslaris.researchinfrastructure.dto.OrganisationUnitResearchInfrastructureContributionDTO;
@@ -39,8 +39,8 @@ public class OrganisationUnitResearchInfrastructureContributionControllerTest ex
         dto.setContributionType(type);
         dto.setContributionDescription(
             List.of(new MultilingualContentDTO(1, "EN", "Hosts the instrument", 1)));
-        dto.setDateFrom(LocalDate.of(2016, 1, 1));
-        dto.setDateTo(LocalDate.of(2018, 12, 31));
+        dto.setDateFrom(new FlexibleDateDTO(2016, 1, 1, null));
+        dto.setDateTo(new FlexibleDateDTO(2018, 12, 31, null));
         return dto;
     }
 
@@ -102,8 +102,8 @@ public class OrganisationUnitResearchInfrastructureContributionControllerTest ex
     @WithMockUser(username = "test.admin@test.com", password = "testAdmin")
     public void testAddContributionEndingBeforeItStarts() throws Exception {
         var dto = getTestPayload(1, OrganisationUnitResearchInfrastructureContributionType.HOST);
-        dto.setDateFrom(LocalDate.of(2020, 1, 1));
-        dto.setDateTo(LocalDate.of(2019, 1, 1));
+        dto.setDateFrom(new FlexibleDateDTO(2020, 1, 1, null));
+        dto.setDateTo(new FlexibleDateDTO(2019, 1, 1, null));
 
         addContribution(authenticateAdminAndGetToken(), 1, dto,
             "MOCK_KEY_RI_OU_CONTRIBUTION_BAD_DATES")

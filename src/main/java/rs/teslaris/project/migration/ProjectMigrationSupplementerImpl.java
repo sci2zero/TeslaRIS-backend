@@ -10,16 +10,17 @@ import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.dto.project.PersonProjectContributionDTO;
 import rs.teslaris.core.dto.project.ProjectDTO;
 import rs.teslaris.core.migration.ProjectMigrationSupplementer;
-import rs.teslaris.core.model.person.PersonName;
 import rs.teslaris.core.service.interfaces.commontypes.MultilingualContentService;
 import rs.teslaris.core.service.interfaces.commontypes.ResearchAreaService;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.project.model.project.PersonProjectContribution;
 import rs.teslaris.project.model.project.Project;
+import rs.teslaris.project.repository.project.PersonProjectContributionRepository;
 import rs.teslaris.project.repository.project.ProjectRepository;
 import rs.teslaris.project.service.interfaces.project.PersonProjectContributionService;
 import rs.teslaris.project.service.interfaces.project.ProjectService;
@@ -34,6 +35,8 @@ public class ProjectMigrationSupplementerImpl implements ProjectMigrationSupplem
 
     private final PersonProjectContributionService personProjectContributionService;
 
+    private final PersonProjectContributionRepository personProjectContributionRepository;
+
     private final MultilingualContentService multilingualContentService;
 
     private final ResearchAreaService researchAreaService;
@@ -42,7 +45,8 @@ public class ProjectMigrationSupplementerImpl implements ProjectMigrationSupplem
     @Override
     @Transactional
     public List<String> supplement(Integer projectId, ProjectDTO source,
-                                   List<PersonProjectContributionDTO> team) {
+                                   List<PersonProjectContributionDTO> team,
+                                   boolean performIndex) {
         var project = projectRepository.findById(projectId)
             .orElseThrow(() -> new NotFoundException("Project " + projectId + " not found."));
 
@@ -50,7 +54,12 @@ public class ProjectMigrationSupplementerImpl implements ProjectMigrationSupplem
         supplementProject(project, source);
         supplementTeam(project, team, dropped);
         projectRepository.save(project);
-        projectService.refreshProjectIndex(projectId);
+
+        if (performIndex) {
+            // The index reads the team from the database, including the members just added
+            projectRepository.flush();
+            projectService.refreshProjectIndex(projectId);
+        }
 
         return dropped;
     }
@@ -69,10 +78,10 @@ public class ProjectMigrationSupplementerImpl implements ProjectMigrationSupplem
                 source.getResearchAreasId().stream().toList())));
         }
         if (Objects.isNull(project.getDateFrom())) {
-            project.setDateFrom(source.getDateFrom());
+            project.setDateFrom(FlexibleDateConverter.fromDTONullable(source.getDateFrom()));
         }
         if (Objects.isNull(project.getDateTo())) {
-            project.setDateTo(source.getDateTo());
+            project.setDateTo(FlexibleDateConverter.fromDTONullable(source.getDateTo()));
         }
 
         // National id is unique; it can only be missing here when the match was by QREN. Core
@@ -85,14 +94,13 @@ public class ProjectMigrationSupplementerImpl implements ProjectMigrationSupplem
         project.getInternalIdentifiers().addAll(source.getInternalIdentifiers());
     }
 
-    // A person already in the team gets the missing role and dates; others are added at the end
+    // A person already in the team gets the missing role and dates; others are added at the end.
+    // The team is queried, not loaded: a research unit's project has thousands of members
     private void supplementTeam(Project project, List<PersonProjectContributionDTO> team,
                                 List<String> dropped) {
-        var nextOrderNumber = project.getPersons().stream()
-            .map(PersonProjectContribution::getOrderNumber)
-            .filter(Objects::nonNull)
-            .max(Integer::compare)
-            .orElse(0) + 1;
+        var nextOrderNumber = Objects.requireNonNullElse(
+            personProjectContributionRepository.findMaxOrderNumberByProjectId(project.getId()),
+            0) + 1;
 
         for (var member : team) {
             var existing = existingContribution(project, member);
@@ -103,8 +111,7 @@ public class ProjectMigrationSupplementerImpl implements ProjectMigrationSupplem
             }
 
             member.setOrderNumber(nextOrderNumber++);
-            project.getPersons().add(
-                personProjectContributionService.createContribution(member, project));
+            personProjectContributionService.createContribution(member, project);
         }
     }
 
@@ -128,10 +135,10 @@ public class ProjectMigrationSupplementerImpl implements ProjectMigrationSupplem
         }
 
         if (Objects.isNull(contribution.getDateFrom())) {
-            contribution.setDateFrom(member.getDateFrom());
+            contribution.setDateFrom(FlexibleDateConverter.fromDTONullable(member.getDateFrom()));
         }
         if (Objects.isNull(contribution.getDateTo())) {
-            contribution.setDateTo(member.getDateTo());
+            contribution.setDateTo(FlexibleDateConverter.fromDTONullable(member.getDateTo()));
         }
     }
 
@@ -139,9 +146,8 @@ public class ProjectMigrationSupplementerImpl implements ProjectMigrationSupplem
     private Optional<PersonProjectContribution> existingContribution(
         Project project, PersonProjectContributionDTO member) {
         if (Objects.nonNull(member.getPersonId())) {
-            return project.getPersons().stream()
-                .filter(contribution -> Objects.nonNull(contribution.getPerson()) &&
-                    member.getPersonId().equals(contribution.getPerson().getId()))
+            return personProjectContributionRepository
+                .findByProjectIdAndPersonId(project.getId(), member.getPersonId()).stream()
                 .findFirst();
         }
 
@@ -152,18 +158,15 @@ public class ProjectMigrationSupplementerImpl implements ProjectMigrationSupplem
         }
 
         var key = normalise(name);
-        return project.getPersons().stream()
-            .filter(contribution -> Objects.isNull(contribution.getPerson()) &&
-                Objects.nonNull(contribution.getAffiliationStatement()) &&
-                key.equals(nameKey(contribution.getAffiliationStatement().getDisplayPersonName())))
-            .findFirst();
+        return personProjectContributionRepository
+            .findDisplayNamesOfUnlinkedByProjectId(project.getId()).stream()
+            .filter(displayName -> key.equals(nameKey(displayName)))
+            .findFirst()
+            .flatMap(displayName -> personProjectContributionRepository.findById(
+                displayName.getId()));
     }
 
-    private String nameKey(PersonName name) {
-        if (Objects.isNull(name)) {
-            return null;
-        }
-
+    private String nameKey(PersonProjectContributionRepository.DisplayPersonName name) {
         var joined = Stream.of(name.getFirstname(), name.getOtherName(), name.getLastname())
             .filter(part -> Objects.nonNull(part) && !part.isBlank())
             .collect(Collectors.joining(" "));

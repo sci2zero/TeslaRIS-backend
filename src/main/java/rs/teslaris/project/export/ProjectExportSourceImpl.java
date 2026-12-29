@@ -3,6 +3,7 @@ package rs.teslaris.project.export;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -18,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import rs.teslaris.core.export.ProjectExportSource;
 import rs.teslaris.core.model.commontypes.AccessLevel;
 import rs.teslaris.core.model.commontypes.BaseEntity;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.ResearchArea;
 import rs.teslaris.project.model.funding.Funding;
 import rs.teslaris.project.model.identifier.FundingIdentifier;
@@ -62,16 +64,18 @@ public class ProjectExportSourceImpl implements ProjectExportSource {
 
         return new PersonContributionRecord(contribution.getPerson(), displayName,
             contribution.getOrderNumber(), contribution.getContributionType(),
-            contribution.getInvestigationRole(), institutionIds, contribution.getDateFrom(),
-            contribution.getDateTo());
+            contribution.getInvestigationRole(), institutionIds,
+            FlexibleDate.copyOf(contribution.getDateFrom()),
+            FlexibleDate.copyOf(contribution.getDateTo()));
     }
 
     private static OrganisationContributionRecord toRecord(
         OrganisationUnitProjectContribution contribution) {
         return new OrganisationContributionRecord(contribution.getOrganisationUnit(),
             contribution.getDisplayOrganisationUnit(), contribution.getOrderNumber(),
-            contribution.getContributionType(), contribution.getDateFrom(),
-            contribution.getDateTo());
+            contribution.getContributionType(),
+            FlexibleDate.copyOf(contribution.getDateFrom()),
+            FlexibleDate.copyOf(contribution.getDateTo()));
     }
 
     private static List<Integer> researchAreaIds(Collection<ResearchArea> researchAreas) {
@@ -95,8 +99,10 @@ public class ProjectExportSourceImpl implements ProjectExportSource {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<ProjectRecord> findAllModifiedProjects(Pageable pageable, boolean allTime) {
-        var page = projectRepository.findAllModified(pageable, allTime);
+    public Page<ProjectRecord> findAllModifiedProjects(Pageable pageable, boolean allTime,
+                                                       Date since,
+                                                       Collection<Integer> failedIds) {
+        var page = projectRepository.findAllModified(pageable, allTime, since, failedIds);
         var pageData = loadPageData(page.getContent().stream()
             .filter(project -> !project.getDeleted()).map(Project::getId).toList());
         return page.map(project -> toRecord(project, pageData));
@@ -104,8 +110,10 @@ public class ProjectExportSourceImpl implements ProjectExportSource {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<FundingRecord> findAllModifiedFundings(Pageable pageable, boolean allTime) {
-        var page = fundingRepository.findAllModified(pageable, allTime);
+    public Page<FundingRecord> findAllModifiedFundings(Pageable pageable, boolean allTime,
+                                                       Date since,
+                                                       Collection<Integer> failedIds) {
+        var page = fundingRepository.findAllModified(pageable, allTime, since, failedIds);
         var pageData = loadPageData(page.getContent().stream()
             .filter(funding -> !funding.getDeleted() && Objects.nonNull(funding.getProject()))
             .map(funding -> funding.getProject().getId()).distinct().toList());
@@ -202,8 +210,8 @@ public class ProjectExportSourceImpl implements ProjectExportSource {
             .nameAbbreviation(project.getNameAbbreviation())
             .keywords(project.getKeywords())
             .uris(project.getUris())
-            .dateFrom(project.getDateFrom())
-            .dateTo(project.getDateTo())
+            .dateFrom(FlexibleDate.copyOf(project.getDateFrom()))
+            .dateTo(FlexibleDate.copyOf(project.getDateTo()))
             .status(project.getStatus())
             .collaborationType(project.getCollaborationType())
             .researchType(project.getResearchType())
@@ -258,10 +266,10 @@ public class ProjectExportSourceImpl implements ProjectExportSource {
             .amount(funding.getAmount())
             .competitive(funding.getCompetitive())
             .renewable(funding.getRenewable())
-            .dateSubmitted(funding.getDateSubmitted())
-            .dateAwarded(funding.getDateAwarded())
-            .dateFrom(funding.getDateFrom())
-            .dateTo(funding.getDateTo())
+            .dateSubmitted(FlexibleDate.copyOf(funding.getDateSubmitted()))
+            .dateAwarded(FlexibleDate.copyOf(funding.getDateAwarded()))
+            .dateFrom(FlexibleDate.copyOf(funding.getDateFrom()))
+            .dateTo(FlexibleDate.copyOf(funding.getDateTo()))
             .oaMandated(funding.getOaMandated())
             .oaMandateUrl(funding.getOaMandateUrl())
             .internalInvestment(funding.getInternalInvestment());

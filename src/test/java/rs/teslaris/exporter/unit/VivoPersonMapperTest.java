@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -15,6 +14,7 @@ import org.apache.jena.vocabulary.RDF;
 import org.apache.jena.vocabulary.RDFS;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.support.StaticMessageSource;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.person.DegreeType;
 import rs.teslaris.core.model.person.InvolvementType;
 import rs.teslaris.core.model.person.Sex;
@@ -81,11 +81,11 @@ public class VivoPersonMapperTest {
             new ExportEntityIdentifier("ECRIS", "12345", "https://ecris.example/{ID}"),
             new ExportEntityIdentifier("NO_URL", "999", null))));
         person.setEmployments(new ArrayList<>(List.of(
-            new ExportEmployment(organisationUnit(2), LocalDate.of(2020, 3, 1), null,
+            new ExportEmployment(organisationUnit(2), new FlexibleDate(2020, 3, 1), null,
                 "Teaching Assistant", 41, InvolvementType.EMPLOYED_AT, new ArrayList<>()),
             new ExportEmployment(organisationUnit(3), null, null, null, 42, null,
                 new ArrayList<>()),
-            new ExportEmployment(organisationUnit(4), LocalDate.of(2019, 1, 1), null, "Old",
+            new ExportEmployment(organisationUnit(4), new FlexibleDate(2019, 1, 1), null, "Old",
                 null, InvolvementType.EMPLOYED_AT, new ArrayList<>()))));
         return person;
     }
@@ -325,8 +325,8 @@ public class VivoPersonMapperTest {
         // Given
         var person = person();
         person.setPastEmployments(new ArrayList<>(List.of(
-            new ExportEmployment(organisationUnit(9), LocalDate.of(2015, 2, 1),
-                LocalDate.of(2019, 12, 31), "Researcher", 77, InvolvementType.EMPLOYED_AT,
+            new ExportEmployment(organisationUnit(9), new FlexibleDate(2015, 2, 1),
+                new FlexibleDate(2019, 12, 31), "Researcher", 77, InvolvementType.EMPLOYED_AT,
                 new ArrayList<>()))));
 
         // When
@@ -350,7 +350,7 @@ public class VivoPersonMapperTest {
         var education = new ExportEducation(5, organisationUnit(2), new ArrayList<>(),
             new ArrayList<>(List.of(new ExportMultilingualContent("EN", "Computer science", 1))),
             new ArrayList<>(List.of(new ExportMultilingualContent("EN", "Summa cum laude", 1))),
-            DegreeType.PHD, LocalDate.of(2016, 10, 1), LocalDate.of(2021, 6, 30));
+            DegreeType.PHD, new FlexibleDate(2016, 10, 1), new FlexibleDate(2021, 6, 30));
         person.setEducations(new ArrayList<>(List.of(education)));
 
         // When

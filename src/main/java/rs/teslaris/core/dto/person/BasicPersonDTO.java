@@ -2,13 +2,13 @@ package rs.teslaris.core.dto.person;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.model.person.EmploymentPosition;
 import rs.teslaris.core.model.person.Sex;
@@ -30,7 +30,8 @@ public class BasicPersonDTO implements PersonIdentifierable {
 
     private Sex sex;
 
-    private LocalDate localBirthDate;
+    @Valid
+    private FlexibleDateDTO birthDate;
 
     private String phoneNumber;
 

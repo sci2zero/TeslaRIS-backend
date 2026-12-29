@@ -1,6 +1,7 @@
 package rs.teslaris.researchinfrastructure.converter;
 
 import java.util.Objects;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.commontypes.MultilingualContentConverter;
 import rs.teslaris.core.converter.document.DocumentFileConverter;
 import rs.teslaris.core.converter.person.PersonNameConverter;
@@ -27,8 +28,8 @@ public class OrganisationUnitResearchInfrastructureContributionConverter {
             contribution.getContributionDescription()));
         dto.setContributionType(contribution.getContributionType());
         dto.setOrderNumber(contribution.getOrderNumber());
-        dto.setDateFrom(contribution.getDateFrom());
-        dto.setDateTo(contribution.getDateTo());
+        dto.setDateFrom(FlexibleDateConverter.toDTO(contribution.getDateFrom()));
+        dto.setDateTo(FlexibleDateConverter.toDTO(contribution.getDateTo()));
         dto.setUris(contribution.getUris());
         dto.setIsMainContributor(contribution.isMainContributor());
         dto.setFavorite(contribution.getFavorite());

@@ -64,6 +64,7 @@ import rs.teslaris.core.service.interfaces.document.EventService;
 import rs.teslaris.core.service.interfaces.document.PublisherService;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitTrustConfigurationService;
 import rs.teslaris.core.service.interfaces.person.PersonContributionService;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 
 @SpringBootTest
 public class IntangibleProductServiceTest {
@@ -250,7 +251,7 @@ public class IntangibleProductServiceTest {
         when(intangibleProductJPAService.findAll(any(PageRequest.class))).thenReturn(page1);
 
         // When
-        intangibleProductService.reindexIntangibleProduct();
+        intangibleProductService.reindexIntangibleProduct(ReindexResumeState.fresh());
 
         // Then
         verify(documentPublicationIndexRepository, never()).deleteAll();

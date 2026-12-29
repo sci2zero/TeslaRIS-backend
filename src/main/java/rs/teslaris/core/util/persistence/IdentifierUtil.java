@@ -94,6 +94,10 @@ public class IdentifierUtil {
         return localIdentifier.trim().replace(IdentifierUtil.identifierPrefix, "");
     }
 
+    public static String typedIdentifier(String entityType, Integer databaseId) {
+        return identifierPrefix + entityType + "-" + databaseId;
+    }
+
     public static String prefixedValue(String code, String localValue) {
         return code + VALUE_PREFIX_SEPARATOR + localValue;
     }

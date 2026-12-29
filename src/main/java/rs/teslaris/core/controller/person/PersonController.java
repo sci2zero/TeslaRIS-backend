@@ -32,6 +32,7 @@ import rs.teslaris.core.annotation.PersonEditCheck;
 import rs.teslaris.core.annotation.Traceable;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.commontypes.ProfilePhotoOrLogoDTO;
+import rs.teslaris.core.dto.commontypes.SdgGoalScoreDTO;
 import rs.teslaris.core.dto.person.BasicPersonDTO;
 import rs.teslaris.core.dto.person.PersonNameDTO;
 import rs.teslaris.core.dto.person.PersonResponseDTO;
@@ -50,6 +51,7 @@ import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.core.util.signposting.FairSignpostingL1Utility;
 import rs.teslaris.core.util.signposting.FairSignpostingL2Utility;
 import rs.teslaris.core.util.signposting.LinksetFormat;
+import rs.teslaris.core.util.visibility.VisibilityFilter;
 
 @Validated
 @RestController
@@ -132,11 +134,12 @@ public class PersonController {
         @RequestParam(required = false, defaultValue = "false") boolean harvestable,
         @RequestParam(required = false, defaultValue = "false") boolean withoutInvolvements,
         @RequestParam(required = false, defaultValue = "false") boolean withoutContributions,
+        @ModelAttribute VisibilityFilter visibilityFilter,
         Pageable pageable) {
         StringUtil.sanitizeTokens(tokens);
         return personService.findPeopleByNameAndEmployment(tokens,
             pageable, strict, institutionId, harvestable,
-            withoutInvolvements, withoutContributions
+            withoutInvolvements, withoutContributions, visibilityFilter
         );
     }
 
@@ -161,8 +164,9 @@ public class PersonController {
     public Page<PersonIndex> advancedSearch(
         @RequestParam("tokens")
         @NotNull(message = "You have to provide a valid search input.") List<String> tokens,
+        @ModelAttribute VisibilityFilter visibilityFilter,
         Pageable pageable) {
-        return personService.advancedSearch(tokens, pageable);
+        return personService.advancedSearch(tokens, pageable, visibilityFilter);
     }
 
     @PostMapping("/basic")
@@ -189,7 +193,7 @@ public class PersonController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PersonEditCheck
     public void updatePersonMainName(@PathVariable Integer personId,
-                                     @RequestBody PersonNameDTO personNameDTO) {
+                                     @RequestBody @Valid PersonNameDTO personNameDTO) {
         personService.updatePersonMainName(personId, personNameDTO);
     }
 
@@ -218,6 +222,15 @@ public class PersonController {
     public void setPersonKeyword(@RequestBody @Valid List<MultilingualContentDTO> keyword,
                                  @PathVariable Integer personId) {
         personService.setPersonKeyword(keyword, personId);
+    }
+
+    @PatchMapping("/sdgs/{personId}")
+    @PreAuthorize("hasAuthority('EDIT_PERSON_INFORMATION')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PersonEditCheck
+    public void setPersonSdgs(@RequestBody @Valid List<SdgGoalScoreDTO> sdgs,
+                              @PathVariable Integer personId) {
+        personService.setPersonSdgs(sdgs, personId);
     }
 
 

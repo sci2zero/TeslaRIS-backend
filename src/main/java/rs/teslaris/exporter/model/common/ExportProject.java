@@ -1,6 +1,5 @@
 package rs.teslaris.exporter.model.common;
 
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.AllArgsConstructor;
@@ -9,6 +8,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.project.ProjectCollaborationType;
 import rs.teslaris.core.model.project.ProjectResearchType;
 import rs.teslaris.core.model.project.ProjectStatus;
@@ -48,10 +48,10 @@ public class ExportProject extends BaseExportEntity {
     private List<String> uris = new ArrayList<>();
 
     @Field("date_from")
-    private LocalDate dateFrom;
+    private FlexibleDate dateFrom;
 
     @Field("date_to")
-    private LocalDate dateTo;
+    private FlexibleDate dateTo;
 
     @Field("status")
     private ProjectStatus status;

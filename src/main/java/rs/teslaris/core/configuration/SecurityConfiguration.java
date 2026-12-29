@@ -357,6 +357,8 @@ public class SecurityConfiguration {
                 .requestMatchers(HttpMethod.GET, "/api/organisation-unit/linkset/{organisationUnitId}/{linksetFormat}").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/journal/linkset/{journalId}/{linksetFormat}").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/book-series/linkset/{bookSeriesId}/{linksetFormat}").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/project/linkset/{projectId}/{linksetFormat}").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/funding/linkset/{fundingId}/{linksetFormat}").permitAll()
 
                 // VISUALIZATION & LEADERBOARD DATA
                 .requestMatchers(HttpMethod.GET, "/api/visualization-data/**").permitAll()
@@ -411,6 +413,11 @@ public class SecurityConfiguration {
                 .permitAll()
                 .requestMatchers(HttpMethod.GET,
                     "/api/project/for-organisation-unit/{organisationUnitId}/active").permitAll()
+                .requestMatchers(HttpMethod.GET,
+                    "/api/project/shared/{sourcePersonId}/{targetPersonId}").permitAll()
+                .requestMatchers(HttpMethod.GET,
+                    "/api/project/shared/organisation-unit/{sourceOrganisationUnitId}/{targetOrganisationUnitId}")
+                .permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/project/count").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/project/{projectId}").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/project/{projectId}/documents").permitAll()

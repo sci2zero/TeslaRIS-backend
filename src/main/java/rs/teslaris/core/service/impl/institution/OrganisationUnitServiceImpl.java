@@ -38,11 +38,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import rs.teslaris.core.annotation.Traceable;
 import rs.teslaris.core.applicationevent.OrganisationUnitDeletedEvent;
+import rs.teslaris.core.applicationevent.OrganisationUnitForceDeletionEvent;
 import rs.teslaris.core.applicationevent.OrganisationUnitSignificantChangeEvent;
 import rs.teslaris.core.applicationevent.PublicVisibilityChangedEvent;
 import rs.teslaris.core.applicationevent.RevisionCreateEvent;
 import rs.teslaris.core.applicationevent.RevisionType;
 import rs.teslaris.core.configuration.CachingConfiguration;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.commontypes.GeoLocationConverter;
 import rs.teslaris.core.converter.institution.OrganisationUnitConverter;
 import rs.teslaris.core.converter.institution.RelationConverter;
@@ -62,6 +64,7 @@ import rs.teslaris.core.indexmodel.OrganisationUnitIndex;
 import rs.teslaris.core.indexrepository.OrganisationUnitIndexRepository;
 import rs.teslaris.core.indexrepository.UserAccountIndexRepository;
 import rs.teslaris.core.model.commontypes.ApproveStatus;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.commontypes.ProfilePhotoOrLogo;
 import rs.teslaris.core.model.commontypes.ResearchArea;
@@ -97,6 +100,7 @@ import rs.teslaris.core.util.functional.Triple;
 import rs.teslaris.core.util.language.LanguageAbbreviations;
 import rs.teslaris.core.util.migration.MigrationContext;
 import rs.teslaris.core.util.persistence.IdentifierUtil;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 import rs.teslaris.core.util.restoration.RestorationSupport;
 import rs.teslaris.core.util.search.ExpressionTransformer;
 import rs.teslaris.core.util.search.SearchFieldsLoader;
@@ -105,6 +109,7 @@ import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.core.util.session.SessionUtil;
 import rs.teslaris.core.util.visibility.PublicVisibility;
 import rs.teslaris.core.util.visibility.PublicVisibilityQueries;
+import rs.teslaris.core.util.visibility.VisibilityFilter;
 
 @Service
 @RequiredArgsConstructor
@@ -257,20 +262,40 @@ public class OrganisationUnitServiceImpl extends JPAServiceImpl<OrganisationUnit
                                                                Boolean onlyClientInstitutionsCris,
                                                                Boolean onlyClientInstitutionsDl,
                                                                Boolean registryBookRelevant) {
+        return searchOrganisationUnits(tokens, pageable, type, personId, topLevelInstitutionId,
+            onlyReturnOnesWhichCanHarvest, onlyIndependent, allowedThesisType,
+            onlyClientInstitutionsCris, onlyClientInstitutionsDl, registryBookRelevant,
+            VisibilityFilter.ALL);
+    }
+
+    @Override
+    @Transactional
+    public Page<OrganisationUnitIndex> searchOrganisationUnits(List<String> tokens,
+                                                               Pageable pageable,
+                                                               SearchRequestType type,
+                                                               Integer personId,
+                                                               Integer topLevelInstitutionId,
+                                                               Boolean onlyReturnOnesWhichCanHarvest,
+                                                               Boolean onlyIndependent,
+                                                               ThesisType allowedThesisType,
+                                                               Boolean onlyClientInstitutionsCris,
+                                                               Boolean onlyClientInstitutionsDl,
+                                                               Boolean registryBookRelevant,
+                                                               VisibilityFilter visibilityFilter) {
         if (type.equals(SearchRequestType.SIMPLE)) {
             return searchService.runQuery(
-                PublicVisibilityQueries.restrictForAnonymous(
+                PublicVisibilityQueries.restrictForCurrentUser(
                     buildSimpleSearchQuery(tokens, personId, topLevelInstitutionId,
                         onlyReturnOnesWhichCanHarvest, onlyIndependent, allowedThesisType,
                         onlyClientInstitutionsCris, onlyClientInstitutionsDl,
-                        registryBookRelevant)),
+                        registryBookRelevant), visibilityFilter),
                 pageable,
                 OrganisationUnitIndex.class, "organisation_unit");
         }
 
         return searchService.runQuery(
-            PublicVisibilityQueries.restrictForAnonymous(
-                expressionTransformer.parseAdvancedQuery(tokens)), pageable,
+            PublicVisibilityQueries.restrictForCurrentUser(
+                expressionTransformer.parseAdvancedQuery(tokens), visibilityFilter), pageable,
             OrganisationUnitIndex.class, "organisation_unit");
     }
 
@@ -838,11 +863,13 @@ public class OrganisationUnitServiceImpl extends JPAServiceImpl<OrganisationUnit
         organisationUnit.setStartup(
             Objects.requireNonNullElse(organisationUnitDTO.getStartup(), false));
         organisationUnit.setNumberOfEmployees(organisationUnitDTO.getNumberOfEmployees());
-        organisationUnit.setDateEstablished(organisationUnitDTO.getDateEstablished());
-        organisationUnit.setDateDissolved(organisationUnitDTO.getDateDissolved());
+        organisationUnit.setDateEstablished(
+            FlexibleDateConverter.fromDTONullable(organisationUnitDTO.getDateEstablished()));
+        organisationUnit.setDateDissolved(
+            FlexibleDateConverter.fromDTONullable(organisationUnitDTO.getDateDissolved()));
 
         if (Objects.nonNull(organisationUnit.getDateDissolved()) &&
-            organisationUnit.getDateDissolved().isBefore(LocalDate.now())) {
+            !FlexibleDate.isActiveOn(null, organisationUnit.getDateDissolved(), LocalDate.now())) {
             organisationUnit.setActive(false);
         } else {
             organisationUnit.setActive(
@@ -1251,11 +1278,17 @@ public class OrganisationUnitServiceImpl extends JPAServiceImpl<OrganisationUnit
     @Transactional
     @CacheEvict(cacheNames = CachingConfiguration.OU_HIERARCHY_CACHE, allEntries = true)
     public void forceDeleteOrganisationUnit(Integer organisationUnitId) {
+        organisationUnitRepository.markPersonsOfOrganisationUnitChanged(organisationUnitId);
+        organisationUnitRepository.markSubUnitsOfOrganisationUnitChanged(organisationUnitId);
+
         organisationUnitRepository.deleteInvolvementsForOrganisationUnit(organisationUnitId);
         organisationUnitRepository.deleteRelationsForOrganisationUnit(organisationUnitId);
 
         // Migrate to non-managed OU for theses
         migrateThesesToUnmanagedOU(organisationUnitId);
+
+        applicationEventPublisher.publishEvent(
+            new OrganisationUnitForceDeletionEvent(organisationUnitId));
 
         // Delete all institutional editors and their user account index
         organisationUnitRepository.fetchInstitutionalEditorsForOrganisationUnit(organisationUnitId)
@@ -1276,16 +1309,10 @@ public class OrganisationUnitServiceImpl extends JPAServiceImpl<OrganisationUnit
     }
 
     public void migrateThesesToUnmanagedOU(Integer organisationUnitId) {
-        int pageNumber = 0;
-        int chunkSize = 100;
-        boolean hasNextPage = true;
+        var firstPage = fetchTheses(organisationUnitId, 0);
 
-        while (hasNextPage) {
-
-            List<Thesis> chunk =
-                organisationUnitRepository.fetchAllThesesForOU(organisationUnitId,
-                        PageRequest.of(pageNumber, chunkSize, Sort.by(Sort.Direction.ASC, "id")))
-                    .getContent();
+        for (int pageNumber = firstPage.getTotalPages() - 1; pageNumber >= 0; pageNumber--) {
+            var chunk = pageNumber == 0 ? firstPage : fetchTheses(organisationUnitId, pageNumber);
 
             chunk.forEach((thesis) -> {
                 thesis.getOrganisationUnit().getName().forEach(mc -> {
@@ -1296,10 +1323,12 @@ public class OrganisationUnitServiceImpl extends JPAServiceImpl<OrganisationUnit
 
                 thesis.setOrganisationUnit(null);
             });
-
-            pageNumber++;
-            hasNextPage = chunk.size() == chunkSize;
         }
+    }
+
+    private Page<Thesis> fetchTheses(Integer organisationUnitId, int pageNumber) {
+        return organisationUnitRepository.fetchAllThesesForOU(organisationUnitId,
+            PageRequest.of(pageNumber, 100, Sort.by(Sort.Direction.ASC, "id")));
     }
 
     @Override
@@ -1497,8 +1526,8 @@ public class OrganisationUnitServiceImpl extends JPAServiceImpl<OrganisationUnit
             relationDTO.getTargetAffiliationStatement()));
 
         relation.setRelationType(relationDTO.getRelationType());
-        relation.setDateFrom(relationDTO.getDateFrom());
-        relation.setDateTo(relationDTO.getDateTo());
+        relation.setDateFrom(FlexibleDateConverter.fromDTONullable(relationDTO.getDateFrom()));
+        relation.setDateTo(FlexibleDateConverter.fromDTONullable(relationDTO.getDateTo()));
 
         relation.setSourceOrganisationUnit(
             findOrganisationUnitById(relationDTO.getSourceOrganisationUnitId()));
@@ -1580,14 +1609,22 @@ public class OrganisationUnitServiceImpl extends JPAServiceImpl<OrganisationUnit
     @Override
     @Async("reindexExecutor")
     @Transactional(readOnly = true)
-    public CompletableFuture<Void> reindexOrganisationUnits() {
-        organisationUnitIndexRepository.deleteAll();
+    public CompletableFuture<Void> reindexOrganisationUnits(ReindexResumeState resumeState) {
+        if (!resumeState.resume()) {
+            organisationUnitIndexRepository.deleteAll();
+        }
 
         FunctionalUtil.performBulkOperation(
             this::findAll,
             Sort.by(Sort.Direction.ASC, "id"),
-            (organisationUnit) -> indexOrganisationUnit(organisationUnit,
-                new OrganisationUnitIndex())
+            (organisationUnit) -> {
+                if (resumeState.isIndexed(organisationUnit.getId())) {
+                    return;
+                }
+
+                indexOrganisationUnit(organisationUnit,
+                    new OrganisationUnitIndex());
+            }
         );
 
         return null;

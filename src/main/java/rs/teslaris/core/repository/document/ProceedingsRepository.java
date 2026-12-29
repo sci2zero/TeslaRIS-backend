@@ -1,5 +1,7 @@
 package rs.teslaris.core.repository.document;
 
+import java.util.Collection;
+import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
@@ -30,13 +32,16 @@ public interface ProceedingsRepository extends JpaRepository<Proceedings, Intege
     boolean existsByPrintISBN(String printISBN, Integer id);
 
     @Query(value = "SELECT * FROM proceedings p WHERE " +
-        "(:allTime = TRUE OR p.last_modification >= CURRENT_TIMESTAMP - INTERVAL '1 DAY') AND " +
+        "(:allTime = TRUE OR p.last_modification >= :since " +
+        "OR p.id IN (:failedIds)) AND " +
         "p.approve_status = 1 " +
         "ORDER BY p.id", nativeQuery = true)
-    Page<Proceedings> findAllModified(Pageable pageable, boolean allTime);
+    Page<Proceedings> findAllModified(Pageable pageable, boolean allTime, Date since,
+                                      Collection<Integer> failedIds);
 
     @Modifying
-    @Query("UPDATE ProceedingsPublication pp SET pp.deleted = true " +
+    @Query("UPDATE ProceedingsPublication pp SET pp.deleted = true, " +
+        "pp.lastModification = CURRENT_TIMESTAMP " +
         "WHERE pp.proceedings.id = :proceedingsId")
     void deleteAllPublicationsInProceedings(Integer proceedingsId);
 

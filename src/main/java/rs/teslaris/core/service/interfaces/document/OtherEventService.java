@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import rs.teslaris.core.dto.document.OtherEventDTO;
 import rs.teslaris.core.indexmodel.EventIndex;
 import rs.teslaris.core.model.document.OtherEvent;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 
 @Service
 public interface OtherEventService {
@@ -28,7 +29,7 @@ public interface OtherEventService {
 
     void forceDeleteOtherEvent(Integer otherEventId);
 
-    CompletableFuture<Void> reindexOtherEvents();
+    CompletableFuture<Void> reindexOtherEvents(ReindexResumeState resumeState);
 
     void indexOtherEvent(OtherEvent otherEvent);
 

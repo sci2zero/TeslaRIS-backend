@@ -7,6 +7,7 @@ import java.util.Objects;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.person.Employment;
 import rs.teslaris.core.model.person.InvolvementType;
 import rs.teslaris.core.repository.person.InvolvementRepository;
@@ -27,8 +28,8 @@ public class OrganisationUnitAssociationCalculator {
 
     public OrganisationUnitAssociation calculate(Collection<Integer> directOrganisationUnitIds,
                                                  Collection<Contribution> contributions,
-                                                 LocalDate fallbackDateFrom,
-                                                 LocalDate fallbackDateTo) {
+                                                 FlexibleDate fallbackDateFrom,
+                                                 FlexibleDate fallbackDateTo) {
         var direct = new HashSet<Integer>();
         var specified = new HashSet<Integer>();
         var employmentDuringContribution = new HashSet<Integer>();
@@ -114,11 +115,10 @@ public class OrganisationUnitAssociationCalculator {
         }
 
         if (isCurrent(employment, today)) {
-            return Objects.isNull(employment.getDateFrom()) ||
-                year >= employment.getDateFrom().getYear();
+            return year >= FlexibleDate.getYearNumber(employment.getDateFrom());
         }
 
-        return Objects.nonNull(employment.getDateFrom()) &&
+        return FlexibleDate.isDatePresentAndValid(employment.getDateFrom()) &&
             year >= employment.getDateFrom().getYear() &&
             year <= employment.getDateTo().getYear();
     }
@@ -131,20 +131,19 @@ public class OrganisationUnitAssociationCalculator {
     }
 
     private boolean isCurrent(Employment employment, LocalDate today) {
-        return Objects.isNull(employment.getDateTo()) || employment.getDateTo().isAfter(today);
+        return FlexibleDate.endsAfter(employment.getDateTo(), today);
     }
 
-    private boolean overlaps(Employment employment, LocalDate periodFrom, LocalDate periodTo) {
-        if (Objects.isNull(periodFrom) || Objects.isNull(employment.getDateFrom())) {
+    private boolean overlaps(Employment employment, FlexibleDate periodFrom,
+                             FlexibleDate periodTo) {
+        var periodStart = FlexibleDate.toLocalDate(periodFrom);
+        if (Objects.isNull(periodStart) ||
+            Objects.isNull(FlexibleDate.toLocalDate(employment.getDateFrom()))) {
             return false;
         }
 
-        var startsBeforePeriodEnds =
-            Objects.isNull(periodTo) || !employment.getDateFrom().isAfter(periodTo);
-        var endsAfterPeriodStarts =
-            Objects.isNull(employment.getDateTo()) || !employment.getDateTo().isBefore(periodFrom);
-
-        return startsBeforePeriodEnds && endsAfterPeriodStarts;
+        return FlexibleDate.isRangeOrdered(employment.getDateFrom(), periodTo) &&
+            !FlexibleDate.endsBefore(employment.getDateTo(), periodStart);
     }
 
     private void addWithSuperHierarchy(Set<Integer> institutionIds, Integer organisationUnitId) {
@@ -156,8 +155,8 @@ public class OrganisationUnitAssociationCalculator {
     public record Contribution(
         Integer personId,
         Set<Integer> institutionIds,
-        LocalDate dateFrom,
-        LocalDate dateTo
+        FlexibleDate dateFrom,
+        FlexibleDate dateTo
     ) {
     }
 

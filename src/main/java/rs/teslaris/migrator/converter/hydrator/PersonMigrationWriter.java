@@ -53,7 +53,7 @@ public class PersonMigrationWriter {
         }
 
         dto.setPlaceOfBirth(personalInfo.getPlaceOfBirth());
-        dto.setLocalBirthDate(personalInfo.getLocalBirthDate());
+        dto.setBirthDate(personalInfo.getBirthDate());
         dto.setSex(personalInfo.getSex());
         dto.setOrcid(personalInfo.getOrcid());
         dto.setScopusAuthorId(personalInfo.getScopusAuthorId());
@@ -139,8 +139,7 @@ public class PersonMigrationWriter {
         var changed = false;
 
         changed |= set(merged.getPlaceOfBirth(), target::getPlaceOfBirth, target::setPlaceOfBirth);
-        changed |=
-            set(merged.getLocalBirthDate(), target::getLocalBirthDate, target::setLocalBirthDate);
+        changed |= set(merged.getBirthDate(), target::getBirthDate, target::setBirthDate);
         changed |= set(merged.getSex(), target::getSex, target::setSex);
         changed |= set(merged.getOrcid(), target::getOrcid, target::setOrcid);
         changed |= set(merged.getScopusAuthorId(), target::getScopusAuthorId,

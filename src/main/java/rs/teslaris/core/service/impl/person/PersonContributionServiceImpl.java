@@ -17,6 +17,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import rs.teslaris.core.annotation.Traceable;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.commontypes.MultilingualContentConverter;
 import rs.teslaris.core.dto.document.BookSeriesDTO;
 import rs.teslaris.core.dto.document.DocumentDTO;
@@ -62,6 +63,7 @@ import rs.teslaris.core.util.exceptionhandling.exception.TypeNotAllowedException
 import rs.teslaris.core.util.functional.FunctionalUtil;
 import rs.teslaris.core.util.notificationhandling.NotificationFactory;
 import rs.teslaris.core.util.restoration.RestorationSupport;
+import rs.teslaris.core.util.sdg.SdgGoalScoreUtil;
 import rs.teslaris.core.util.search.CollectionOperations;
 
 @Service
@@ -157,8 +159,10 @@ public class PersonContributionServiceImpl extends JPAServiceImpl<PersonContribu
             setPersonContributionCommonFields(contribution, contributionDTO);
 
             contribution.setContributionType(contributionDTO.getContributionType());
-            contribution.setDateFrom(contributionDTO.getDateFrom());
-            contribution.setDateTo(contributionDTO.getDateTo());
+            contribution.setDateFrom(
+                FlexibleDateConverter.fromDTONullable(contributionDTO.getDateFrom()));
+            contribution.setDateTo(
+                FlexibleDateConverter.fromDTONullable(contributionDTO.getDateTo()));
             contribution.setIsMainContributor(
                 Objects.requireNonNullElse(contributionDTO.getIsMainContributor(), false));
 
@@ -182,8 +186,10 @@ public class PersonContributionServiceImpl extends JPAServiceImpl<PersonContribu
             setPersonContributionCommonFields(contribution, contributionDTO);
 
             contribution.setContributionType(contributionDTO.getContributionType());
-            contribution.setDateFrom(contributionDTO.getDateFrom());
-            contribution.setDateTo(contributionDTO.getDateTo());
+            contribution.setDateFrom(
+                FlexibleDateConverter.fromDTONullable(contributionDTO.getDateFrom()));
+            contribution.setDateTo(
+                FlexibleDateConverter.fromDTONullable(contributionDTO.getDateTo()));
 
             var addedPreviously = publicationSeries.getContributions().stream().anyMatch(
                 previousContribution -> compareContributions(previousContribution, contribution));
@@ -280,8 +286,8 @@ public class PersonContributionServiceImpl extends JPAServiceImpl<PersonContribu
         var personName = new PersonName(contributionDTO.getPersonName().getFirstname(),
             contributionDTO.getPersonName().getOtherName(),
             contributionDTO.getPersonName().getLastname(),
-            contributionDTO.getPersonName().getDateFrom(),
-            contributionDTO.getPersonName().getDateTo(),
+            FlexibleDateConverter.fromDTONullable(contributionDTO.getPersonName().getDateFrom()),
+            FlexibleDateConverter.fromDTONullable(contributionDTO.getPersonName().getDateTo()),
             Objects.requireNonNullElse(contributionDTO.getPersonName().getPersonNameType(),
                 PersonNameType.CITATION_NAME));
         if (personName.getFirstname().isEmpty() && personName.getLastname().isEmpty() &&
@@ -349,6 +355,7 @@ public class PersonContributionServiceImpl extends JPAServiceImpl<PersonContribu
 
         contribution.setContributionDescription(multilingualContentService.getMultilingualContent(
             contributionDTO.getContributionDescription()));
+        contribution.setSdgs(SdgGoalScoreUtil.fromSubmitted(contributionDTO.getSdgs()));
 
         contribution.setInstitutions(new HashSet<>());
         if (Objects.nonNull(contributor) &&
@@ -373,8 +380,9 @@ public class PersonContributionServiceImpl extends JPAServiceImpl<PersonContribu
         contribution.setApproveStatus(
             contributionApprovedByDefault ? ApproveStatus.APPROVED : ApproveStatus.REQUESTED);
 
-        contribution.setDateFrom(contributionDTO.getDateFrom());
-        contribution.setDateTo(contributionDTO.getDateTo());
+        contribution.setDateFrom(
+            FlexibleDateConverter.fromDTONullable(contributionDTO.getDateFrom()));
+        contribution.setDateTo(FlexibleDateConverter.fromDTONullable(contributionDTO.getDateTo()));
 
         var researchAreas = researchAreaService.getResearchAreasByIds(
             contributionDTO.getResearchAreasId().stream().toList());

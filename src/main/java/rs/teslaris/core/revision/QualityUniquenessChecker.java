@@ -29,4 +29,28 @@ public interface QualityUniquenessChecker {
      * the entity does not have
      */
     boolean isDuplicate(QualityIdentifierField field, String value, Integer entityId);
+
+    /**
+     * Several fundings of one project may share a grant agreement, so unlike {@link #isDuplicate}
+     * this looks only at the records that fund a different project.
+     *
+     * @return whether the grant agreement already funds another project, {@code false} for an
+     * entity type that carries no grant agreement
+     */
+    default boolean isGrantAgreementLinkedToOtherProject(String grantAgreementId,
+                                                         Integer projectId, Integer entityId) {
+        return false;
+    }
+
+    /**
+     * Not a uniqueness check: tells whether the record has an other identifier of the given type,
+     * which lives outside the revision snapshot.
+     *
+     * @param identifierCode the {@code Identifier} code, e.g. {@code SciPROJ_Funding_Id}
+     * @return whether the record has a value for that identifier, {@code false} for an entity type
+     * that carries no other identifiers
+     */
+    default boolean hasOtherIdentifier(Integer entityId, String identifierCode) {
+        return false;
+    }
 }

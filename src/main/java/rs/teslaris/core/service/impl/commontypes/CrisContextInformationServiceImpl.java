@@ -59,6 +59,12 @@ public class CrisContextInformationServiceImpl extends JPAServiceImpl<CrisContex
     @Value("${spring.security.oauth2.client.registration.orcid.client-secret:}")
     private String orcidClientSecret;
 
+    @Value("${sdg-classifier.base-url:}")
+    private String sdgClassifierBaseUrl;
+
+    @Value("${sdg-classifier.api-key:}")
+    private String sdgClassifierApiKey;
+
 
     @Override
     protected JpaRepository<CrisContextInformation, Integer> getEntityRepository() {
@@ -71,7 +77,8 @@ public class CrisContextInformationServiceImpl extends JPAServiceImpl<CrisContex
         return findConfiguration().map(
                 configuration -> CrisContextInformationConverter.toDTO(configuration,
                     isOrcidLoginConfigured(), DEFAULT_METADATA_LICENSE, DEFAULT_NATIONAL_ID_PATTERN))
-            .orElseGet(this::readDefaultConfiguration);
+            .orElseGet(this::readDefaultConfiguration)
+            .withSdgClassificationAvailable(isSdgClassificationAvailable());
     }
 
     @Override
@@ -124,7 +131,13 @@ public class CrisContextInformationServiceImpl extends JPAServiceImpl<CrisContex
         save(configuration);
 
         return CrisContextInformationConverter.toDTO(configuration, isOrcidLoginConfigured(),
-            DEFAULT_METADATA_LICENSE, DEFAULT_NATIONAL_ID_PATTERN);
+                DEFAULT_METADATA_LICENSE, DEFAULT_NATIONAL_ID_PATTERN)
+            .withSdgClassificationAvailable(isSdgClassificationAvailable());
+    }
+
+    private boolean isSdgClassificationAvailable() {
+        return StringUtil.valueExists(sdgClassifierBaseUrl) &&
+            StringUtil.valueExists(sdgClassifierApiKey);
     }
 
     private boolean isOrcidLoginConfigured() {

@@ -16,6 +16,7 @@ import rs.teslaris.assessment.model.AssessmentRulebook;
 import rs.teslaris.assessment.repository.AssessmentRulebookRepository;
 import rs.teslaris.assessment.service.interfaces.AssessmentRulebookService;
 import rs.teslaris.core.annotation.Traceable;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.document.DocumentFileConverter;
 import rs.teslaris.core.dto.document.DocumentFileDTO;
 import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
@@ -23,6 +24,7 @@ import rs.teslaris.core.service.impl.JPAServiceImpl;
 import rs.teslaris.core.service.interfaces.commontypes.MultilingualContentService;
 import rs.teslaris.core.service.interfaces.document.DocumentFileService;
 import rs.teslaris.core.service.interfaces.document.PublisherService;
+import rs.teslaris.core.util.persistence.FlexibleDateSorting;
 
 @Service
 @RequiredArgsConstructor
@@ -48,7 +50,8 @@ public class AssessmentRulebookServiceImpl extends JPAServiceImpl<AssessmentRule
     @Override
     public Page<AssessmentRulebookResponseDTO> readAllAssessmentRulebooks(Pageable pageable,
                                                                           String language) {
-        return assessmentRulebookRepository.readAll(language, pageable)
+        return assessmentRulebookRepository.readAll(language,
+                FlexibleDateSorting.expand(pageable, "issueDate"))
             .map(AssessmentRulebookConverter::toDTO);
     }
 
@@ -133,7 +136,7 @@ public class AssessmentRulebookServiceImpl extends JPAServiceImpl<AssessmentRule
         assessmentRulebook.setDescription(
             multilingualContentService.getMultilingualContentAndSetDefaultsIfNonExistent(
                 dto.description()));
-        assessmentRulebook.setIssueDate(dto.issueDate());
+        assessmentRulebook.setIssueDate(FlexibleDateConverter.fromDTONullable(dto.issueDate()));
 
         if (Objects.nonNull(assessmentRulebook.getPdfFile())) {
             documentFileService.deleteDocumentFile(

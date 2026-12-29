@@ -1,5 +1,6 @@
 package rs.teslaris.assessment.controller;
 
+import jakarta.validation.Valid;
 import java.util.List;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
@@ -85,7 +86,7 @@ public class CommissionController {
     @PreAuthorize("hasAuthority('EDIT_COMMISSIONS')")
     @ResponseStatus(HttpStatus.CREATED)
     @Idempotent
-    public CommissionResponseDTO createCommission(@RequestBody CommissionDTO commissionDTO) {
+    public CommissionResponseDTO createCommission(@RequestBody @Valid CommissionDTO commissionDTO) {
         var createdCommission = commissionService.createCommission(commissionDTO);
 
         return CommissionConverter.toDTO(createdCommission);
@@ -95,7 +96,7 @@ public class CommissionController {
     @PreAuthorize("hasAuthority('UPDATE_COMMISSION')")
     @CommissionEditCheck
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void updateCommission(@RequestBody CommissionDTO commissionDTO,
+    public void updateCommission(@RequestBody @Valid CommissionDTO commissionDTO,
                                  @PathVariable Integer commissionId) {
         commissionService.updateCommission(commissionId,
             commissionDTO);

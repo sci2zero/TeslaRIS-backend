@@ -14,6 +14,7 @@ import lombok.Setter;
 import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.commontypes.ResearchAreaHierarchyDTO;
+import rs.teslaris.core.dto.commontypes.SdgGoalScoreDTO;
 import rs.teslaris.core.model.document.PublicationStatus;
 
 @Getter
@@ -49,6 +50,7 @@ public class DocumentDTO {
     @NotNull(message = "You have to provide a list of URIs.")
     private Set<String> uris;
 
+    @Valid
     private FlexibleDateDTO documentDate;
 
     private String doi;
@@ -92,6 +94,9 @@ public class DocumentDTO {
     private Boolean authorReprint;
 
     private Set<Integer> researchAreasId = new HashSet<>();
+
+    @Valid
+    private List<SdgGoalScoreDTO> sdgs;
 
     // Used only for responses
 

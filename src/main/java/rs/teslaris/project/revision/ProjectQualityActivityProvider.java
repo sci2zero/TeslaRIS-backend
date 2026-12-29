@@ -7,6 +7,7 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.dto.document.OrganisationUnitContributionDTO;
 import rs.teslaris.core.dto.document.PersonContributionDTO;
 import rs.teslaris.core.dto.person.PersonNameDTO;
@@ -57,8 +58,8 @@ public class ProjectQualityActivityProvider implements QualityActivityProvider {
             ? contribution.getPerson().getId()
             : null);
         dto.setOrderNumber(contribution.getOrderNumber());
-        dto.setDateFrom(contribution.getDateFrom());
-        dto.setDateTo(contribution.getDateTo());
+        dto.setDateFrom(FlexibleDateConverter.toDTO(contribution.getDateFrom()));
+        dto.setDateTo(FlexibleDateConverter.toDTO(contribution.getDateTo()));
         dto.setIsMainContributor(contribution.getIsMainContributor());
         dto.setPersonName(displayName(contribution));
         dto.setIsInvitedContributor(contribution.getIsInvitedContributor());
@@ -93,7 +94,7 @@ public class ProjectQualityActivityProvider implements QualityActivityProvider {
             Objects.nonNull(contribution.getOrganisationUnit())
                 ? contribution.getOrganisationUnit().getId()
                 : null,
-            contribution.getDateFrom(),
-            contribution.getDateTo());
+            FlexibleDateConverter.toDTO(contribution.getDateFrom()),
+            FlexibleDateConverter.toDTO(contribution.getDateTo()));
     }
 }

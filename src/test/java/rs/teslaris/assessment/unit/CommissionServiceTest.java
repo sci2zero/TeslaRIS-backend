@@ -10,7 +10,6 @@ import static org.mockito.Mockito.atMost;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -24,6 +23,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import rs.teslaris.assessment.dto.CommissionDTO;
 import rs.teslaris.assessment.service.impl.CommissionServiceImpl;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.model.commontypes.LanguageTag;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
@@ -112,7 +112,8 @@ public class CommissionServiceTest {
     void shouldCreateCommission() {
         var commissionDTO = new CommissionDTO(null, List.of(new MultilingualContentDTO()),
             List.of("source1", "source2"),
-            LocalDate.of(2023, 1, 1), LocalDate.of(2023, 12, 31), List.of(1, 2, 3),
+            new FlexibleDateDTO(2023, 1, 1, null), new FlexibleDateDTO(2023, 12, 31, null),
+            List.of(1, 2, 3),
             List.of(1, 2, 3), List.of(1, 2, 3), "load-mno", List.of("NATURAL"), false, false);
         var newCommission = new Commission();
         newCommission.setId(2);
@@ -138,7 +139,8 @@ public class CommissionServiceTest {
         var commissionId = 1;
         var commissionDTO = new CommissionDTO(null, List.of(new MultilingualContentDTO()),
             List.of("source1", "source2"),
-            LocalDate.of(2023, 1, 1), LocalDate.of(2023, 12, 31), List.of(1, 2, 3),
+            new FlexibleDateDTO(2023, 1, 1, null), new FlexibleDateDTO(2023, 12, 31, null),
+            List.of(1, 2, 3),
             List.of(1, 2, 3), List.of(1, 2, 3), "load-mno", List.of("TECHNICAL"), false, false);
         var existingCommission = new Commission();
 

@@ -21,4 +21,30 @@ public interface PersonProjectContributionRepository
     @Query("SELECT DISTINCT ppc.project.id FROM PersonProjectContribution ppc " +
         "WHERE ppc.person.id = :personId")
     List<Integer> findProjectIdsByPersonId(Integer personId);
+
+    @Query("SELECT ppc FROM PersonProjectContribution ppc " +
+        "WHERE ppc.project.id = :projectId AND ppc.person.id = :personId ORDER BY ppc.id")
+    List<PersonProjectContribution> findByProjectIdAndPersonId(Integer projectId,
+                                                               Integer personId);
+
+    @Query("SELECT ppc.id AS id, n.firstname AS firstname, n.otherName AS otherName, " +
+        "n.lastname AS lastname FROM PersonProjectContribution ppc " +
+        "JOIN ppc.affiliationStatement a JOIN a.displayPersonName n " +
+        "WHERE ppc.project.id = :projectId AND ppc.person IS NULL ORDER BY ppc.id")
+    List<DisplayPersonName> findDisplayNamesOfUnlinkedByProjectId(Integer projectId);
+
+    @Query("SELECT max(ppc.orderNumber) FROM PersonProjectContribution ppc " +
+        "WHERE ppc.project.id = :projectId")
+    Integer findMaxOrderNumberByProjectId(Integer projectId);
+
+    interface DisplayPersonName {
+
+        Integer getId();
+
+        String getFirstname();
+
+        String getOtherName();
+
+        String getLastname();
+    }
 }

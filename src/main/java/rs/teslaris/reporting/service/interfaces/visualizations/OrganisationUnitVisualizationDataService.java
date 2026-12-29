@@ -6,6 +6,8 @@ import java.time.YearMonth;
 import java.util.List;
 import java.util.Map;
 import org.springframework.stereotype.Service;
+import rs.teslaris.core.dto.funding.FundingAttributionDTO;
+import rs.teslaris.core.dto.funding.FundingDrillDownRowDTO;
 import rs.teslaris.core.dto.project.ProjectActivityDTO;
 import rs.teslaris.reporting.dto.CommissionYearlyCounts;
 import rs.teslaris.reporting.dto.MCategoryCounts;
@@ -40,4 +42,9 @@ public interface OrganisationUnitVisualizationDataService {
 
     ProjectActivityDTO getProjectActivity(Integer organisationUnitId, Integer startYear,
                                           Integer endYear);
+
+    FundingAttributionDTO getFundingAttribution(Integer organisationUnitId,
+                                                Integer startYear, Integer endYear);
+
+    List<FundingDrillDownRowDTO> getFundingParts(Integer organisationUnitId, Integer year);
 }

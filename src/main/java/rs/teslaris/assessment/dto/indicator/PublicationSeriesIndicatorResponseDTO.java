@@ -1,7 +1,7 @@
 package rs.teslaris.assessment.dto.indicator;
 
-import java.time.LocalDate;
 import rs.teslaris.assessment.model.indicator.EntityIndicatorSource;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 
 public record PublicationSeriesIndicatorResponseDTO(
     Integer id,
@@ -12,9 +12,9 @@ public record PublicationSeriesIndicatorResponseDTO(
 
     String textualValue,
 
-    LocalDate fromDate,
+    FlexibleDateDTO dateFrom,
 
-    LocalDate toDate,
+    FlexibleDateDTO dateTo,
 
     IndicatorResponseDTO indicatorResponse,
 

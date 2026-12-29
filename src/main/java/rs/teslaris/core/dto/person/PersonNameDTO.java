@@ -1,15 +1,18 @@
 package rs.teslaris.core.dto.person;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import java.text.MessageFormat;
-import java.time.LocalDate;
 import java.util.Objects;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import rs.teslaris.core.annotation.ValidDateRange;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.model.person.PersonNameType;
 
+@ValidDateRange(from = "dateFrom", to = "dateTo")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -26,9 +29,11 @@ public class PersonNameDTO {
     @NotBlank(message = "You must provide a last name.")
     private String lastname;
 
-    private LocalDate dateFrom;
+    @Valid
+    private FlexibleDateDTO dateFrom;
 
-    private LocalDate dateTo;
+    @Valid
+    private FlexibleDateDTO dateTo;
 
     private PersonNameType personNameType;
 

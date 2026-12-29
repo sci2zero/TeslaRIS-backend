@@ -359,6 +359,15 @@ public class HydratorConversionUtil implements RunScopedCache {
         }
     }
 
+    public FlexibleDateDTO validatedFlexibleDate(HydratorCVModel.DateInfo dateInfo) {
+        if (Objects.isNull(localDate(dateInfo))) {
+            return null;
+        }
+
+        return new FlexibleDateDTO(parseInteger(dateInfo.year()), parseInteger(dateInfo.month()),
+            parseInteger(dateInfo.day()), null);
+    }
+
     private InvalidSourceValueException invalidDate(HydratorCVModel.DateInfo dateInfo) {
         return new InvalidSourceValueException(String.format(
             "invalid date (year='%s', month='%s', day='%s')",

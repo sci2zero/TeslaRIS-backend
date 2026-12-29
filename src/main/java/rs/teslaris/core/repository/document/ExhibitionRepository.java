@@ -1,5 +1,7 @@
 package rs.teslaris.core.repository.document;
 
+import java.util.Collection;
+import java.util.Date;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -19,7 +21,9 @@ public interface ExhibitionRepository extends JpaRepository<Exhibition, Integer>
     Optional<Exhibition> findRaw(Integer exhibitionId);
 
     @Query(value = "SELECT * FROM exhibitions e WHERE " +
-        "(:allTime = TRUE OR e.last_modification >= CURRENT_TIMESTAMP - INTERVAL '1 DAY') " +
+        "(:allTime = TRUE OR e.last_modification >= :since " +
+        "OR e.id IN (:failedIds)) " +
         "ORDER BY e.id", nativeQuery = true)
-    Page<Exhibition> findAllModified(Pageable pageable, boolean allTime);
+    Page<Exhibition> findAllModified(Pageable pageable, boolean allTime, Date since,
+                                     Collection<Integer> failedIds);
 }

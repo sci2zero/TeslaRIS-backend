@@ -165,8 +165,9 @@ public class ThesisSearchServiceImpl implements ThesisSearchService {
 
             if (Objects.nonNull(startDate) && Objects.nonNull(endDate)) {
                 b.must(m -> m.range(rq -> rq.field("thesis_defence_date")
-                    .gte(JsonData.of(startDate))
                     .lte(JsonData.of(endDate))));
+                b.must(m -> m.range(rq -> rq.field("thesis_defence_date_end")
+                    .gte(JsonData.of(startDate))));
             }
 
             if (showOnlyOpenAccessTheses) {

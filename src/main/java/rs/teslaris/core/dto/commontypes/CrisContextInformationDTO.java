@@ -66,6 +66,48 @@ public record CrisContextInformationDTO(
     List<Integer> thesisLibraryInstitutionIds,
 
     // Derived from the ORCID OAuth2 configuration, never persisted, ignored when saving.
-    Boolean orcidLoginToggle
+    Boolean orcidLoginToggle,
+
+    Boolean sdgClassificationAvailable
 ) {
+
+    public CrisContextInformationDTO(Boolean toggleAssessmentModule, Boolean toggleDigitalLibrary,
+                                     Boolean toggleDigitalRepository, Boolean toggleRegistration,
+                                     String personNationalIdRegularExpression,
+                                     String projectNationalIdRegularExpression,
+                                     String organisationUnitNationalIdRegularExpression,
+                                     String documentNationalIdRegularExpression,
+                                     License metadataLicense,
+                                     Map<ApplicableEntityType, Map<String,
+                                         IdentifierConfigurationDTO>> identifierConfiguration,
+                                     List<MultilingualContentDTO> personNationalIdentifierName,
+                                     List<MultilingualContentDTO>
+                                         organisationUnitNationalIdentifierName,
+                                     List<MultilingualContentDTO> projectNationalIdentifierName,
+                                     List<MultilingualContentDTO> documentNationalIdentifierName,
+                                     String personNationalIdUrl,
+                                     String organisationUnitNationalIdUrl,
+                                     String projectNationalIdUrl, String documentNationalIdUrl,
+                                     List<Integer> thesisLibraryInstitutionIds,
+                                     Boolean orcidLoginToggle) {
+        this(toggleAssessmentModule, toggleDigitalLibrary, toggleDigitalRepository,
+            toggleRegistration, personNationalIdRegularExpression,
+            projectNationalIdRegularExpression, organisationUnitNationalIdRegularExpression,
+            documentNationalIdRegularExpression, metadataLicense, identifierConfiguration,
+            personNationalIdentifierName, organisationUnitNationalIdentifierName,
+            projectNationalIdentifierName, documentNationalIdentifierName, personNationalIdUrl,
+            organisationUnitNationalIdUrl, projectNationalIdUrl, documentNationalIdUrl,
+            thesisLibraryInstitutionIds, orcidLoginToggle, false);
+    }
+
+    public CrisContextInformationDTO withSdgClassificationAvailable(Boolean available) {
+        return new CrisContextInformationDTO(toggleAssessmentModule, toggleDigitalLibrary,
+            toggleDigitalRepository, toggleRegistration, personNationalIdRegularExpression,
+            projectNationalIdRegularExpression, organisationUnitNationalIdRegularExpression,
+            documentNationalIdRegularExpression, metadataLicense, identifierConfiguration,
+            personNationalIdentifierName, organisationUnitNationalIdentifierName,
+            projectNationalIdentifierName, documentNationalIdentifierName, personNationalIdUrl,
+            organisationUnitNationalIdUrl, projectNationalIdUrl, documentNationalIdUrl,
+            thesisLibraryInstitutionIds, orcidLoginToggle, available);
+    }
 }

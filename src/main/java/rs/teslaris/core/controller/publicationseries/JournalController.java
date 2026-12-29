@@ -12,6 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -39,6 +40,7 @@ import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.core.util.signposting.FairSignpostingL1Utility;
 import rs.teslaris.core.util.signposting.FairSignpostingL2Utility;
 import rs.teslaris.core.util.signposting.LinksetFormat;
+import rs.teslaris.core.util.visibility.VisibilityFilter;
 
 @RestController
 @RequestMapping("/api/journal")
@@ -82,23 +84,26 @@ public class JournalController {
         @RequestParam(value = "commissionId", required = false) Integer commissionId,
         @RequestParam(value = "unclassified", defaultValue = "false") Boolean unclassified,
         @RequestHeader(value = "Authorization", defaultValue = "") String bearerToken,
+        @ModelAttribute VisibilityFilter visibilityFilter,
         Pageable pageable) {
         StringUtil.sanitizeTokens(tokens);
 
         if (!bearerToken.isEmpty()) {
             if (tokenUtil.extractUserRoleFromToken(bearerToken).equals(UserRole.ADMIN.name())) {
                 return journalService.searchJournals(tokens, pageable, institutionId,
-                    unclassified ? commissionId : null);
+                    unclassified ? commissionId : null, visibilityFilter);
             } else if (tokenUtil.extractUserRoleFromToken(bearerToken)
                 .equals(UserRole.COMMISSION.name())) {
                 var userId = tokenUtil.extractUserIdFromToken(bearerToken);
 
                 return journalService.searchJournals(tokens, pageable, institutionId,
-                    unclassified ? userService.getUserCommissionId(userId) : null);
+                    unclassified ? userService.getUserCommissionId(userId) : null,
+                    visibilityFilter);
             }
         }
 
-        return journalService.searchJournals(tokens, pageable, institutionId, null);
+        return journalService.searchJournals(tokens, pageable, institutionId, null,
+            visibilityFilter);
     }
 
     @GetMapping("/{journalId}")

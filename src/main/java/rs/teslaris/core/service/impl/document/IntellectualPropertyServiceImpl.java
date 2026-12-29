@@ -47,6 +47,7 @@ import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.core.util.functional.FunctionalUtil;
 import rs.teslaris.core.util.language.LanguageAbbreviations;
 import rs.teslaris.core.util.migration.MigrationContext;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 import rs.teslaris.core.util.restoration.RestorationSupport;
 import rs.teslaris.core.util.search.ExpressionTransformer;
 import rs.teslaris.core.util.search.SearchFieldsLoader;
@@ -263,7 +264,7 @@ public class IntellectualPropertyServiceImpl extends DocumentPublicationServiceI
 
     @Override
     @Transactional(readOnly = true)
-    public void reindexIntellectualProperties() {
+    public void reindexIntellectualProperties(ReindexResumeState resumeState) {
         // Super service does the initial deletion
 
         FunctionalUtil.processAllPages(
@@ -271,6 +272,10 @@ public class IntellectualPropertyServiceImpl extends DocumentPublicationServiceI
             Sort.by(Sort.Direction.ASC, "id"),
             intellectualPropertyJPAService::findAll,
             intellectualProperty -> {
+                if (resumeState.isIndexed(intellectualProperty.getId())) {
+                    return;
+                }
+
                 var index =
                     indexIntellectualProperty(intellectualProperty, new DocumentPublicationIndex());
                 applicationEventPublisher.publishEvent(new ReindexExternalIndicatorsEvent(index));

@@ -16,6 +16,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.document.JournalBasicAdditionDTO;
 import rs.teslaris.core.dto.document.JournalDTO;
@@ -47,7 +48,7 @@ public class JournalControllerTest extends BaseTest {
         var contribution =
             new PersonPublicationSeriesContributionDTO(
                 PublicationSeriesContributionType.SCIENTIFIC_BOARD_MEMBER,
-                LocalDate.now(), LocalDate.now(), true);
+                FlexibleDateDTO.of(LocalDate.now()), FlexibleDateDTO.of(LocalDate.now()), true);
         contribution.setOrderNumber(1);
         contribution.setPersonId(1);
         contribution.setContributionDescription(dummyMC);

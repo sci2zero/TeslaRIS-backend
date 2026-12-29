@@ -1,5 +1,7 @@
 package rs.teslaris.core.repository.document;
 
+import java.util.Collection;
+import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
@@ -22,10 +24,12 @@ public interface MonographRepository extends JpaRepository<Monograph, Integer> {
     boolean existsByPrintISBN(String printISBN, Integer id);
 
     @Query(value = "SELECT * FROM monographs m WHERE " +
-        "(:allTime = TRUE OR m.last_modification >= CURRENT_TIMESTAMP - INTERVAL '1 DAY') AND " +
+        "(:allTime = TRUE OR m.last_modification >= :since " +
+        "OR m.id IN (:failedIds)) AND " +
         "m.approve_status = 1 " +
         "ORDER BY m.id", nativeQuery = true)
-    Page<Monograph> findAllModified(Pageable pageable, boolean allTime);
+    Page<Monograph> findAllModified(Pageable pageable, boolean allTime, Date since,
+                                    Collection<Integer> failedIds);
 
     @Query("SELECT COUNT(p) > 0 FROM MonographPublication p " +
         "JOIN p.monograph m " +
@@ -33,7 +37,8 @@ public interface MonographRepository extends JpaRepository<Monograph, Integer> {
     boolean hasPublication(Integer monographId);
 
     @Modifying
-    @Query("UPDATE MonographPublication mp SET mp.deleted = true " +
+    @Query("UPDATE MonographPublication mp SET mp.deleted = true, " +
+        "mp.lastModification = CURRENT_TIMESTAMP " +
         "WHERE mp.monograph.id = :monographId")
     void deleteAllPublicationsInMonograph(Integer monographId);
 

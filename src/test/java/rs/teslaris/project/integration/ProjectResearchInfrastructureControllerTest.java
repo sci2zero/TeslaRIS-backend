@@ -23,8 +23,8 @@ import rs.teslaris.core.integration.BaseTest;
 import rs.teslaris.core.model.project.PersonProjectContributionType;
 import rs.teslaris.core.model.project.ProjectResearchInfrastructureType;
 
-// Seeded: research infrastructures 1-3, projects 1-4, fundings 1 and 3 of project 1, 4 of
-// project 4; the researcher (person 2) has no role on projects 2 and 4 or on any infrastructure.
+// Seeded: research infrastructures 1-3, projects 1-4, fundings 1 and 3 of project 1, 6 of
+// project 4; the researcher (person 2) has no role on project 4 or on any infrastructure.
 @SpringBootTest
 public class ProjectResearchInfrastructureControllerTest extends BaseTest {
 
@@ -225,8 +225,8 @@ public class ProjectResearchInfrastructureControllerTest extends BaseTest {
     @Test
     @WithMockUser(username = "test.researcher@test.com", password = "testResearcher")
     public void testAddLinkToProjectWithoutProjectRole() throws Exception {
-        addLink(authenticateResearcherAndGetToken(), 2,
-            getTestPayload(2, 1, ProjectResearchInfrastructureType.USED),
+        addLink(authenticateResearcherAndGetToken(), 4,
+            getTestPayload(4, 1, ProjectResearchInfrastructureType.USED),
             "MOCK_KEY_PROJECT_RI_FORBIDDEN")
             .andExpect(status().isForbidden());
     }
@@ -320,7 +320,7 @@ public class ProjectResearchInfrastructureControllerTest extends BaseTest {
     @WithMockUser(username = "test.admin@test.com", password = "testAdmin")
     public void testAddLinkWithFundingPartOfAnotherProject() throws Exception {
         String jwtToken = authenticateAdminAndGetToken();
-        var fundingPartId = createFundingPart(jwtToken, 4, "MOCK_KEY_PROJECT_RI_PART_OTHER");
+        var fundingPartId = createFundingPart(jwtToken, 6, "MOCK_KEY_PROJECT_RI_PART_OTHER");
 
         var dto = getTestPayload(1, 1, ProjectResearchInfrastructureType.USED);
         dto.setFundingPartIds(List.of(fundingPartId));
@@ -333,7 +333,7 @@ public class ProjectResearchInfrastructureControllerTest extends BaseTest {
     @Test
     @WithMockUser(username = "test.researcher@test.com", password = "testResearcher")
     public void testReadAvailableFundingPartsWithoutProjectRole() throws Exception {
-        readAvailableFundingParts(authenticateResearcherAndGetToken(), 2, null)
+        readAvailableFundingParts(authenticateResearcherAndGetToken(), 4, null)
             .andExpect(status().isForbidden());
     }
 }

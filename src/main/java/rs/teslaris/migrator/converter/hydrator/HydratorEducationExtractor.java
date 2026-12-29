@@ -66,8 +66,8 @@ public class HydratorEducationExtractor {
 
         String rejection = null;
         try {
-            dto.setDateFrom(conversionUtil.localDate(degree.startDate()));
-            dto.setDateTo(conversionUtil.localDate(degree.endDate()));
+            dto.setDateFrom(conversionUtil.validatedFlexibleDate(degree.startDate()));
+            dto.setDateTo(conversionUtil.validatedFlexibleDate(degree.endDate()));
         } catch (InvalidSourceValueException e) {
             rejection = e.getMessage();
         }

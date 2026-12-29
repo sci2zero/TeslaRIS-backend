@@ -2,6 +2,8 @@ package rs.teslaris.project.indexmodel.funding;
 
 import jakarta.persistence.Id;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -76,9 +78,18 @@ public class FundingApplicationIndex {
     @Field(type = FieldType.Date, name = "submission_date")
     private LocalDate submissionDate;
 
+    @Field(type = FieldType.Keyword, name = "submission_date_display", index = false)
+    private String submissionDateDisplay;
+
     @Field(type = FieldType.Date, name = "decision_date")
     private LocalDate decisionDate;
 
+    @Field(type = FieldType.Keyword, name = "decision_date_display", index = false)
+    private String decisionDateDisplay;
+
     @Field(type = FieldType.Keyword, name = "result")
     private String result;
+
+    @Field(type = FieldType.Keyword, name = "sdgs", store = true)
+    private List<String> sdgs = new ArrayList<>();
 }

@@ -7,6 +7,7 @@ import org.springframework.data.domain.Pageable;
 import rs.teslaris.core.dto.document.CourseDTO;
 import rs.teslaris.core.indexmodel.EventIndex;
 import rs.teslaris.core.model.document.Course;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 
 public interface CourseService {
 
@@ -26,7 +27,7 @@ public interface CourseService {
 
     void forceDeleteCourse(Integer courseId);
 
-    CompletableFuture<Void> reindexCourses();
+    CompletableFuture<Void> reindexCourses(ReindexResumeState resumeState);
 
     void indexCourse(Course course);
 

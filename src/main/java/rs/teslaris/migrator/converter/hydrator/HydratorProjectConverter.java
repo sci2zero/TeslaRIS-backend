@@ -10,8 +10,11 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.project.ProjectDTO;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.project.OrganisationUnitProjectContributionType;
 import rs.teslaris.core.model.project.PersonProjectContributionType;
 import rs.teslaris.core.model.project.ProjectStatus;
@@ -63,14 +66,16 @@ public class HydratorProjectConverter implements
     }
 
     // Missing dateFrom counts as started, missing dateTo as open-ended; also for curricula
-    static ProjectStatus status(LocalDate dateFrom, LocalDate dateTo) {
+    static ProjectStatus status(FlexibleDateDTO dateFrom, FlexibleDateDTO dateTo) {
         var today = LocalDate.now();
+        var start = FlexibleDate.toLocalDate(FlexibleDateConverter.fromDTONullable(dateFrom));
+        var end = FlexibleDate.toLocalDateEnd(FlexibleDateConverter.fromDTONullable(dateTo));
 
-        if (Objects.nonNull(dateFrom) && dateFrom.isAfter(today)) {
+        if (Objects.nonNull(start) && start.isAfter(today)) {
             return ProjectStatus.SUBMITTED;
         }
 
-        if (Objects.nonNull(dateTo) && dateTo.isBefore(today)) {
+        if (Objects.nonNull(end) && end.isBefore(today)) {
             return ProjectStatus.CONCLUDED;
         }
 
@@ -105,8 +110,8 @@ public class HydratorProjectConverter implements
 
         String rejection = null;
         try {
-            dto.setDateFrom(conversionUtil.isoDate(project.startDate()));
-            dto.setDateTo(conversionUtil.isoDate(project.endDate()));
+            dto.setDateFrom(FlexibleDateDTO.of(conversionUtil.isoDate(project.startDate())));
+            dto.setDateTo(FlexibleDateDTO.of(conversionUtil.isoDate(project.endDate())));
         } catch (InvalidSourceValueException e) {
             rejection = e.getMessage();
         }

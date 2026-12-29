@@ -11,6 +11,7 @@ import rs.teslaris.core.dto.document.DocumentFileDTO;
 import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
 import rs.teslaris.core.dto.funding.FundingDTO;
 import rs.teslaris.core.service.interfaces.JPAService;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 import rs.teslaris.project.indexmodel.funding.FundingIndex;
 import rs.teslaris.project.model.funding.Funding;
 
@@ -37,7 +38,7 @@ public interface FundingService extends JPAService<Funding> {
 
     void deleteAgreementDocument(Integer agreementFileId, Integer fundingId);
 
-    CompletableFuture<Void> reindexFunding();
+    CompletableFuture<Void> reindexFunding(ReindexResumeState resumeState);
 
     void indexFunding(Funding funding, FundingIndex index);
 

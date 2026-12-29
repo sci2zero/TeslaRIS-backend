@@ -5,10 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.LanguageTag;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.commontypes.ResearchArea;
@@ -70,8 +71,8 @@ public class PersonResearchInfrastructureContributionConverterTest {
         contribution.setInstitutions(Set.of(institution));
         contribution.setResearchAreas(Set.of(researchArea));
         contribution.setContributionType(PersonResearchInfrastructureContributionType.OPERATOR);
-        contribution.setDateFrom(LocalDate.of(2016, 1, 1));
-        contribution.setDateTo(LocalDate.of(2018, 12, 31));
+        contribution.setDateFrom(new FlexibleDate(2016, 1, 1));
+        contribution.setDateTo(new FlexibleDate(2018, 12, 31));
         contribution.setUris(Set.of("https://example.org/operator"));
         contribution.setIsMainContributor(true);
         contribution.setIsInvitedContributor(false);
@@ -92,8 +93,8 @@ public class PersonResearchInfrastructureContributionConverterTest {
         assertEquals("Mrsulja", dto.getPersonName().getLastname());
         assertEquals(List.of(3), dto.getInstitutionIds());
         assertEquals(Set.of(9), dto.getResearchAreasId());
-        assertEquals(LocalDate.of(2016, 1, 1), dto.getDateFrom());
-        assertEquals(LocalDate.of(2018, 12, 31), dto.getDateTo());
+        assertEquals(new FlexibleDateDTO(2016, 1, 1, null), dto.getDateFrom());
+        assertEquals(new FlexibleDateDTO(2018, 12, 31, null), dto.getDateTo());
         assertEquals(Set.of("https://example.org/operator"), dto.getUris());
         assertTrue(dto.getIsMainContributor());
         assertFalse(dto.getIsInvitedContributor());

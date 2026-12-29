@@ -49,7 +49,7 @@ public class ProceedingsConverter extends DocumentPublicationConverter {
                                                  ProceedingsResponseDTO proceedingsResponseDTO) {
         var publicationSeries = proceedings.getPublicationSeries();
         proceedingsResponseDTO.setPublicationSeriesId(
-            publicationSeries != null ? publicationSeries.getId() : 0);
+            Objects.nonNull(publicationSeries) ? publicationSeries.getId() : null);
     }
 
     private static void setEventInfo(Proceedings proceedings,

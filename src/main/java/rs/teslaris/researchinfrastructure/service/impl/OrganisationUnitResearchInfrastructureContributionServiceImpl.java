@@ -10,10 +10,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import rs.teslaris.core.annotation.Traceable;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.document.DocumentFileConverter;
 import rs.teslaris.core.dto.document.DocumentFileDTO;
 import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
 import rs.teslaris.core.model.commontypes.ApproveStatus;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.document.DocumentFile;
 import rs.teslaris.core.service.impl.JPAServiceImpl;
 import rs.teslaris.core.service.interfaces.commontypes.MultilingualContentService;
@@ -171,8 +173,8 @@ public class OrganisationUnitResearchInfrastructureContributionServiceImpl
         contribution.setContributionDescription(
             multilingualContentService.getMultilingualContent(dto.getContributionDescription()));
         contribution.setOrderNumber(dto.getOrderNumber());
-        contribution.setDateFrom(dto.getDateFrom());
-        contribution.setDateTo(dto.getDateTo());
+        contribution.setDateFrom(FlexibleDateConverter.fromDTONullable(dto.getDateFrom()));
+        contribution.setDateTo(FlexibleDateConverter.fromDTONullable(dto.getDateTo()));
         contribution.setUris(Objects.requireNonNullElse(dto.getUris(), new HashSet<>()));
         contribution.setMainContributor(
             Objects.requireNonNullElse(dto.getIsMainContributor(), false));
@@ -184,8 +186,9 @@ public class OrganisationUnitResearchInfrastructureContributionServiceImpl
             throw new ValidationException("researchInfrastructureOrganisationMissingMessage");
         }
 
-        if (Objects.nonNull(dto.getDateFrom()) && Objects.nonNull(dto.getDateTo()) &&
-            dto.getDateTo().isBefore(dto.getDateFrom())) {
+        if (!FlexibleDate.isRangeOrdered(
+            FlexibleDateConverter.fromDTONullable(dto.getDateFrom()),
+            FlexibleDateConverter.fromDTONullable(dto.getDateTo()))) {
             throw new DateRangeException("dateRangeIssueMessage");
         }
     }

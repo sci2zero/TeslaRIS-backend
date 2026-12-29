@@ -12,6 +12,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import rs.teslaris.core.dto.funding.FundingAttributionDTO;
+import rs.teslaris.core.dto.funding.FundingDrillDownRowDTO;
 import rs.teslaris.core.dto.project.ProjectActivityDTO;
 import rs.teslaris.core.model.document.DocumentContributionType;
 import rs.teslaris.core.util.functional.Pair;
@@ -90,5 +92,19 @@ public class PersonVisualizationDataController {
         @RequestParam(required = false) Integer from,
         @RequestParam(required = false) Integer to) {
         return personChartService.getProjectActivity(personId, from, to);
+    }
+
+    @GetMapping("/funding/{personId}")
+    public FundingAttributionDTO getFundingAttribution(
+        @PathVariable Integer personId,
+        @RequestParam(required = false) Integer from,
+        @RequestParam(required = false) Integer to) {
+        return personChartService.getFundingAttribution(personId, from, to);
+    }
+
+    @GetMapping("/funding-parts/{personId}")
+    public List<FundingDrillDownRowDTO> getFundingParts(@PathVariable Integer personId,
+                                                        @RequestParam Integer year) {
+        return personChartService.getFundingParts(personId, year);
     }
 }

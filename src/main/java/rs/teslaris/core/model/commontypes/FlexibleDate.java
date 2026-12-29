@@ -5,8 +5,11 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import java.time.DateTimeException;
 import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.Comparator;
 import java.util.Objects;
 import lombok.AllArgsConstructor;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -15,6 +18,7 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
+@EqualsAndHashCode
 @Embeddable
 public class FlexibleDate {
 
@@ -135,22 +139,106 @@ public class FlexibleDate {
         }
     }
 
-    public static boolean isBefore(FlexibleDate date, FlexibleDate other) {
-        if (!isDatePresentAndValid(date) || !isDatePresentAndValid(other)) {
-            return false;
+    @Nullable
+    public static LocalDate toLocalDateEnd(FlexibleDate flexibleDate) {
+        if (!isDatePresentAndValid(flexibleDate) || hasMalformedComponents(flexibleDate)) {
+            return null;
         }
 
-        if (!date.getYear().equals(other.getYear())) {
-            return date.getYear() < other.getYear();
+        try {
+            if (Objects.isNull(flexibleDate.getMonth())) {
+                return LocalDate.of(flexibleDate.getYear(), 12, 31);
+            }
+
+            var yearMonth = YearMonth.of(flexibleDate.getYear(), flexibleDate.getMonth());
+            if (Objects.isNull(flexibleDate.getDay())) {
+                return yearMonth.atEndOfMonth();
+            }
+
+            return yearMonth.atDay(flexibleDate.getDay());
+        } catch (DateTimeException e) {
+            return null;
+        }
+    }
+
+    @Nullable
+    public static FlexibleDate copyOf(@Nullable FlexibleDate flexibleDate) {
+        return Objects.isNull(flexibleDate) ? null :
+            new FlexibleDate(flexibleDate.getYear(), flexibleDate.getMonth(),
+                flexibleDate.getDay(), flexibleDate.getText());
+    }
+
+    @Nullable
+    public static FlexibleDate validCopyOf(@Nullable FlexibleDate flexibleDate) {
+        if (Objects.isNull(toLocalDate(flexibleDate))) {
+            return null;
         }
 
-        if (Objects.isNull(date.getMonth()) || Objects.isNull(other.getMonth()) ||
-            !date.getMonth().equals(other.getMonth())) {
-            return Objects.nonNull(date.getMonth()) && Objects.nonNull(other.getMonth()) &&
-                date.getMonth() < other.getMonth();
+        return new FlexibleDate(flexibleDate.getYear(), flexibleDate.getMonth(),
+            flexibleDate.getDay());
+    }
+
+    public static boolean endsAfter(@Nullable FlexibleDate to, LocalDate day) {
+        var end = toLocalDateEnd(to);
+        return Objects.isNull(end) || end.isAfter(day);
+    }
+
+    public static boolean endsBefore(@Nullable FlexibleDate to, LocalDate day) {
+        var end = toLocalDateEnd(to);
+        return Objects.nonNull(end) && end.isBefore(day);
+    }
+
+    @Nullable
+    public static FlexibleDate of(@Nullable LocalDate localDate) {
+        return Objects.isNull(localDate) ? null : new FlexibleDate(localDate);
+    }
+
+    public static boolean isFullDate(@Nullable FlexibleDate flexibleDate) {
+        return Objects.nonNull(flexibleDate) && Objects.nonNull(flexibleDate.getYear()) &&
+            Objects.nonNull(flexibleDate.getMonth()) && flexibleDate.getMonth() > 0 &&
+            Objects.nonNull(flexibleDate.getDay()) && flexibleDate.getDay() > 0;
+    }
+
+    public static boolean isValidCalendarDate(FlexibleDate flexibleDate) {
+        return Objects.nonNull(toLocalDate(flexibleDate));
+    }
+
+    public static boolean isRangeOrdered(FlexibleDate from, FlexibleDate to) {
+        var start = toLocalDate(from);
+        var end = toLocalDateEnd(to);
+
+        if (Objects.isNull(start) || Objects.isNull(end)) {
+            return true;
         }
 
-        return Objects.nonNull(date.getDay()) && Objects.nonNull(other.getDay()) &&
-            date.getDay() < other.getDay();
+        return !start.isAfter(end);
+    }
+
+    public static boolean isActiveOn(FlexibleDate from, FlexibleDate to, LocalDate day) {
+        var start = toLocalDate(from);
+        var end = toLocalDateEnd(to);
+
+        return (Objects.isNull(start) || !start.isAfter(day)) &&
+            (Objects.isNull(end) || !end.isBefore(day));
+    }
+
+    public static boolean coversWholeYear(LocalDate start, LocalDate end) {
+        return Objects.nonNull(start) && Objects.nonNull(end) &&
+            start.getYear() == end.getYear() && start.getDayOfYear() == 1 &&
+            end.equals(LocalDate.of(end.getYear(), 12, 31));
+    }
+
+    public static FlexibleDate[] fromPeriod(LocalDate start, LocalDate end) {
+        if (coversWholeYear(start, end)) {
+            return new FlexibleDate[] {new FlexibleDate(start.getYear()),
+                new FlexibleDate(end.getYear())};
+        }
+
+        return new FlexibleDate[] {of(start), of(end)};
+    }
+
+    public static int compareByStart(FlexibleDate first, FlexibleDate second) {
+        return Comparator.nullsLast(Comparator.<LocalDate>naturalOrder())
+            .compare(toLocalDate(first), toLocalDate(second));
     }
 }

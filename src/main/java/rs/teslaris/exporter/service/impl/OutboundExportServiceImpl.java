@@ -174,32 +174,9 @@ public class OutboundExportServiceImpl implements OutboundExportService {
             listRecords.setRecords(new ArrayList<>());
         }
 
-        var publicationTypeFilters = new ArrayList<ExportPublicationType>();
-        if (Objects.nonNull(matchedSet.get().publicationTypes())) {
-            var stringTypes = matchedSet.get().publicationTypes().split(",");
-            Arrays.stream(stringTypes).forEach(stringType -> {
-                publicationTypeFilters.add(ExportPublicationType.fromStringValue(stringType));
-            });
-        }
-
-        var concreteTypeFilters = new HashMap<String, List<String>>();
-        if (Objects.nonNull(matchedSet.get().concreteTypeFilters())) {
-            var filters = matchedSet.get().concreteTypeFilters().split(";");
-            Arrays.stream(filters).forEach(filter -> {
-                var filterParts = filter.split(":");
-                var stringTypes = filterParts[1].split(",");
-                concreteTypeFilters.put(filterParts[0], Arrays.stream(stringTypes).toList());
-            });
-        }
-
-        var additionalFilters = new HashMap<String, String>();
-        if (Objects.nonNull(matchedSet.get().additionalFilters())) {
-            var filters = matchedSet.get().additionalFilters().split(";");
-            Arrays.stream(filters).forEach(filter -> {
-                var filterParts = filter.split("=", 2);
-                additionalFilters.put(filterParts[0], filterParts[1]);
-            });
-        }
+        var publicationTypeFilters = parsePublicationTypeFilters(matchedSet.get());
+        var concreteTypeFilters = parseConcreteTypeFilters(matchedSet.get());
+        var additionalFilters = parseAdditionalFilters(matchedSet.get());
 
         var recordsPage =
             findRequestedRecords(recordClass, from, until, page, handlerConfiguration.get(),
@@ -296,6 +273,7 @@ public class OutboundExportServiceImpl implements OutboundExportService {
         Class<?> converterClass;
 
         String set;
+        ExportHandlersConfigurationLoader.Set setConfiguration;
         var includeActiveEmployments = false;
         var includeYearOfPublicationEmployments = false;
         if (identifier.contains("/")) {
@@ -314,11 +292,13 @@ public class OutboundExportServiceImpl implements OutboundExportService {
                 .filter(configuredSet -> configuredSet.identifierSetSpec().equals(parsedSetValue))
                 .findFirst();
 
-            if (matchedSet.isEmpty() || matchedSet.get().commonEntityClass().equals("NONE")) {
+            if (matchedSet.isEmpty() || Objects.isNull(matchedSet.get().commonEntityClass()) ||
+                matchedSet.get().commonEntityClass().equals("NONE")) {
                 response.setError(OAIErrorFactory.constructNotFoundOrForbiddenError(identifier));
                 return null;
             }
 
+            setConfiguration = matchedSet.get();
             includeActiveEmployments =
                 Objects.requireNonNullElse(
                     matchedSet.get().includeActiveEmployments(), false);
@@ -342,11 +322,14 @@ public class OutboundExportServiceImpl implements OutboundExportService {
             set = "Publications";
             recordClass = ExportDocument.class;
             converterClass = ExportDocumentConverter.class;
+            setConfiguration = handlerConfiguration.get().sets().stream()
+                .filter(configuredSet -> configuredSet.identifierSetSpec().equals("Publications"))
+                .findFirst().orElse(null);
         }
 
         var requestedRecordOptional =
             findRequestedRecord(identifier, recordClass, handlerConfiguration.get(),
-                includeActiveEmployments, includeYearOfPublicationEmployments);
+                setConfiguration, includeActiveEmployments, includeYearOfPublicationEmployments);
         if (requestedRecordOptional.isEmpty()) {
             response.setError(OAIErrorFactory.constructNotFoundOrForbiddenError(identifier));
             return null;
@@ -476,21 +459,32 @@ public class OutboundExportServiceImpl implements OutboundExportService {
 
     private <E> Optional<E> findRequestedRecord(String identifier, Class<E> entityClass,
                                                 ExportHandlersConfigurationLoader.Handler handlerConfiguration,
+                                                ExportHandlersConfigurationLoader.Set setConfiguration,
                                                 Boolean includeActiveEmployments,
                                                 Boolean includeYearOfPublicationEmployments) {
         var query = new Query();
 
-        if (identifier.contains("_")) {
-            var identifierParts = identifier.split("_", 2);
-            identifier = identifierParts[0];
-            var suffix = identifierParts[1];
+        var setTypes = parsePublicationTypeFilters(setConfiguration);
+
+        identifier = identifier.substring(identifier.indexOf('/') + 1);
+        var suffixStart = identifier.lastIndexOf('_');
+
+        if (suffixStart > identifier.lastIndexOf(')')) {
+            var suffix = identifier.substring(suffixStart + 1);
+            identifier = identifier.substring(0, suffixStart);
             var requiredType = handlerConfiguration.getIdentifierSuffixToTypeMapping()
                 .getOrDefault("_" + suffix, null);
             if (Objects.nonNull(requiredType)) {
-                query.addCriteria(
-                    Criteria.where("type")
-                        .in(Arrays.stream(requiredType.split(","))
-                            .map(ExportPublicationType::fromStringValue).toList()));
+                var suffixTypes = Arrays.stream(requiredType.split(","))
+                    .map(ExportPublicationType::fromStringValue)
+                    .collect(Collectors.toCollection(ArrayList::new));
+                if (!setTypes.isEmpty()) {
+                    suffixTypes.retainAll(setTypes);
+                }
+
+                query.addCriteria(Criteria.where("type").in(suffixTypes));
+            } else if (!setTypes.isEmpty()) {
+                query.addCriteria(Criteria.where("type").in(setTypes));
             }
         } else {
             var excludedTypes = handlerConfiguration
@@ -500,9 +494,13 @@ public class OutboundExportServiceImpl implements OutboundExportService {
                 .map(ExportPublicationType::fromStringValue)
                 .collect(Collectors.toList());
 
-            query.addCriteria(
-                Criteria.where("type").nin(excludedTypes)
-            );
+            if (setTypes.isEmpty()) {
+                query.addCriteria(Criteria.where("type").nin(excludedTypes));
+            } else {
+                var allowedTypes = new ArrayList<>(setTypes);
+                allowedTypes.removeAll(excludedTypes);
+                query.addCriteria(Criteria.where("type").in(allowedTypes));
+            }
         }
 
         if (identifier.contains(IdentifierUtil.legacyIdentifierPrefix)) {
@@ -553,9 +551,16 @@ public class OutboundExportServiceImpl implements OutboundExportService {
             }
         }
 
+        var contentCriteria = new ArrayList<Criteria>();
+        contentCriteria.add(institutionCriteria);
+        contentCriteria.addAll(
+            constructSetFilterCriteria(parseConcreteTypeFilters(setConfiguration),
+                parseAdditionalFilters(setConfiguration)));
+
         // A tombstone carries no relations, so a list and this record agree about a deletion.
         query.addCriteria(new Criteria().orOperator(
-            institutionCriteria,
+            contentCriteria.size() == 1 ? contentCriteria.getFirst() :
+                new Criteria().andOperator(contentCriteria.toArray(new Criteria[0])),
             Criteria.where("deleted").is(true)
         ));
         query.limit(1);
@@ -619,23 +624,8 @@ public class OutboundExportServiceImpl implements OutboundExportService {
             rootCriteria.add(Criteria.where("type").in(publicationTypeFilters));
         }
 
-        additionalFilters.forEach(
-            (field, value) -> contentCriteria.add(additionalFilterCriteria(field, value)));
-
-        if (!concreteTypeFilters.isEmpty()) {
-            List<Criteria> fieldBlocks = new ArrayList<>();
-
-            concreteTypeFilters.forEach((field, types) -> {
-                fieldBlocks.add(new Criteria().orOperator(
-                    Criteria.where(field).in(types),
-                    Criteria.where(field).exists(false)
-                ));
-            });
-
-            contentCriteria.add(new Criteria().andOperator(
-                fieldBlocks.toArray(new Criteria[0])
-            ));
-        }
+        contentCriteria.addAll(
+            constructSetFilterCriteria(concreteTypeFilters, additionalFilters));
 
         // A tombstone carries no metadata, so the harvester still learns of the deletion.
         if (!contentCriteria.isEmpty()) {
@@ -658,6 +648,78 @@ public class OutboundExportServiceImpl implements OutboundExportService {
         var records = mongoTemplate.find(query, entityClass);
 
         return new PageImpl<>(records, pageRequest, totalCount);
+    }
+
+    private List<ExportPublicationType> parsePublicationTypeFilters(
+        ExportHandlersConfigurationLoader.Set setConfiguration) {
+        var publicationTypeFilters = new ArrayList<ExportPublicationType>();
+        if (Objects.isNull(setConfiguration) ||
+            Objects.isNull(setConfiguration.publicationTypes())) {
+            return publicationTypeFilters;
+        }
+
+        Arrays.stream(setConfiguration.publicationTypes().split(",")).forEach(stringType ->
+            publicationTypeFilters.add(ExportPublicationType.fromStringValue(stringType)));
+
+        return publicationTypeFilters;
+    }
+
+    private HashMap<String, List<String>> parseConcreteTypeFilters(
+        ExportHandlersConfigurationLoader.Set setConfiguration) {
+        var concreteTypeFilters = new HashMap<String, List<String>>();
+        if (Objects.isNull(setConfiguration) ||
+            Objects.isNull(setConfiguration.concreteTypeFilters())) {
+            return concreteTypeFilters;
+        }
+
+        Arrays.stream(setConfiguration.concreteTypeFilters().split(";")).forEach(filter -> {
+            var filterParts = filter.split(":");
+            var stringTypes = filterParts[1].split(",");
+            concreteTypeFilters.put(filterParts[0], Arrays.stream(stringTypes).toList());
+        });
+
+        return concreteTypeFilters;
+    }
+
+    private HashMap<String, String> parseAdditionalFilters(
+        ExportHandlersConfigurationLoader.Set setConfiguration) {
+        var additionalFilters = new HashMap<String, String>();
+        if (Objects.isNull(setConfiguration) ||
+            Objects.isNull(setConfiguration.additionalFilters())) {
+            return additionalFilters;
+        }
+
+        Arrays.stream(setConfiguration.additionalFilters().split(";")).forEach(filter -> {
+            var filterParts = filter.split("=", 2);
+            additionalFilters.put(filterParts[0], filterParts[1]);
+        });
+
+        return additionalFilters;
+    }
+
+    private List<Criteria> constructSetFilterCriteria(
+        Map<String, List<String>> concreteTypeFilters, Map<String, String> additionalFilters) {
+        var criteria = new ArrayList<Criteria>();
+
+        additionalFilters.forEach(
+            (field, value) -> criteria.add(additionalFilterCriteria(field, value)));
+
+        if (!concreteTypeFilters.isEmpty()) {
+            List<Criteria> fieldBlocks = new ArrayList<>();
+
+            concreteTypeFilters.forEach((field, types) -> {
+                fieldBlocks.add(new Criteria().orOperator(
+                    Criteria.where(field).in(types),
+                    Criteria.where(field).exists(false)
+                ));
+            });
+
+            criteria.add(new Criteria().andOperator(
+                fieldBlocks.toArray(new Criteria[0])
+            ));
+        }
+
+        return criteria;
     }
 
     /**

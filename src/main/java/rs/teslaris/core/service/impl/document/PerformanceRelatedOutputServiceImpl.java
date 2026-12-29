@@ -44,6 +44,7 @@ import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.core.util.functional.FunctionalUtil;
 import rs.teslaris.core.util.language.LanguageAbbreviations;
 import rs.teslaris.core.util.migration.MigrationContext;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 import rs.teslaris.core.util.restoration.RestorationSupport;
 import rs.teslaris.core.util.search.CollectionOperations;
 import rs.teslaris.core.util.search.ExpressionTransformer;
@@ -237,7 +238,7 @@ public class PerformanceRelatedOutputServiceImpl extends DocumentPublicationServ
 
     @Override
     @Transactional(readOnly = true)
-    public void reindexPerformanceRelatedOutputs() {
+    public void reindexPerformanceRelatedOutputs(ReindexResumeState resumeState) {
         // Super service does the initial deletion
 
         FunctionalUtil.processAllPages(
@@ -245,6 +246,10 @@ public class PerformanceRelatedOutputServiceImpl extends DocumentPublicationServ
             Sort.by(Sort.Direction.ASC, "id"),
             performanceRelatedOutputJPAService::findAll,
             performanceRelatedOutput -> {
+                if (resumeState.isIndexed(performanceRelatedOutput.getId())) {
+                    return;
+                }
+
                 var index = indexPerformanceRelatedOutput(performanceRelatedOutput,
                     new DocumentPublicationIndex());
                 applicationEventPublisher.publishEvent(new ReindexExternalIndicatorsEvent(index));

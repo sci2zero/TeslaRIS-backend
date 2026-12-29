@@ -37,6 +37,7 @@ import rs.teslaris.core.converter.person.PostalAddressConverter;
 import rs.teslaris.core.dto.person.ContactDTO;
 import rs.teslaris.core.indexmodel.OrganisationUnitIndex;
 import rs.teslaris.core.indexrepository.DocumentPublicationIndexRepository;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.document.DocumentContributionType;
 import rs.teslaris.core.model.document.PersonContribution;
@@ -177,6 +178,10 @@ public class RegistryBookServiceImpl extends JPAServiceImpl<RegistryBookEntry>
                 ThesisType.PHD_ART_PROJECT.equals(thesis.getThesisType()))) {
             throw new ThesisException(
                 "This functionality is only available for defended PHD theses and PHD art projects.");
+        }
+
+        if (!FlexibleDate.isFullDate(thesis.getThesisDefenceDate())) {
+            throw new ThesisException("fullDefenceDateRequiredForRegistryBookMessage");
         }
 
         newEntry.setThesis(thesisService.getThesisById(thesisId));
@@ -425,7 +430,9 @@ public class RegistryBookServiceImpl extends JPAServiceImpl<RegistryBookEntry>
         populateInstitutionInformation(phdThesis, prePopulatedData);
 
         prePopulatedData.setTitle(getTransliteratedContent(phdThesis.getTitle()));
-        prePopulatedData.setDefenceDate(phdThesis.getThesisDefenceDate());
+        prePopulatedData.setDefenceDate(
+            FlexibleDate.isFullDate(phdThesis.getThesisDefenceDate()) ?
+                FlexibleDate.toLocalDate(phdThesis.getThesisDefenceDate()) : null);
 
         return prePopulatedData;
     }
@@ -942,7 +949,10 @@ public class RegistryBookServiceImpl extends JPAServiceImpl<RegistryBookEntry>
                 var person = author.getPerson();
                 if (Objects.nonNull(person) && Objects.nonNull(person.getPersonalInfo())) {
                     var info = person.getPersonalInfo();
-                    dto.setLocalBirthDate(info.getLocalBirthDate());
+                    if (Objects.nonNull(info.getBirthDate()) &&
+                        Objects.nonNull(info.getBirthDate().getDay())) {
+                        dto.setLocalBirthDate(FlexibleDate.toLocalDate(info.getBirthDate()));
+                    }
                     dto.setPlaceOfBirth(info.getPlaceOfBrith());
                     dto.setPostalAddress(
                         PostalAddressConverter.toDto(info.getProfessionalPostalAddress()));

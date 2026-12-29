@@ -41,6 +41,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 import org.xml.sax.InputSource;
 import org.xml.sax.SAXException;
+import rs.teslaris.core.annotation.SdgBulkWrite;
 import rs.teslaris.core.model.oaipmh.common.OAIPMHResponse;
 import rs.teslaris.core.model.oaipmh.common.ResumptionToken;
 import rs.teslaris.core.model.oaipmh.event.Event;
@@ -83,6 +84,7 @@ public class OAIPMHMigratorImpl implements OAIPMHMigrator {
 
 
     @Override
+    @SdgBulkWrite
     public void harvest(DataSet requestDataSet, OAIPMHMigrationSource source, Integer userId) {
         String endpoint =
             constructOAIPMHEndpoint(requestDataSet.getStringValue(), source.getStringValue());

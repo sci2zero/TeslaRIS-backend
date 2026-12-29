@@ -17,6 +17,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.institution.OrganisationUnit;
 import rs.teslaris.core.model.person.Employment;
 import rs.teslaris.core.model.person.InvolvementType;
@@ -58,8 +59,8 @@ class OrganisationUnitAssociationCalculatorTest {
         return new Contribution(PERSON_ID, Set.of(), date(dateFrom), date(dateTo));
     }
 
-    private static LocalDate date(String value) {
-        return value == null ? null : LocalDate.parse(value);
+    private static FlexibleDate date(String value) {
+        return value == null ? null : new FlexibleDate(LocalDate.parse(value));
     }
 
     @BeforeEach
@@ -111,6 +112,26 @@ class OrganisationUnitAssociationCalculatorTest {
         // then
         assertThat(result.employmentDuringContribution()).containsExactlyInAnyOrder(30, 3);
         assertThat(result.currentEmployment()).isEmpty();
+    }
+
+    @Test
+    void shouldTreatPartialEmploymentEndAsEndOfThatPeriod() {
+        // given
+        var employment = employment(30, null, null);
+        employment.setDateFrom(new FlexibleDate(2019));
+        employment.setDateTo(new FlexibleDate(2021));
+        when(involvementRepository.findEmploymentsForPerson(PERSON_ID))
+            .thenReturn(List.of(employment));
+
+        // when
+        var during = calculator.calculate(List.of(),
+            List.of(contribution("2021-06-01", null)), null, null);
+        var after = calculator.calculate(List.of(),
+            List.of(contribution("2022-01-01", null)), null, null);
+
+        // then
+        assertThat(during.employmentDuringContribution()).containsExactly(30);
+        assertThat(after.employmentDuringContribution()).isEmpty();
     }
 
     @Test

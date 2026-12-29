@@ -8,12 +8,12 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.time.LocalDate;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.model.person.InvolvementType;
 import rs.teslaris.core.service.interfaces.commontypes.LanguageService;
 import rs.teslaris.core.service.interfaces.commontypes.LanguageTagService;
@@ -75,8 +75,8 @@ public class HydratorEmploymentExtractorTest {
         assertEquals("Test University", item.institution().name());
         assertNull(item.rejection());
         assertEquals(InvolvementType.EMPLOYED_AT, item.employment().getInvolvementType());
-        assertEquals(LocalDate.of(2010, 3, 1), item.employment().getDateFrom());
-        assertEquals(LocalDate.of(2015, 6, 30), item.employment().getDateTo());
+        assertEquals(new FlexibleDateDTO(2010, 3, null, null), item.employment().getDateFrom());
+        assertEquals(new FlexibleDateDTO(2015, 6, 30, null), item.employment().getDateTo());
         assertEquals("Test University",
             item.employment().getDisplayOrganisationUnit().getFirst().getContent());
         assertEquals("Test Researcher", item.employment().getRole().getFirst().getContent());

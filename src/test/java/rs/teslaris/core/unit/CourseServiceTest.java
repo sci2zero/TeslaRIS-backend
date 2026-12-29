@@ -20,11 +20,13 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.document.CourseDTO;
 import rs.teslaris.core.indexmodel.EventIndex;
 import rs.teslaris.core.indexrepository.DocumentPublicationIndexRepository;
 import rs.teslaris.core.indexrepository.EventIndexRepository;
 import rs.teslaris.core.model.commontypes.Country;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.document.Course;
 import rs.teslaris.core.repository.document.CourseRepository;
 import rs.teslaris.core.repository.document.EventRepository;
@@ -37,6 +39,7 @@ import rs.teslaris.core.service.interfaces.commontypes.MultilingualContentServic
 import rs.teslaris.core.service.interfaces.commontypes.SearchService;
 import rs.teslaris.core.service.interfaces.person.PersonContributionService;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 
 @SpringBootTest
 public class CourseServiceTest {
@@ -117,8 +120,8 @@ public class CourseServiceTest {
         dto.setNameAbbreviation(new ArrayList<>());
         dto.setPlace(new ArrayList<>());
         dto.setCountryId(1);
-        dto.setDateFrom(LocalDate.now());
-        dto.setDateTo(LocalDate.now());
+        dto.setDateFrom(FlexibleDateDTO.of(LocalDate.now()));
+        dto.setDateTo(FlexibleDateDTO.of(LocalDate.now()));
         dto.setContributions(new ArrayList<>());
 
         when(courseJPAService.save(any())).thenReturn(new Course());
@@ -137,8 +140,8 @@ public class CourseServiceTest {
         dto.setName(new ArrayList<>());
         dto.setNameAbbreviation(new ArrayList<>());
         dto.setPlace(new ArrayList<>());
-        dto.setDateFrom(LocalDate.now());
-        dto.setDateTo(LocalDate.now());
+        dto.setDateFrom(FlexibleDateDTO.of(LocalDate.now()));
+        dto.setDateTo(FlexibleDateDTO.of(LocalDate.now()));
         dto.setCountryId(1);
 
         when(courseJPAService.findOne(1)).thenReturn(course);
@@ -166,8 +169,8 @@ public class CourseServiceTest {
     void shouldReindexCourse() {
         var course = new Course();
         course.setId(1);
-        course.setDateFrom(LocalDate.now());
-        course.setDateTo(LocalDate.now());
+        course.setDateFrom(FlexibleDate.of(LocalDate.now()));
+        course.setDateTo(FlexibleDate.of(LocalDate.now()));
 
         when(courseJPAService.findOne(1)).thenReturn(course);
         when(eventIndexRepository.findByDatabaseId(1)).thenReturn(Optional.of(new EventIndex()));
@@ -180,14 +183,14 @@ public class CourseServiceTest {
     @Test
     void shouldReindexAllCourses() {
         var course1 = new Course();
-        course1.setDateFrom(LocalDate.now());
-        course1.setDateTo(LocalDate.now());
+        course1.setDateFrom(FlexibleDate.of(LocalDate.now()));
+        course1.setDateTo(FlexibleDate.of(LocalDate.now()));
 
         var page = new PageImpl<>(List.of(course1));
 
         when(courseJPAService.findAll(any(PageRequest.class))).thenReturn(page);
 
-        courseService.reindexCourses();
+        courseService.reindexCourses(ReindexResumeState.fresh());
 
         verify(courseJPAService, atLeastOnce()).findAll(any(PageRequest.class));
         verify(eventIndexRepository, atLeastOnce()).save(any());

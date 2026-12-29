@@ -226,11 +226,12 @@ public class DocumentConverter {
                 LocalDate.ofInstant(record.getDefendedOnDate().toInstant(), ZoneId.systemDefault());
             if (defenceDate.getYear() > 20000) {
                 if (Objects.nonNull(dto.getPublicReviewStartDate())) {
-                    dto.setThesisDefenceDate(LocalDate.of(dto.getPublicReviewStartDate().getYear(),
-                        defenceDate.getMonthValue(), defenceDate.getDayOfMonth()));
+                    dto.setThesisDefenceDate(FlexibleDateDTO.of(
+                        LocalDate.of(dto.getPublicReviewStartDate().getYear(),
+                            defenceDate.getMonthValue(), defenceDate.getDayOfMonth())));
                 }
             } else {
-                dto.setThesisDefenceDate(defenceDate);
+                dto.setThesisDefenceDate(FlexibleDateDTO.of(defenceDate));
             }
         }
 
@@ -239,11 +240,12 @@ public class DocumentConverter {
                 LocalDate.ofInstant(record.getAcceptedOnDate().toInstant(), ZoneId.systemDefault());
             if (acceptanceDate.getYear() > 20000) {
                 if (Objects.nonNull(dto.getThesisDefenceDate())) {
-                    dto.setTopicAcceptanceDate(LocalDate.of(dto.getThesisDefenceDate().getYear(),
-                        acceptanceDate.getMonthValue(), acceptanceDate.getDayOfMonth()));
+                    dto.setTopicAcceptanceDate(FlexibleDateDTO.of(
+                        LocalDate.of(dto.getThesisDefenceDate().year(),
+                            acceptanceDate.getMonthValue(), acceptanceDate.getDayOfMonth())));
                 }
             } else {
-                dto.setTopicAcceptanceDate(acceptanceDate);
+                dto.setTopicAcceptanceDate(FlexibleDateDTO.of(acceptanceDate));
             }
         }
 

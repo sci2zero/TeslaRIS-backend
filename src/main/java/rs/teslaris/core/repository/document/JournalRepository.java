@@ -1,5 +1,7 @@
 package rs.teslaris.core.repository.document;
 
+import java.util.Collection;
+import java.util.Date;
 import java.util.Optional;
 import java.util.Set;
 import org.springframework.data.domain.Page;
@@ -18,7 +20,9 @@ public interface JournalRepository extends JpaRepository<Journal, Integer> {
     boolean hasPublication(Integer journalId);
 
     @Modifying
-    @Query("UPDATE JournalPublication jp SET jp.deleted = true WHERE jp.journal.id = :journalId")
+    @Query("UPDATE JournalPublication jp SET jp.deleted = true, " +
+        "jp.lastModification = CURRENT_TIMESTAMP " +
+        "WHERE jp.journal.id = :journalId")
     void deleteAllPublicationsInJournal(Integer journalId);
 
     @Query(value = "SELECT *, 0 AS clazz_ FROM journals WHERE " +
@@ -26,10 +30,12 @@ public interface JournalRepository extends JpaRepository<Journal, Integer> {
     Optional<Journal> findByOldIdsContains(Integer oldId);
 
     @Query(value = "SELECT * FROM journals j WHERE " +
-        "(:allTime = TRUE OR j.last_modification >= CURRENT_TIMESTAMP - INTERVAL '1 DAY') " +
+        "(:allTime = TRUE OR j.last_modification >= :since " +
+        "OR j.id IN (:failedIds)) " +
         "ORDER BY j.id",
         nativeQuery = true)
-    Page<Journal> findAllModified(Pageable pageable, boolean allTime);
+    Page<Journal> findAllModified(Pageable pageable, boolean allTime, Date since,
+                                  Collection<Integer> failedIds);
 
     @Query("SELECT DISTINCT inst.id " +
         "FROM JournalPublication jp " +

@@ -11,7 +11,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import jakarta.validation.ValidationException;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -23,9 +22,11 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 import rs.teslaris.core.applicationevent.PersonContributionsChangeEvent;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.document.DocumentFileDTO;
 import rs.teslaris.core.dto.person.PersonNameDTO;
 import rs.teslaris.core.model.commontypes.ApproveStatus;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.document.AffiliationStatement;
 import rs.teslaris.core.model.document.DocumentFile;
 import rs.teslaris.core.model.institution.OrganisationUnit;
@@ -183,8 +184,8 @@ public class PersonResearchInfrastructureContributionServiceTest {
         institution.setId(3);
         var dto = dto(5);
         dto.setInstitutionIds(List.of(3));
-        dto.setDateFrom(LocalDate.of(2016, 1, 1));
-        dto.setDateTo(LocalDate.of(2018, 12, 31));
+        dto.setDateFrom(new FlexibleDateDTO(2016, 1, 1, null));
+        dto.setDateTo(new FlexibleDateDTO(2018, 12, 31, null));
         when(researchInfrastructureService.findOne(1)).thenReturn(researchInfrastructure(1));
         when(personService.findOne(5)).thenReturn(person(5));
         when(organisationUnitService.findOne(3)).thenReturn(institution);
@@ -200,7 +201,7 @@ public class PersonResearchInfrastructureContributionServiceTest {
             added.getContributionType());
         assertEquals(List.of(3), added.getInstitutionIds());
         assertEquals("Mrsulja", added.getPersonName().getLastname());
-        assertEquals(LocalDate.of(2016, 1, 1), added.getDateFrom());
+        assertEquals(new FlexibleDateDTO(2016, 1, 1, null), added.getDateFrom());
         var captor = ArgumentCaptor.forClass(PersonResearchInfrastructureContribution.class);
         verify(personResearchInfrastructureContributionRepository).save(captor.capture());
         assertEquals(ApproveStatus.APPROVED, captor.getValue().getApproveStatus());
@@ -245,8 +246,8 @@ public class PersonResearchInfrastructureContributionServiceTest {
     void shouldRejectContributionEndingBeforeItStarts() {
         // given
         var dto = dto(5);
-        dto.setDateFrom(LocalDate.of(2020, 1, 1));
-        dto.setDateTo(LocalDate.of(2019, 1, 1));
+        dto.setDateFrom(new FlexibleDateDTO(2020, 1, 1, null));
+        dto.setDateTo(new FlexibleDateDTO(2019, 1, 1, null));
         when(researchInfrastructureService.findOne(1)).thenReturn(researchInfrastructure(1));
 
         // when / then
@@ -310,8 +311,8 @@ public class PersonResearchInfrastructureContributionServiceTest {
     void shouldReadEndedContributions() {
         // given
         var contribution = contribution();
-        contribution.setDateFrom(LocalDate.of(2010, 1, 1));
-        contribution.setDateTo(LocalDate.of(2012, 1, 1));
+        contribution.setDateFrom(new FlexibleDate(2010, 1, 1));
+        contribution.setDateTo(new FlexibleDate(2012, 1, 1));
         when(personResearchInfrastructureContributionRepository
             .findAllByResearchInfrastructureIdOrderByOrderNumberAsc(1))
             .thenReturn(List.of(contribution));
@@ -321,7 +322,7 @@ public class PersonResearchInfrastructureContributionServiceTest {
 
         // then
         assertEquals(1, contributions.size());
-        assertEquals(LocalDate.of(2012, 1, 1), contributions.getFirst().getDateTo());
+        assertEquals(new FlexibleDateDTO(2012, 1, 1, null), contributions.getFirst().getDateTo());
     }
 
     @Test

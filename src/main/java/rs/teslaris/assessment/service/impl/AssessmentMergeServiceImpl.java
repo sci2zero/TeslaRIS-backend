@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import rs.teslaris.assessment.model.classification.EventAssessmentClassification;
 import rs.teslaris.assessment.model.classification.PublicationSeriesAssessmentClassification;
 import rs.teslaris.assessment.model.indicator.DocumentIndicator;
+import rs.teslaris.assessment.model.indicator.EntityIndicatorSource;
 import rs.teslaris.assessment.model.indicator.EventIndicator;
 import rs.teslaris.assessment.model.indicator.OrganisationUnitIndicator;
 import rs.teslaris.assessment.model.indicator.PersonIndicator;
@@ -26,6 +27,7 @@ import rs.teslaris.assessment.service.interfaces.AssessmentMergeService;
 import rs.teslaris.assessment.util.IndicatorMappingConfigurationLoader;
 import rs.teslaris.core.annotation.Traceable;
 import rs.teslaris.core.model.commontypes.AccessLevel;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.service.interfaces.document.BookSeriesService;
 import rs.teslaris.core.service.interfaces.document.DocumentPublicationService;
 import rs.teslaris.core.service.interfaces.document.EventLookupService;
@@ -79,10 +81,7 @@ public class AssessmentMergeServiceImpl implements AssessmentMergeService {
                         journalIndicator.getIndicator().getCode());
 
                 if (!isStatisticIndicator) {
-                    if (publicationSeriesIndicatorRepository.existsByPublicationSeriesIdAndSourceAndYearAndCategory(
-                        targetId, journalIndicator.getSource(), journalIndicator.getFromDate(),
-                        journalIndicator.getCategoryIdentifier(),
-                        journalIndicator.getIndicator().getCode()).isPresent()) {
+                    if (mergeIntoExistingIndicator(targetId, journalIndicator)) {
                         indicatorsToDelete.add(journalIndicator);
                         return;
                     }
@@ -134,8 +133,8 @@ public class AssessmentMergeServiceImpl implements AssessmentMergeService {
                         eventIndicator.getIndicator().getCode());
 
                 if (!isStatisticIndicator) {
-                    if (eventIndicatorRepository.existsByEventIdAndSourceAndYear(
-                        targetId, eventIndicator.getSource(), eventIndicator.getFromDate(),
+                    if (eventIndicatorRepository.existsByEventIdAndSourceAndDate(
+                        targetId, eventIndicator.getSource(), eventIndicator.getDateFrom(),
                         eventIndicator.getIndicator().getCode()).isPresent()) {
                         indicatorsToDelete.add(eventIndicator);
                         return;
@@ -273,11 +272,7 @@ public class AssessmentMergeServiceImpl implements AssessmentMergeService {
                         bookSeriesIndicator.getIndicator().getCode());
 
                 if (!isStatisticIndicator) {
-                    if (publicationSeriesIndicatorRepository.existsByPublicationSeriesIdAndSourceAndYearAndCategory(
-                        targetId, bookSeriesIndicator.getSource(),
-                        bookSeriesIndicator.getFromDate(),
-                        bookSeriesIndicator.getCategoryIdentifier(),
-                        bookSeriesIndicator.getIndicator().getCode()).isPresent()) {
+                    if (mergeIntoExistingIndicator(targetId, bookSeriesIndicator)) {
                         indicatorsToDelete.add(bookSeriesIndicator);
                         return;
                     }
@@ -292,6 +287,34 @@ public class AssessmentMergeServiceImpl implements AssessmentMergeService {
         );
 
         publicationSeriesIndicatorRepository.deleteAll(indicatorsToDelete);
+    }
+
+    private boolean mergeIntoExistingIndicator(Integer targetId,
+                                               PublicationSeriesIndicator indicator) {
+        if (EntityIndicatorSource.ERIH_PLUS.equals(indicator.getSource())) {
+            var existingIndicators =
+                publicationSeriesIndicatorRepository.findByPublicationSeriesIdAndSourceAndCategory(
+                    targetId, indicator.getSource(), indicator.getCategoryIdentifier(),
+                    indicator.getIndicator().getCode());
+
+            if (existingIndicators.isEmpty()) {
+                return false;
+            }
+
+            existingIndicators.forEach(existingIndicator -> {
+                if (FlexibleDate.compareByStart(indicator.getDateFrom(),
+                    existingIndicator.getDateFrom()) < 0) {
+                    existingIndicator.setDateFrom(FlexibleDate.copyOf(indicator.getDateFrom()));
+                    publicationSeriesIndicatorRepository.save(existingIndicator);
+                }
+            });
+
+            return true;
+        }
+
+        return publicationSeriesIndicatorRepository.existsByPublicationSeriesIdAndSourceAndYearAndCategory(
+            targetId, indicator.getSource(), FlexibleDate.getYearNumber(indicator.getDateFrom()),
+            indicator.getCategoryIdentifier(), indicator.getIndicator().getCode()).isPresent();
     }
 
     private <T> void processChunks(int sourceId,

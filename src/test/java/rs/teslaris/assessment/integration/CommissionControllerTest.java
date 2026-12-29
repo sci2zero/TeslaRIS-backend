@@ -4,7 +4,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,6 +13,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import rs.teslaris.assessment.dto.CommissionDTO;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.integration.BaseTest;
 
@@ -27,7 +27,8 @@ public class CommissionControllerTest extends BaseTest {
         var dummyMC = List.of(new MultilingualContentDTO(1, "EN", "Content", 1));
 
         return new CommissionDTO(null, dummyMC, List.of("source1", "source2"),
-            LocalDate.of(2023, 1, 1), LocalDate.of(2023, 12, 31), List.of(1),
+            new FlexibleDateDTO(2023, 1, 1, null), new FlexibleDateDTO(2023, 12, 31, null),
+            List.of(1),
             List.of(1, 2), List.of(1, 2), "load-mno", List.of("SOCIAL"), false, false);
     }
 

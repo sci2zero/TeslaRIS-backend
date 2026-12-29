@@ -27,6 +27,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import rs.teslaris.core.converter.commontypes.MultilingualContentConverter;
+import rs.teslaris.core.dto.funding.FundingAttributionDTO;
+import rs.teslaris.core.dto.funding.FundingDrillDownRowDTO;
 import rs.teslaris.core.dto.project.ProjectActivityDTO;
 import rs.teslaris.core.indexmodel.DocumentPublicationType;
 import rs.teslaris.core.indexrepository.DocumentPublicationIndexRepository;
@@ -35,9 +37,11 @@ import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.document.DocumentContributionType;
 import rs.teslaris.core.repository.person.InvolvementRepository;
 import rs.teslaris.core.repository.user.UserRepository;
+import rs.teslaris.core.service.interfaces.funding.FundingAttributionLookup;
 import rs.teslaris.core.service.interfaces.person.PersonService;
 import rs.teslaris.core.service.interfaces.project.ProjectActivityLookup;
 import rs.teslaris.core.util.functional.Pair;
+import rs.teslaris.core.util.funding.FundingAttributionCalculator;
 import rs.teslaris.core.util.project.ProjectActivityCalculator;
 import rs.teslaris.core.util.visibility.PublicVisibilityQueries;
 import rs.teslaris.reporting.dto.CommissionYearlyCounts;
@@ -66,6 +70,8 @@ public class PersonVisualizationDataServiceImpl implements PersonVisualizationDa
     private final DocumentPublicationIndexRepository documentPublicationIndexRepository;
 
     private final ProjectActivityLookup projectActivityLookup;
+
+    private final FundingAttributionLookup fundingAttributionLookup;
 
 
     @Override
@@ -619,5 +625,18 @@ public class PersonVisualizationDataServiceImpl implements PersonVisualizationDa
         return ProjectActivityCalculator.calculate(
             projectActivityLookup.findParticipationPeriodsForPerson(personId), startYear, endYear,
             LocalDate.now().getYear());
+    }
+
+    @Override
+    public FundingAttributionDTO getFundingAttribution(Integer personId, Integer startYear,
+                                                       Integer endYear) {
+        return FundingAttributionCalculator.calculate(
+            fundingAttributionLookup.findForPerson(personId), startYear, endYear);
+    }
+
+    @Override
+    public List<FundingDrillDownRowDTO> getFundingParts(Integer personId, Integer year) {
+        return fundingAttributionLookup.findDrillDownRows(FundingAttributionCalculator.partsForYear(
+            fundingAttributionLookup.findForPerson(personId), year));
     }
 }

@@ -10,13 +10,13 @@ import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.time.LocalDate;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.person.PersonNameDTO;
 import rs.teslaris.core.model.document.DocumentContributionType;
 import rs.teslaris.core.model.document.EventContributionType;
@@ -220,8 +220,8 @@ public class HydratorServiceConvertersTest {
         assertTrue(speakers.stream().allMatch(speaker ->
             EventContributionType.SPEAKER.equals(speaker.getEventContributionType()) &&
                 Boolean.TRUE.equals(speaker.getIsInvitedContributor()) &&
-                LocalDate.of(2019, 5, 14).equals(speaker.getDateFrom()) &&
-                LocalDate.of(2019, 5, 14).equals(speaker.getDateTo())));
+                new FlexibleDateDTO(2019, 5, 14, null).equals(speaker.getDateFrom()) &&
+                new FlexibleDateDTO(2019, 5, 14, null).equals(speaker.getDateTo())));
         assertEquals(OWNER_ID, speakers.getFirst().getPersonId());
         assertEquals(1, speakers.getFirst().getOrderNumber());
         assertEquals("Smith", speakers.get(1).getPersonName().getLastname());
@@ -269,8 +269,8 @@ public class HydratorServiceConvertersTest {
         // then
         assertEquals(1, speakers.size());
         assertEquals(OWNER_ID, speakers.getFirst().getPersonId());
-        assertEquals(LocalDate.of(2020, 2, 1), speakers.getFirst().getDateFrom());
-        assertEquals(LocalDate.of(2020, 2, 29), speakers.getFirst().getDateTo());
+        assertEquals(new FlexibleDateDTO(2020, 2, null, null), speakers.getFirst().getDateFrom());
+        assertEquals(new FlexibleDateDTO(2020, 2, null, null), speakers.getFirst().getDateTo());
         assertEquals(false, speakers.getFirst().getIsInvitedContributor());
     }
 

@@ -182,7 +182,7 @@ public class QualityAssessmentBackfillServiceTest {
     }
 
     @Test
-    public void shouldLeaveExistingAssessmentsAloneWhenRewriteIsNotRequested() {
+    public void shouldAssessOnlyMissingVersionsWhenRewriteIsNotRequested() {
         // given
         stubPersons(person(1));
 
@@ -194,9 +194,26 @@ public class QualityAssessmentBackfillServiceTest {
             List.of(QualityAssessmentTarget.PERSON), null, null, "PTCRIS", false);
 
         // then
-        verify(revisionService).createRevisionFromCurrentState(EntityType.PERSON.name(), 1,
+        verify(dataQualityService).assessLatestRevisionIfMissing(EntityType.PERSON.name(), 1,
             "PTCRIS");
-        verifyNoInteractions(dataQualityService);
+        verify(dataQualityService, never()).reassessLatestRevision(any(), any(), any());
+    }
+
+    @Test
+    public void shouldKeepScanningWhenAssessingAMissingVersionFails() {
+        // given
+        stubPersons(person(1), person(2));
+
+        when(dataQualityService.assessLatestRevisionIfMissing(EntityType.PERSON.name(), 1,
+            "PTCRIS")).thenThrow(new RuntimeException("broken"));
+
+        // when
+        qualityAssessmentBackfillService.performBackfill(
+            List.of(QualityAssessmentTarget.PERSON), null, null, "PTCRIS", false);
+
+        // then
+        verify(dataQualityService).assessLatestRevisionIfMissing(EntityType.PERSON.name(), 2,
+            "PTCRIS");
     }
 
     @Test

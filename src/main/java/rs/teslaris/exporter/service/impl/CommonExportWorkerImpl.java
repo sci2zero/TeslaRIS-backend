@@ -1,23 +1,26 @@
 package rs.teslaris.exporter.service.impl;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataAccessResourceFailureException;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
@@ -26,14 +29,26 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import rs.teslaris.exporter.model.common.BaseExportEntity;
+import rs.teslaris.exporter.model.common.CommonExportFailure;
+import rs.teslaris.exporter.model.common.CommonExportState;
+import rs.teslaris.exporter.model.common.CommonExportStatus;
 import rs.teslaris.exporter.model.common.ExportFunding;
 import rs.teslaris.exporter.model.common.ExportProject;
 import rs.teslaris.exporter.model.common.ExportPublicationType;
+import rs.teslaris.exporter.util.ModifiedEntitySource;
 
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class CommonExportWorkerImpl {
+
+    private static final Duration RUN_OVERLAP = Duration.ofHours(1);
+
+    private static final List<Integer> NO_IDS = List.of(-1);
+
+    private static final int MAX_STORED_FAILURES = 1000;
+
+    private static final int MAX_REASON_LENGTH = 500;
 
     private final MongoTemplate mongoTemplate;
 
@@ -47,48 +62,200 @@ public class CommonExportWorkerImpl {
     @Value("${mongo.unavailable-retry-after-seconds:300}")
     private long mongoUnavailableRetryAfterSeconds;
 
+    @Value("${export-to-common.failed-run-threshold:10}")
+    private int failedRunThreshold;
+
 
     @Transactional(propagation = Propagation.REQUIRED, readOnly = true)
     public <T, E> void exportEntities(
-        BiFunction<Pageable, Boolean, Page<T>> repositoryFunction,
+        ModifiedEntitySource<T> repositoryFunction,
         BiFunction<T, Boolean, E> converter,
         Class<E> exportClass,
         Function<T, Integer> idGetter,
         boolean allTime,
-        ExportPublicationType exportPublicationType
+        ExportPublicationType exportPublicationType,
+        String entityType
     ) {
-        int pageNumber = 0;
-        int chunkSize = 100;
-        boolean hasNextPage = true;
+        var runStart = new Date();
+        var state = Objects.requireNonNullElseGet(
+            mongoTemplate.findById(entityType, CommonExportState.class),
+            () -> new CommonExportState(entityType, null, new ArrayList<>()));
+        var exportAll = allTime || isFullExportNeeded(state);
+        var since = exportAll ? new Date(0) :
+            Date.from(state.getLastSuccessfulRun().toInstant().minus(RUN_OVERLAP));
+        var retriedIds = exportAll || state.getFailedIds().isEmpty() ? NO_IDS :
+            state.getFailedIds();
+        var previouslyFailedIds = Set.copyOf(state.getFailedIds());
+        var failureReasons = new TreeMap<Integer, String>();
+        var exportedCount = 0;
 
-        while (hasNextPage) {
-            List<T> chunk =
-                repositoryFunction.apply(PageRequest.of(pageNumber, chunkSize), allTime)
-                    .getContent();
+        saveRunStart(entityType, runStart, exportAll);
 
-            for (T entity : chunk) {
-                var query = new Query();
-                query.addCriteria(Criteria.where("database_id").is(idGetter.apply(entity)));
+        try {
+            int pageNumber = 0;
+            int chunkSize = 100;
+            boolean hasNextPage = true;
 
-                if (Objects.nonNull(exportPublicationType)) {
-                    query.addCriteria(Criteria.where("type").is(exportPublicationType.name()));
+            while (hasNextPage) {
+                List<T> chunk =
+                    repositoryFunction.findAllModified(PageRequest.of(pageNumber, chunkSize),
+                        exportAll, since, retriedIds).getContent();
+
+                for (T entity : chunk) {
+                    var databaseId = idGetter.apply(entity);
+
+                    try {
+                        exportEntity(entity, databaseId, converter, exportClass,
+                            exportPublicationType, previouslyFailedIds.contains(databaseId));
+                        exportedCount++;
+                    } catch (DataAccessResourceFailureException e) {
+                        throw e;
+                    } catch (Exception e) {
+                        failureReasons.put(databaseId, getReason(e));
+                        log.warn("Skipped {} with ID {}{} in common export. Reason: {}",
+                            exportClass.getSimpleName(), databaseId,
+                            Objects.nonNull(exportPublicationType) ?
+                                " (" + exportPublicationType.name() + ")" : "",
+                            e.getMessage(), e);
+                    }
                 }
 
-                var exportEntry = converter.apply(entity, true);
-
-                if (isTombstone(exportEntry) &&
-                    markExistingRecordDeleted(query, exportClass)) {
-                    continue;
-                }
-
-                var removalQuery = Query.of(query).limit(1);
-                mongoTemplate.remove(removalQuery, exportClass);
-                mongoTemplate.save(exportEntry);
+                pageNumber++;
+                hasNextPage = chunk.size() == chunkSize;
             }
-
-            pageNumber++;
-            hasNextPage = chunk.size() == chunkSize;
+        } catch (RuntimeException e) {
+            saveInterruptedRun(entityType, exportedCount, e);
+            throw e;
         }
+
+        saveFinishedRun(state, runStart, exportAll, exportedCount, failureReasons);
+    }
+
+    private <T, E> void exportEntity(T entity, Integer databaseId,
+                                     BiFunction<T, Boolean, E> converter, Class<E> exportClass,
+                                     ExportPublicationType exportPublicationType,
+                                     boolean previouslyFailed) {
+        var query = new Query();
+        query.addCriteria(Criteria.where("database_id").is(databaseId));
+
+        if (Objects.nonNull(exportPublicationType)) {
+            query.addCriteria(Criteria.where("type").is(exportPublicationType.name()));
+        }
+
+        var exportEntry = converter.apply(entity, true);
+
+        if (isTombstone(exportEntry) && markExistingRecordDeleted(query, exportClass)) {
+            return;
+        }
+
+        var removalQuery = Query.of(query).limit(1);
+        removalQuery.fields().include("last_updated");
+        var previousEntry = mongoTemplate.findAndRemove(removalQuery, exportClass);
+        setExportDate(exportEntry, previousEntry, previouslyFailed);
+        mongoTemplate.save(exportEntry);
+    }
+
+    private void setExportDate(Object exportEntry, Object previousEntry,
+                               boolean previouslyFailed) {
+        if (!(exportEntry instanceof BaseExportEntity exportEntity)) {
+            return;
+        }
+
+        if (previouslyFailed) {
+            exportEntity.setLastUpdated(new Date());
+            return;
+        }
+
+        // Harvesters must not see an older date than before.
+        if (previousEntry instanceof BaseExportEntity previousEntity &&
+            Objects.nonNull(previousEntity.getLastUpdated()) &&
+            (Objects.isNull(exportEntity.getLastUpdated()) ||
+                previousEntity.getLastUpdated().after(exportEntity.getLastUpdated()))) {
+            exportEntity.setLastUpdated(previousEntity.getLastUpdated());
+        }
+    }
+
+    private boolean isFullExportNeeded(CommonExportState state) {
+        var fullExportInterrupted = state.isFullExport() &&
+            (state.getStatus() == CommonExportStatus.RUNNING ||
+                Objects.nonNull(state.getRunError()));
+
+        return Objects.isNull(state.getLastSuccessfulRun()) || fullExportInterrupted ||
+            state.getFailedIds().size() > MAX_STORED_FAILURES;
+    }
+
+    private String getReason(Exception e) {
+        return StringUtils.abbreviate(
+            Objects.requireNonNullElse(e.getMessage(), e.getClass().getSimpleName()),
+            MAX_REASON_LENGTH);
+    }
+
+    private void saveRunStart(String entityType, Date runStart, boolean exportAll) {
+        var update = new Update()
+            .set("status", CommonExportStatus.RUNNING.name())
+            .set("started_at", runStart)
+            .set("full_export", exportAll)
+            .unset("finished_at")
+            .unset("run_error");
+
+        mongoTemplate.upsert(stateQuery(entityType), update, CommonExportState.class);
+    }
+
+    private void saveInterruptedRun(String entityType, int exportedCount, RuntimeException cause) {
+        var update = new Update()
+            .set("status", CommonExportStatus.FAILED.name())
+            .set("finished_at", new Date())
+            .set("exported_count", exportedCount)
+            .set("run_error", getReason(cause));
+
+        try {
+            mongoTemplate.updateFirst(stateQuery(entityType), update, CommonExportState.class);
+        } catch (DataAccessException e) {
+            log.warn("Unable to save the interrupted common export of {}. Reason: {}", entityType,
+                e.getMessage());
+        }
+    }
+
+    private Query stateQuery(String entityType) {
+        var query = new Query();
+        query.addCriteria(Criteria.where("_id").is(entityType));
+        return query;
+    }
+
+    private void saveFinishedRun(CommonExportState state, Date runStart, boolean exportAll,
+                                 int exportedCount, Map<Integer, String> failureReasons) {
+        var failedCount = failureReasons.size();
+        var failed = failedCount >= Math.max(failedRunThreshold, 1);
+
+        if (failed) {
+            log.error("Common export of {} failed, because {} records were skipped and the limit " +
+                    "is {}. The next run exports them again. Skipped IDs: {}",
+                state.getEntityType(), failedCount, failedRunThreshold, failureReasons.keySet());
+            state.setStatus(CommonExportStatus.FAILED);
+        } else {
+            state.setStatus(failedCount == 0 ? CommonExportStatus.SUCCESSFUL :
+                CommonExportStatus.SUCCESSFUL_WITH_FAILURES);
+            state.setLastSuccessfulRun(runStart);
+        }
+
+        var failingSince = new HashMap<Integer, Date>();
+        state.getFailures().forEach(
+            failure -> failingSince.put(failure.getDatabaseId(), failure.getFailingSince()));
+
+        state.setFailures(failureReasons.entrySet().stream()
+            .limit(MAX_STORED_FAILURES)
+            .map(failure -> new CommonExportFailure(failure.getKey(), failure.getValue(),
+                failingSince.getOrDefault(failure.getKey(), runStart)))
+            .toList());
+        state.setFailedIds(new ArrayList<>(failureReasons.keySet()));
+        state.setStartedAt(runStart);
+        state.setFinishedAt(new Date());
+        state.setFullExport(exportAll);
+        state.setExportedCount(exportedCount);
+        state.setFailedCount(failedCount);
+        state.setRunError(null);
+
+        mongoTemplate.save(state);
     }
 
     public long linkProjectFundings() {

@@ -5,9 +5,10 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.time.LocalDate;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.LanguageTag;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.document.DocumentFile;
@@ -56,8 +57,8 @@ public class OrganisationUnitResearchInfrastructureContributionConverterTest {
             OrganisationUnitResearchInfrastructureContributionType.OWNER);
         contribution.setContributionDescription(Set.of(content("Legal owner")));
         contribution.setOrderNumber(1);
-        contribution.setDateFrom(LocalDate.of(2016, 1, 1));
-        contribution.setDateTo(LocalDate.of(2018, 12, 31));
+        contribution.setDateFrom(new FlexibleDate(2016, 1, 1));
+        contribution.setDateTo(new FlexibleDate(2018, 12, 31));
         contribution.setUris(Set.of("https://example.org/owner"));
         contribution.setMainContributor(true);
         contribution.setFavorite(false);
@@ -75,8 +76,8 @@ public class OrganisationUnitResearchInfrastructureContributionConverterTest {
             dto.getContributionType());
         assertEquals("Legal owner", dto.getContributionDescription().getFirst().getContent());
         assertEquals(1, dto.getOrderNumber());
-        assertEquals(LocalDate.of(2016, 1, 1), dto.getDateFrom());
-        assertEquals(LocalDate.of(2018, 12, 31), dto.getDateTo());
+        assertEquals(new FlexibleDateDTO(2016, 1, 1, null), dto.getDateFrom());
+        assertEquals(new FlexibleDateDTO(2018, 12, 31, null), dto.getDateTo());
         assertEquals(Set.of("https://example.org/owner"), dto.getUris());
         assertTrue(dto.getIsMainContributor());
         assertFalse(dto.getFavorite());

@@ -10,6 +10,12 @@ import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import rs.teslaris.core.applicationevent.ProjectEventReindexingEvent;
 import rs.teslaris.core.indexmodel.EntityType;
+import rs.teslaris.core.util.reindex.ReindexResumeSupport;
+import rs.teslaris.project.indexmodel.funding.FundingApplicationIndex;
+import rs.teslaris.project.indexmodel.funding.FundingCallIndex;
+import rs.teslaris.project.indexmodel.funding.FundingIndex;
+import rs.teslaris.project.indexmodel.funding.FundingProgramIndex;
+import rs.teslaris.project.indexmodel.project.ProjectIndex;
 import rs.teslaris.project.service.interfaces.commontypes.ProjectReindexService;
 import rs.teslaris.project.service.interfaces.funding.FundingApplicationService;
 import rs.teslaris.project.service.interfaces.funding.FundingCallService;
@@ -32,29 +38,41 @@ public class ProjectReindexServiceImpl implements ProjectReindexService {
 
     private final ProjectService projectService;
 
+    private final ReindexResumeSupport reindexResumeSupport;
+
 
     @Override
-    public void reindexDatabase(List<EntityType> indexesToRepopulate) {
+    public void reindexDatabase(List<EntityType> indexesToRepopulate, boolean resume) {
         List<CompletableFuture<Void>> futures = new ArrayList<>();
 
         if (indexesToRepopulate.contains(EntityType.FUNDING_PROGRAM)) {
-            futures.add(fundingProgramService.reindexFundingPrograms());
+            futures.add(fundingProgramService.reindexFundingPrograms(
+                reindexResumeSupport.resolveState(resume, FundingProgramIndex.class,
+                    FundingProgramIndex::getDatabaseId)));
         }
 
         if (indexesToRepopulate.contains(EntityType.FUNDING_CALL)) {
-            futures.add(fundingCallService.reindexFundingCalls());
+            futures.add(fundingCallService.reindexFundingCalls(
+                reindexResumeSupport.resolveState(resume, FundingCallIndex.class,
+                    FundingCallIndex::getDatabaseId)));
         }
 
         if (indexesToRepopulate.contains(EntityType.FUNDING_APPLICATION)) {
-            futures.add(fundingApplicationService.reindexFundingApplications());
+            futures.add(fundingApplicationService.reindexFundingApplications(
+                reindexResumeSupport.resolveState(resume, FundingApplicationIndex.class,
+                    "database_id", FundingApplicationIndex::getDatabaseId)));
         }
 
         if (indexesToRepopulate.contains(EntityType.FUNDING)) {
-            futures.add(fundingService.reindexFunding());
+            futures.add(fundingService.reindexFunding(
+                reindexResumeSupport.resolveState(resume, FundingIndex.class,
+                    FundingIndex::getDatabaseId)));
         }
 
         if (indexesToRepopulate.contains(EntityType.PROJECT)) {
-            futures.add(projectService.reindexProject());
+            futures.add(projectService.reindexProject(
+                reindexResumeSupport.resolveState(resume, ProjectIndex.class,
+                    ProjectIndex::getDatabaseId)));
         }
 
         try {
@@ -68,6 +86,6 @@ public class ProjectReindexServiceImpl implements ProjectReindexService {
 
     @EventListener
     public void handleProjectEventReindexingEvent(ProjectEventReindexingEvent event) {
-        reindexDatabase(event.indexesToRepopulate());
+        reindexDatabase(event.indexesToRepopulate(), event.resume());
     }
 }

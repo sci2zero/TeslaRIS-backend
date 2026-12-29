@@ -44,6 +44,7 @@ import rs.teslaris.core.dto.person.PersonNameDTO;
 import rs.teslaris.core.indexmodel.OrganisationUnitIndex;
 import rs.teslaris.core.indexrepository.DocumentPublicationIndexRepository;
 import rs.teslaris.core.model.commontypes.Country;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.GeoLocation;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.document.AffiliationStatement;
@@ -189,7 +190,7 @@ class RegistryBookServiceTest {
             Set.of(new MultiLingualContent()));
         when(thesisService.getThesisById(1)).thenReturn(new Thesis() {{
             setThesisType(ThesisType.PHD_ART_PROJECT);
-            setThesisDefenceDate(LocalDate.of(2025, 6, 17));
+            setThesisDefenceDate(new FlexibleDate(2025, 6, 17));
         }});
 
         when(registryBookEntryRepository.save(any(RegistryBookEntry.class))).thenAnswer(
@@ -298,13 +299,13 @@ class RegistryBookServiceTest {
         // Given
         var thesis = new Thesis();
         thesis.setThesisType(ThesisType.PHD);
-        thesis.setThesisDefenceDate(LocalDate.of(2024, 6, 1));
+        thesis.setThesisDefenceDate(new FlexibleDate(2024, 6, 1));
 
         var author = new PersonDocumentContribution();
         author.setContributionType(DocumentContributionType.AUTHOR);
         var authorPerson = new Person();
         var personalInfo = new PersonalInfo();
-        personalInfo.setLocalBirthDate(LocalDate.of(1990, 1, 1));
+        personalInfo.setBirthDate(new FlexibleDate(1990, 1, 1));
         personalInfo.setPlaceOfBrith("Novi Sad");
         personalInfo.setProfessionalPostalAddress(new PostalAddress());
         personalInfo.setProfessionalContact(new Contact("email@example.com", "+381111111", "", ""));
@@ -346,6 +347,21 @@ class RegistryBookServiceTest {
         assertEquals("мр Ментор Презиме, ванр. проф.", result.getMentor());
         assertEquals("email@example.com", result.getContact().getContactEmail());
         assertEquals("+381111111", result.getContact().getPhoneNumber());
+        assertEquals(LocalDate.of(2024, 6, 1), result.getDefenceDate());
+    }
+
+    @Test
+    void shouldNotCreateRegistryBookEntryForPartialDefenceDate() {
+        when(thesisService.getThesisById(1)).thenReturn(new Thesis() {{
+            setThesisType(ThesisType.PHD);
+            setThesisDefenceDate(new FlexibleDate(2025, 6));
+        }});
+
+        var exception = assertThrows(ThesisException.class,
+            () -> registryBookService.createRegistryBookEntry(new RegistryBookEntryDTO(), 1));
+
+        assertEquals("fullDefenceDateRequiredForRegistryBookMessage", exception.getMessage());
+        verify(registryBookEntryRepository, never()).save(any());
     }
 
     @Test

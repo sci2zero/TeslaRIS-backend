@@ -11,6 +11,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import rs.teslaris.core.util.exceptionhandling.exception.FixatorPipelineAlreadyExistsException;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
+import rs.teslaris.core.util.exceptionhandling.exception.TypeNotAllowedException;
+import rs.teslaris.core.util.migration.MigrationEntityTypeCatalog;
 import rs.teslaris.revisioner.converter.DataQualityFixatorPipelineConverter;
 import rs.teslaris.revisioner.dto.DataQualityFixatorPipelineDTO;
 import rs.teslaris.revisioner.dto.FixatorSummaryDTO;
@@ -30,6 +32,8 @@ public class DataQualityFixatorServiceImpl implements DataQualityFixatorService 
     private final DataQualityFixatorPipelineRepository dataQualityFixatorPipelineRepository;
 
     private final DataQualityFixatorRegistry dataQualityFixatorRegistry;
+
+    private final MigrationEntityTypeCatalog migrationEntityTypeCatalog;
 
 
     @Override
@@ -62,6 +66,7 @@ public class DataQualityFixatorServiceImpl implements DataQualityFixatorService 
         assertFixatorsExist(pipeline.appliedFixators());
         assertProfileExists(pipeline.profileName());
         assertMigrationOrderIsFree(pipeline.migrationOrder(), pipeline.pipelineName());
+        assertMigratedTypesExist(pipeline.migratedTypeFilter());
 
         var newPipeline = new DataQualityFixatorPipeline();
         newPipeline.setVersion(1);
@@ -86,6 +91,7 @@ public class DataQualityFixatorServiceImpl implements DataQualityFixatorService 
         assertFixatorsExist(pipeline.appliedFixators());
         assertProfileExists(pipeline.profileName());
         assertMigrationOrderIsFree(pipeline.migrationOrder(), pipelineName);
+        assertMigratedTypesExist(pipeline.migratedTypeFilter());
 
         existingPipeline.setVersion(existingPipeline.getVersion() + 1);
         apply(existingPipeline, pipeline);
@@ -186,6 +192,16 @@ public class DataQualityFixatorServiceImpl implements DataQualityFixatorService 
         }
     }
 
+    private void assertMigratedTypesExist(List<String> migratedTypeFilter) {
+        if (Objects.isNull(migratedTypeFilter)) {
+            return;
+        }
+
+        if (!migrationEntityTypeCatalog.typeNames().containsAll(migratedTypeFilter)) {
+            throw new TypeNotAllowedException("invalidMigratedTypeMessage");
+        }
+    }
+
     private Integer nextMigrationOrder() {
         return dataQualityFixatorPipelineRepository
             .findTopByMigrationOrderNotNullOrderByMigrationOrderDesc()
@@ -227,6 +243,9 @@ public class DataQualityFixatorServiceImpl implements DataQualityFixatorService 
                 Objects.isNull(dto.migrationOrder())
                 ? nextMigrationOrder()
                 : dto.migrationOrder());
+        pipeline.setMigratedTypeFilter(
+            new ArrayList<>(Objects.requireNonNullElse(dto.migratedTypeFilter(),
+                List.<String>of())));
     }
 
     private DataQualityFixatorPipeline fromConfiguration(FixatorPipeline configuredPipeline) {
@@ -252,5 +271,8 @@ public class DataQualityFixatorServiceImpl implements DataQualityFixatorService 
         pipeline.setCreateVersionOnEveryStep(configuredPipeline.createVersionOnEveryStep());
         pipeline.setIsMandatoryAfterMigration(configuredPipeline.isMandatoryAfterMigration());
         pipeline.setMigrationOrder(configuredPipeline.migrationOrder());
+        pipeline.setMigratedTypeFilter(
+            new ArrayList<>(Objects.requireNonNullElse(configuredPipeline.migratedTypeFilter(),
+                List.of())));
     }
 }

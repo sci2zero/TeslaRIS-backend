@@ -39,6 +39,7 @@ import rs.teslaris.core.service.interfaces.person.PersonContributionService;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.core.util.functional.FunctionalUtil;
 import rs.teslaris.core.util.migration.MigrationContext;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 import rs.teslaris.core.util.visibility.PublicVisibility;
 
 @Service
@@ -216,13 +217,19 @@ public class ExhibitionServiceImpl extends EventServiceImpl implements Exhibitio
     @Override
     @Async("reindexExecutor")
     @Transactional(readOnly = true)
-    public CompletableFuture<Void> reindexExhibitions() {
+    public CompletableFuture<Void> reindexExhibitions(ReindexResumeState resumeState) {
         // Super service does the initial deletion
 
         FunctionalUtil.performBulkOperation(
             exhibitionJPAService::findAll,
             Sort.by(Sort.Direction.ASC, "id"),
-            (exhibition) -> indexExhibition(exhibition, new EventIndex())
+            (exhibition) -> {
+                if (resumeState.isIndexed(exhibition.getId())) {
+                    return;
+                }
+
+                indexExhibition(exhibition, new EventIndex());
+            }
         );
 
         return null;

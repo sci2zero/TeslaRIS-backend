@@ -17,6 +17,7 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Service;
+import rs.teslaris.core.annotation.SdgBulkWrite;
 import rs.teslaris.core.dto.document.DocumentDTO;
 import rs.teslaris.core.dto.document.DocumentIdentifierUpdateDTO;
 import rs.teslaris.core.dto.institution.OrganisationUnitWizardDTO;
@@ -313,6 +314,7 @@ public class OAIPMHLoaderImpl implements OAIPMHLoader {
     }
 
     @Override
+    @SdgBulkWrite
     public void loadRecordsAuto(DataSet requestDataSet, boolean performIndex,
                                 Integer userId) {
         int batchSize = 500;

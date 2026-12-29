@@ -1,7 +1,7 @@
 package rs.teslaris.assessment.dto;
 
-import java.time.LocalDate;
 import java.util.List;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
 
@@ -12,7 +12,7 @@ public record AssessmentRulebookResponseDTO(
 
     List<MultilingualContentDTO> description,
 
-    LocalDate issueDate,
+    FlexibleDateDTO issueDate,
 
     DocumentFileResponseDTO pdfFile,
 

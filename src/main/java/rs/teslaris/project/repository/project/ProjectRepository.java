@@ -1,6 +1,7 @@
 package rs.teslaris.project.repository.project;
 
 import java.util.Collection;
+import java.util.Date;
 import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -8,7 +9,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
-import rs.teslaris.core.dto.project.ProjectParticipationPeriodDTO;
 import rs.teslaris.project.model.project.Project;
 
 @Repository
@@ -30,9 +30,11 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
     boolean isCurrencyInUse(Integer currencyId);
 
     @Query(value = "SELECT * FROM projects p WHERE " +
-        "(:allTime = TRUE OR p.last_modification >= CURRENT_TIMESTAMP - INTERVAL '1 DAY') " +
+        "(:allTime = TRUE OR p.last_modification >= :since " +
+        "OR p.id IN (:failedIds)) " +
         "ORDER BY p.id", nativeQuery = true)
-    Page<Project> findAllModified(Pageable pageable, boolean allTime);
+    Page<Project> findAllModified(Pageable pageable, boolean allTime, Date since,
+                                  Collection<Integer> failedIds);
 
     @Query("SELECT p.id FROM Project p WHERE lower(p.nationalId) = lower(:nationalId) " +
         "ORDER BY p.id")
@@ -43,23 +45,6 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
         nativeQuery = true)
     List<Integer> findIdsByInternalIdentifier(String identifier);
 
-    @Query("SELECT new rs.teslaris.core.dto.project.ProjectParticipationPeriodDTO(" +
-        "p.id, p.dateFrom, p.dateTo, c.dateFrom, c.dateTo) " +
-        "FROM PersonProjectContribution c JOIN c.project p " +
-        "WHERE c.person.id = :personId AND p.dateFrom IS NOT NULL " +
-        "AND (:includeHidden = TRUE OR p.publicationCandidate IS NULL " +
-        "OR p.publicationCandidate = TRUE)")
-    List<ProjectParticipationPeriodDTO> findParticipationPeriodsForPerson(Integer personId,
-                                                                          boolean includeHidden);
-
-    @Query("SELECT new rs.teslaris.core.dto.project.ProjectParticipationPeriodDTO(" +
-        "p.id, p.dateFrom, p.dateTo, c.dateFrom, c.dateTo) " +
-        "FROM OrganisationUnitProjectContribution c JOIN c.project p " +
-        "WHERE c.organisationUnit.id IN :organisationUnitIds AND p.dateFrom IS NOT NULL " +
-        "AND (:includeHidden = TRUE OR p.publicationCandidate IS NULL " +
-        "OR p.publicationCandidate = TRUE)")
-    List<ProjectParticipationPeriodDTO> findParticipationPeriodsForOrganisationUnits(
-        Collection<Integer> organisationUnitIds, boolean includeHidden);
 
     // A bulk update skips @UpdateTimestamp, so the time is set here.
     @Modifying

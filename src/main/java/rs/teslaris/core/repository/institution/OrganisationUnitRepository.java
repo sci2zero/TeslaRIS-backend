@@ -1,5 +1,7 @@
 package rs.teslaris.core.repository.institution;
 
+import java.util.Collection;
+import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
@@ -96,14 +98,28 @@ public interface OrganisationUnitRepository extends JpaRepository<OrganisationUn
     boolean existsByTaxNumber(String taxNumber, Integer id);
 
     @Query(value = "SELECT * FROM organisation_units ou WHERE " +
-        "(:allTime = TRUE OR ou.last_modification >= CURRENT_TIMESTAMP - INTERVAL '1 DAY') AND " +
+        "(:allTime = TRUE OR ou.last_modification >= :since " +
+        "OR ou.id IN (:failedIds)) AND " +
         "ou.approve_status = 1 " +
         "ORDER BY ou.id",
         nativeQuery = true)
-    Page<OrganisationUnit> findAllModified(Pageable pageable, boolean allTime);
+    Page<OrganisationUnit> findAllModified(Pageable pageable, boolean allTime, Date since,
+                                           Collection<Integer> failedIds);
 
     @Query("SELECT t FROM Thesis t WHERE t.organisationUnit.id = :organisationUnitId")
     Page<Thesis> fetchAllThesesForOU(Integer organisationUnitId, Pageable pageable);
+
+    @Modifying
+    @Query("UPDATE Person p SET p.lastModification = CURRENT_TIMESTAMP " +
+        "WHERE p.id IN (SELECT i.personInvolved.id FROM Involvement i " +
+        "WHERE i.organisationUnit.id = :organisationUnitId)")
+    int markPersonsOfOrganisationUnitChanged(Integer organisationUnitId);
+
+    @Modifying
+    @Query("UPDATE OrganisationUnit ou SET ou.lastModification = CURRENT_TIMESTAMP " +
+        "WHERE ou.id IN (SELECT our.sourceOrganisationUnit.id FROM OrganisationUnitsRelation our " +
+        "WHERE our.targetOrganisationUnit.id = :organisationUnitId)")
+    int markSubUnitsOfOrganisationUnitChanged(Integer organisationUnitId);
 
     @Modifying
     @Query("UPDATE Involvement i SET i.deleted = true " +

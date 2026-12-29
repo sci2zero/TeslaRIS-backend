@@ -1,8 +1,8 @@
 package rs.teslaris.core.dto.document;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -11,10 +11,13 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import rs.teslaris.core.annotation.ValidDateRange;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.commontypes.ResearchAreaHierarchyDTO;
 import rs.teslaris.core.indexmodel.EventType;
 
+@ValidDateRange(from = "dateFrom", to = "dateTo")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -40,9 +43,11 @@ public class EventDTO {
     @NotNull(message = "You have to provide serial event information.")
     private Boolean serialEvent;
 
-    private LocalDate dateFrom;
+    @Valid
+    private FlexibleDateDTO dateFrom;
 
-    private LocalDate dateTo;
+    @Valid
+    private FlexibleDateDTO dateTo;
 
     @Positive(message = "Country ID must be a positive number")
     private Integer countryId;
@@ -54,6 +59,7 @@ public class EventDTO {
     private List<MultilingualContentDTO> displayOrganizer = new ArrayList<>();
 
     @NotNull(message = "You have to provide contribution list.")
+    @Valid
     private List<PersonEventContributionDTO> contributions = new ArrayList<>();
 
     private Set<String> uris;

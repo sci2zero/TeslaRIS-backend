@@ -9,18 +9,23 @@ import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.document.DocumentFileConverter;
 import rs.teslaris.core.dto.document.DocumentFileDTO;
 import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
 import rs.teslaris.core.dto.funding.FundingPartDTO;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.MonetaryAmount;
+import rs.teslaris.core.model.commontypes.SdgClassificationTarget;
 import rs.teslaris.core.model.document.AccessRights;
+import rs.teslaris.core.sdg.SdgTextChanges;
 import rs.teslaris.core.service.impl.JPAServiceImpl;
 import rs.teslaris.core.service.interfaces.commontypes.CurrencyService;
 import rs.teslaris.core.service.interfaces.commontypes.MultilingualContentService;
@@ -30,6 +35,8 @@ import rs.teslaris.core.service.interfaces.person.PersonService;
 import rs.teslaris.core.util.exceptionhandling.exception.DateRangeException;
 import rs.teslaris.core.util.exceptionhandling.exception.ReferenceConstraintException;
 import rs.teslaris.core.util.functional.FunctionalUtil;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
+import rs.teslaris.core.util.sdg.SdgGoalScoreUtil;
 import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.project.converter.funding.FundingApplicationConverter;
 import rs.teslaris.project.dto.funding.FundingApplicationDTO;
@@ -40,6 +47,7 @@ import rs.teslaris.project.model.funding.FundingCall;
 import rs.teslaris.project.model.funding.FundingPart;
 import rs.teslaris.project.repository.funding.FundingApplicationRepository;
 import rs.teslaris.project.repository.funding.FundingPartRepository;
+import rs.teslaris.project.sdg.ProjectSdgTextBuilders;
 import rs.teslaris.project.service.interfaces.funding.FundingApplicationService;
 import rs.teslaris.project.service.interfaces.funding.FundingCallService;
 import rs.teslaris.project.service.interfaces.funding.FundingService;
@@ -75,6 +83,8 @@ public class FundingApplicationServiceImpl extends JPAServiceImpl<FundingApplica
 
     private final PersonService personService;
 
+    private final ApplicationEventPublisher applicationEventPublisher;
+
     @Override
     protected JpaRepository<FundingApplication, Integer> getEntityRepository() {
         return fundingApplicationRepository;
@@ -99,6 +109,10 @@ public class FundingApplicationServiceImpl extends JPAServiceImpl<FundingApplica
         fundingApplicationIndexRepository.save(
             indexCommonFields(saved, new FundingApplicationIndex()));
 
+        SdgTextChanges.onSave(applicationEventPublisher,
+            SdgClassificationTarget.FUNDING_APPLICATION, saved, null,
+            ProjectSdgTextBuilders.forFundingApplication(saved));
+
         return saved;
     }
 
@@ -107,9 +121,14 @@ public class FundingApplicationServiceImpl extends JPAServiceImpl<FundingApplica
     public void updateFundingApplication(Integer fundingApplicationId,
                                          FundingApplicationDTO fundingApplicationDTO) {
         var applicationToUpdate = findOne(fundingApplicationId);
+        var sdgTextBefore = ProjectSdgTextBuilders.forFundingApplication(applicationToUpdate);
 
         clearCommonFields(applicationToUpdate);
         setCommonFields(applicationToUpdate, fundingApplicationDTO);
+
+        SdgTextChanges.onSave(applicationEventPublisher,
+            SdgClassificationTarget.FUNDING_APPLICATION, applicationToUpdate, sdgTextBefore,
+            ProjectSdgTextBuilders.forFundingApplication(applicationToUpdate));
 
         save(applicationToUpdate);
 
@@ -140,15 +159,23 @@ public class FundingApplicationServiceImpl extends JPAServiceImpl<FundingApplica
 
     @Override
     @Transactional(readOnly = true)
-    public CompletableFuture<Void> reindexFundingApplications() {
-        fundingApplicationIndexRepository.deleteAll();
+    public CompletableFuture<Void> reindexFundingApplications(ReindexResumeState resumeState) {
+        if (!resumeState.resume()) {
+            fundingApplicationIndexRepository.deleteAll();
+        }
 
         FunctionalUtil.processAllPages(
             100,
             Sort.by(Sort.Direction.ASC, "id"),
             this::findAll,
-            fundingApplication -> indexFundingApplication(fundingApplication,
-                new FundingApplicationIndex())
+            fundingApplication -> {
+                if (resumeState.isIndexed(fundingApplication.getId())) {
+                    return;
+                }
+
+                indexFundingApplication(fundingApplication,
+                    new FundingApplicationIndex());
+            }
         );
 
         return CompletableFuture.completedFuture(null);
@@ -255,6 +282,8 @@ public class FundingApplicationServiceImpl extends JPAServiceImpl<FundingApplica
             multilingualContentService.getMultilingualContent(dto.getDescription()));
         application.setResponseSummary(
             multilingualContentService.getMultilingualContent(dto.getResponseSummary()));
+        application.setSdgs(
+            SdgGoalScoreUtil.applyUserSelection(application.getSdgs(), dto.getSdgs()));
 
         if (Objects.nonNull(dto.getRequestedAmount()) &&
             Objects.nonNull(dto.getRequestedAmount().getCurrencyId())) {
@@ -268,12 +297,14 @@ public class FundingApplicationServiceImpl extends JPAServiceImpl<FundingApplica
             application.setRequestedAmount(null);
         }
 
-        application.setSubmissionDate(dto.getSubmissionDate());
-        application.setReviewDateFrom(dto.getReviewDateFrom());
-        application.setReviewDateTo(dto.getReviewDateTo());
-        application.setDecisionDate(dto.getDecisionDate());
+        application.setSubmissionDate(
+            FlexibleDateConverter.fromDTONullable(dto.getSubmissionDate()));
+        application.setReviewDateFrom(
+            FlexibleDateConverter.fromDTONullable(dto.getReviewDateFrom()));
+        application.setReviewDateTo(FlexibleDateConverter.fromDTONullable(dto.getReviewDateTo()));
+        application.setDecisionDate(FlexibleDateConverter.fromDTONullable(dto.getDecisionDate()));
         application.setRevisedProposalOrNextRoundDeadlineDate(
-            dto.getRevisedProposalOrNextRoundDeadlineDate());
+            FlexibleDateConverter.fromDTONullable(dto.getRevisedProposalOrNextRoundDeadlineDate()));
         application.setResult(dto.getResult());
 
         rebuildOtherFundingSources(application, dto);
@@ -300,40 +331,39 @@ public class FundingApplicationServiceImpl extends JPAServiceImpl<FundingApplica
     }
 
     private void validateDateChain(FundingApplicationDTO dto) {
-        var sub = dto.getSubmissionDate();
-        var revFrom = dto.getReviewDateFrom();
-        var revTo = dto.getReviewDateTo();
-        var dec = dto.getDecisionDate();
+        var sub = FlexibleDateConverter.fromDTONullable(dto.getSubmissionDate());
+        var revFrom = FlexibleDateConverter.fromDTONullable(dto.getReviewDateFrom());
+        var revTo = FlexibleDateConverter.fromDTONullable(dto.getReviewDateTo());
+        var dec = FlexibleDateConverter.fromDTONullable(dto.getDecisionDate());
 
-        if (Objects.nonNull(sub) && Objects.nonNull(revFrom) && revFrom.isBefore(sub)) {
+        if (!FlexibleDate.isRangeOrdered(sub, revFrom)) {
             throw new DateRangeException(
                 "Review start date must be on or after submission date.");
         }
-        if (Objects.nonNull(revFrom) && Objects.nonNull(revTo) && revTo.isBefore(revFrom)) {
+        if (!FlexibleDate.isRangeOrdered(revFrom, revTo)) {
             throw new DateRangeException(
                 "Review end date must be on or after review start date.");
         }
-        if (Objects.nonNull(revTo) && Objects.nonNull(dec) && dec.isBefore(revTo)) {
+        if (!FlexibleDate.isRangeOrdered(revTo, dec)) {
             throw new DateRangeException(
                 "Decision date must be on or after review end date.");
         }
-        if (Objects.nonNull(sub) && Objects.nonNull(dec) && dec.isBefore(sub)) {
+        if (!FlexibleDate.isRangeOrdered(sub, dec)) {
             throw new DateRangeException(
                 "Decision date must be on or after submission date.");
         }
     }
 
     private void validateSubmissionWithinCall(FundingApplicationDTO dto, FundingCall call) {
-        if (Objects.isNull(dto.getSubmissionDate())) {
+        var submission = FlexibleDateConverter.fromDTONullable(dto.getSubmissionDate());
+        if (Objects.isNull(submission)) {
             return;
         }
-        if (Objects.nonNull(call.getDateFrom()) &&
-            dto.getSubmissionDate().isBefore(call.getDateFrom())) {
+        if (!FlexibleDate.isRangeOrdered(call.getDateFrom(), submission)) {
             throw new DateRangeException(
                 "Submission date must be on or after funding call opening.");
         }
-        if (Objects.nonNull(call.getDateTo()) &&
-            dto.getSubmissionDate().isAfter(call.getDateTo())) {
+        if (!FlexibleDate.isRangeOrdered(submission, call.getDateTo())) {
             throw new DateRangeException(
                 "Submission date must be on or before funding call closing.");
         }
@@ -350,6 +380,7 @@ public class FundingApplicationServiceImpl extends JPAServiceImpl<FundingApplica
     private FundingApplicationIndex indexCommonFields(FundingApplication application,
                                                       FundingApplicationIndex index) {
         index.setDatabaseId(application.getId());
+        index.setSdgs(SdgGoalScoreUtil.goalNames(application.getSdgs()));
         index.setFundingCallId(application.getFundingCall().getId());
 
         indexFundingCallNameFields(application, index);
@@ -382,8 +413,10 @@ public class FundingApplicationServiceImpl extends JPAServiceImpl<FundingApplica
 
         indexDescriptionFields(application, index);
 
-        index.setSubmissionDate(application.getSubmissionDate());
-        index.setDecisionDate(application.getDecisionDate());
+        index.setSubmissionDate(FlexibleDate.toLocalDate(application.getSubmissionDate()));
+        index.setSubmissionDateDisplay(FlexibleDate.toISOString(application.getSubmissionDate()));
+        index.setDecisionDate(FlexibleDate.toLocalDate(application.getDecisionDate()));
+        index.setDecisionDateDisplay(FlexibleDate.toISOString(application.getDecisionDate()));
 
         if (Objects.nonNull(application.getResult())) {
             index.setResult(application.getResult().name());

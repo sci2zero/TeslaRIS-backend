@@ -15,9 +15,11 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.document.DocumentFileConverter;
 import rs.teslaris.core.dto.document.DocumentFileDTO;
 import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.MonetaryAmount;
 import rs.teslaris.core.model.document.AccessRights;
 import rs.teslaris.core.service.impl.JPAServiceImpl;
@@ -30,6 +32,7 @@ import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
 import rs.teslaris.core.util.exceptionhandling.exception.DateRangeException;
 import rs.teslaris.core.util.exceptionhandling.exception.ReferenceConstraintException;
 import rs.teslaris.core.util.functional.FunctionalUtil;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.project.converter.funding.FundingProgramConverter;
 import rs.teslaris.project.dto.funding.FundingProgramDTO;
@@ -162,14 +165,22 @@ public class FundingProgramServiceImpl extends JPAServiceImpl<FundingProgram>
 
     @Override
     @Transactional(readOnly = true)
-    public CompletableFuture<Void> reindexFundingPrograms() {
-        fundingProgramIndexRepository.deleteAll();
+    public CompletableFuture<Void> reindexFundingPrograms(ReindexResumeState resumeState) {
+        if (!resumeState.resume()) {
+            fundingProgramIndexRepository.deleteAll();
+        }
 
         FunctionalUtil.processAllPages(
             100,
             Sort.by(Sort.Direction.ASC, "id"),
             this::findAll,
-            fundingProgram -> indexFundingProgram(fundingProgram, new FundingProgramIndex())
+            fundingProgram -> {
+                if (resumeState.isIndexed(fundingProgram.getId())) {
+                    return;
+                }
+
+                indexFundingProgram(fundingProgram, new FundingProgramIndex());
+            }
         );
 
         return CompletableFuture.completedFuture(null);
@@ -184,9 +195,9 @@ public class FundingProgramServiceImpl extends JPAServiceImpl<FundingProgram>
 
     private void setCommonFields(FundingProgram fundingProgram,
                                  FundingProgramDTO fundingProgramDTO) {
-        if (Objects.nonNull(fundingProgramDTO.getDateFrom()) &&
-            Objects.nonNull(fundingProgramDTO.getDateTo()) &&
-            fundingProgramDTO.getDateTo().isBefore(fundingProgramDTO.getDateFrom())) {
+        if (!FlexibleDate.isRangeOrdered(
+            FlexibleDateConverter.fromDTONullable(fundingProgramDTO.getDateFrom()),
+            FlexibleDateConverter.fromDTONullable(fundingProgramDTO.getDateTo()))) {
             throw new DateRangeException(
                 "Funding program must opened before closing.");
         }
@@ -223,8 +234,10 @@ public class FundingProgramServiceImpl extends JPAServiceImpl<FundingProgram>
             fundingProgram.setTotalAmount(null);
         }
 
-        fundingProgram.setDateFrom(fundingProgramDTO.getDateFrom());
-        fundingProgram.setDateTo(fundingProgramDTO.getDateTo());
+        fundingProgram.setDateFrom(
+            FlexibleDateConverter.fromDTONullable(fundingProgramDTO.getDateFrom()));
+        fundingProgram.setDateTo(
+            FlexibleDateConverter.fromDTONullable(fundingProgramDTO.getDateTo()));
         fundingProgram.setUris(fundingProgramDTO.getUris());
         fundingProgram.setOaMandated(fundingProgramDTO.getOaMandated());
         fundingProgram.setOaMandateUrl(fundingProgramDTO.getOaMandateUrl());
@@ -266,13 +279,16 @@ public class FundingProgramServiceImpl extends JPAServiceImpl<FundingProgram>
         if (Objects.nonNull(fundingProgram.getFunder())) {
             indexFunderFields(fundingProgram, index);
         } else {
+            index.setFunderId(null);
             index.setFunderNameSrSortable("");
             index.setFunderNameOtherSortable("");
         }
 
         index.setDatabaseId(fundingProgram.getId());
-        index.setDateFrom(fundingProgram.getDateFrom());
-        index.setDateTo(fundingProgram.getDateTo());
+        index.setDateFrom(FlexibleDate.toLocalDate(fundingProgram.getDateFrom()));
+        index.setDateFromDisplay(FlexibleDate.toISOString(fundingProgram.getDateFrom()));
+        index.setDateTo(FlexibleDate.toLocalDateEnd(fundingProgram.getDateTo()));
+        index.setDateToDisplay(FlexibleDate.toISOString(fundingProgram.getDateTo()));
 
         if (Objects.nonNull(fundingProgram.getTotalAmount())) {
             index.setTotalAmount(fundingProgram.getTotalAmount().getAmount());

@@ -5,6 +5,7 @@ import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Service;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.dto.funding.FundingPartDTO;
 import rs.teslaris.core.dto.project.OrganisationUnitProjectContributionDTO;
 import rs.teslaris.core.model.commontypes.ApproveStatus;
@@ -13,6 +14,7 @@ import rs.teslaris.core.service.interfaces.commontypes.CurrencyService;
 import rs.teslaris.core.service.interfaces.commontypes.MultilingualContentService;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
 import rs.teslaris.core.service.interfaces.person.PersonService;
+import rs.teslaris.core.util.sdg.SdgGoalScoreUtil;
 import rs.teslaris.project.model.funding.FundingPart;
 import rs.teslaris.project.model.project.OrganisationUnitProjectContribution;
 import rs.teslaris.project.model.project.Project;
@@ -65,10 +67,11 @@ public class OrganisationUnitProjectContributionServiceImpl
         contribution.setContributionDescription(
             multilingualContentService.getMultilingualContent(
                 dto.getContributionDescription()));
+        contribution.setSdgs(SdgGoalScoreUtil.fromSubmitted(dto.getSdgs()));
         contribution.setOrderNumber(dto.getOrderNumber());
         contribution.setApproveStatus(ApproveStatus.APPROVED);
-        contribution.setDateFrom(dto.getDateFrom());
-        contribution.setDateTo(dto.getDateTo());
+        contribution.setDateFrom(FlexibleDateConverter.fromDTONullable(dto.getDateFrom()));
+        contribution.setDateTo(FlexibleDateConverter.fromDTONullable(dto.getDateTo()));
         contribution.setUris(dto.getUris());
         contribution.setMainContributor(
             Objects.requireNonNullElse(dto.getIsMainContributor(), false));

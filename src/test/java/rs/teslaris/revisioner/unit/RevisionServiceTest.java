@@ -380,7 +380,8 @@ public class RevisionServiceTest {
 
         try (var ignored = mockConfigurationLoader()) {
             // when
-            var recorded = revisionService.recordRevisionFromCurrentState(ENTITY_TYPE, 1, null, null);
+            var recorded =
+                revisionService.recordRevisionFromCurrentState(ENTITY_TYPE, 1, null, null);
 
             // then
             assertTrue(recorded);
@@ -412,7 +413,8 @@ public class RevisionServiceTest {
 
         try (var ignored = mockConfigurationLoader()) {
             // when
-            var recorded = revisionService.recordRevisionFromCurrentState(ENTITY_TYPE, 1, null, null);
+            var recorded =
+                revisionService.recordRevisionFromCurrentState(ENTITY_TYPE, 1, null, null);
 
             // then
             assertTrue(recorded);
@@ -446,7 +448,8 @@ public class RevisionServiceTest {
                 captor.getValue().getContentHash())));
 
             // when
-            var recorded = revisionService.recordRevisionFromCurrentState(ENTITY_TYPE, 1, null, null);
+            var recorded =
+                revisionService.recordRevisionFromCurrentState(ENTITY_TYPE, 1, null, null);
 
             // then
             assertFalse(recorded);

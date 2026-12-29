@@ -9,6 +9,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.commontypes.ProfilePhotoOrLogoDTO;
+import rs.teslaris.core.dto.commontypes.SdgGoalScoreDTO;
 import rs.teslaris.core.dto.person.BasicPersonDTO;
 import rs.teslaris.core.dto.person.ImportPersonDTO;
 import rs.teslaris.core.dto.person.PersonNameDTO;
@@ -24,6 +25,8 @@ import rs.teslaris.core.model.user.User;
 import rs.teslaris.core.service.interfaces.JPAService;
 import rs.teslaris.core.util.functional.Pair;
 import rs.teslaris.core.util.functional.Triple;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
+import rs.teslaris.core.util.visibility.VisibilityFilter;
 
 @Service
 public interface PersonService extends JPAService<Person> {
@@ -38,11 +41,21 @@ public interface PersonService extends JPAService<Person> {
                                                     boolean withoutInvolvements,
                                                     boolean withoutContributions);
 
+    Page<PersonIndex> findPeopleByNameAndEmployment(List<String> tokens, Pageable pageable,
+                                                    boolean strict, Integer institutionId,
+                                                    boolean onlyHarvestable,
+                                                    boolean withoutInvolvements,
+                                                    boolean withoutContributions,
+                                                    VisibilityFilter visibilityFilter);
+
     Page<PersonIndex> findPeopleForOrganisationUnit(Integer employmentInstitutionId,
                                                     List<String> tokens,
                                                     Pageable pageable, Boolean fetchAlumni);
 
     Page<PersonIndex> advancedSearch(List<String> tokens, Pageable pageable);
+
+    Page<PersonIndex> advancedSearch(List<String> tokens, Pageable pageable,
+                                     VisibilityFilter visibilityFilter);
 
     PersonIndex findPersonByImportIdentifier(String identifier);
 
@@ -72,6 +85,8 @@ public interface PersonService extends JPAService<Person> {
 
     void setPersonKeyword(List<MultilingualContentDTO> keyword, Integer personId);
 
+    void setPersonSdgs(List<SdgGoalScoreDTO> sdgs, Integer personId);
+
     void setPersonMainName(Integer personNameId, Integer personId);
 
     void updatePersonMainName(Integer personId, PersonNameDTO personNameDTO);
@@ -92,7 +107,7 @@ public interface PersonService extends JPAService<Person> {
 
     InvolvementDTO getLatestResearcherInvolvement(Integer personId);
 
-    CompletableFuture<Void> reindexPersons();
+    CompletableFuture<Void> reindexPersons(ReindexResumeState resumeState);
 
     PersonIndex indexPerson(Person savedPerson);
 

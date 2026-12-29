@@ -43,6 +43,7 @@ import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.core.util.signposting.FairSignpostingL1Utility;
 import rs.teslaris.core.util.signposting.FairSignpostingL2Utility;
 import rs.teslaris.core.util.signposting.LinksetFormat;
+import rs.teslaris.core.util.visibility.VisibilityFilter;
 
 @RestController
 @RequestMapping("/api/organisation-unit")
@@ -133,24 +134,26 @@ public class OrganisationUnitController {
         @RequestParam(required = false) Boolean onlyCrisClients,
         @RequestParam(required = false) Boolean onlyDlClients,
         @RequestParam(required = false) Boolean registryBookRelevant,
+        @ModelAttribute VisibilityFilter visibilityFilter,
         Pageable pageable) {
         StringUtil.sanitizeTokens(tokens);
         return organisationUnitService.searchOrganisationUnits(tokens, pageable,
             SearchRequestType.SIMPLE, personId, topLevelInstitutionId,
             onlyReturnOnesWhichCanHarvest, onlyIndependent, allowedThesisType, onlyCrisClients,
-            onlyDlClients, registryBookRelevant);
+            onlyDlClients, registryBookRelevant, visibilityFilter);
     }
 
     @GetMapping("/advanced-search")
     public Page<OrganisationUnitIndex> searchOrganisationUnitAdvanced(
         @RequestParam("tokens")
         @NotNull(message = "You have to provide a valid search input.") List<String> tokens,
+        @ModelAttribute VisibilityFilter visibilityFilter,
         Pageable pageable) {
         return organisationUnitService.searchOrganisationUnits(tokens, pageable,
             SearchRequestType.ADVANCED,
             null, null, null,
             null, null, null,
-            null, null);
+            null, null, visibilityFilter);
     }
 
     @PostMapping

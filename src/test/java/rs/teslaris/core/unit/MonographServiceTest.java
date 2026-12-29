@@ -70,6 +70,7 @@ import rs.teslaris.core.service.interfaces.document.PublisherService;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitTrustConfigurationService;
 import rs.teslaris.core.service.interfaces.person.PersonContributionService;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 
 @SpringBootTest
 public class MonographServiceTest {
@@ -384,7 +385,7 @@ public class MonographServiceTest {
         when(monographJPAService.findAll(any(PageRequest.class))).thenReturn(page1, page2);
 
         // When
-        monographService.reindexMonographs();
+        monographService.reindexMonographs(ReindexResumeState.fresh());
 
         // Then
         verify(monographJPAService, atLeastOnce()).findAll(any(PageRequest.class));

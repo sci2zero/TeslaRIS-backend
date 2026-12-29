@@ -3,7 +3,6 @@ package rs.teslaris.core.integration;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.MethodOrderer;
@@ -16,6 +15,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.person.PrizeDTO;
 
@@ -33,7 +33,7 @@ public class PrizeControllerTest extends BaseTest {
         var prizeDTO = new PrizeDTO();
         prizeDTO.setTitle(dummyMC);
         prizeDTO.setDescription(dummyMC);
-        prizeDTO.setDate(LocalDate.of(2020, 4, 12));
+        prizeDTO.setDateFrom(new FlexibleDateDTO(2020, 4, 12, null));
         prizeDTO.setResearchAreasId(Set.of(1));
 
         return prizeDTO;

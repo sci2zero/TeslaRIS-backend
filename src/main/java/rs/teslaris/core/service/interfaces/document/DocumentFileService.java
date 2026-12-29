@@ -16,6 +16,7 @@ import rs.teslaris.core.model.document.Document;
 import rs.teslaris.core.model.document.DocumentFile;
 import rs.teslaris.core.model.person.Person;
 import rs.teslaris.core.service.interfaces.JPAService;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 import rs.teslaris.core.util.search.SearchRequestType;
 
 @Service
@@ -58,7 +59,7 @@ public interface DocumentFileService extends JPAService<DocumentFile> {
 
     void deleteIndexes();
 
-    CompletableFuture<Void> reindexDocumentFiles();
+    CompletableFuture<Void> reindexDocumentFiles(ReindexResumeState resumeState);
 
     Integer findDocumentIdForFilename(String filename);
 

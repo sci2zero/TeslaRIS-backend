@@ -45,10 +45,12 @@ import rs.teslaris.core.util.exceptionhandling.exception.BookSeriesReferenceCons
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.core.util.functional.FunctionalUtil;
 import rs.teslaris.core.util.migration.MigrationContext;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.core.util.session.SessionUtil;
 import rs.teslaris.core.util.visibility.PublicVisibility;
 import rs.teslaris.core.util.visibility.PublicVisibilityQueries;
+import rs.teslaris.core.util.visibility.VisibilityFilter;
 
 @Service
 @Traceable
@@ -101,9 +103,11 @@ public class BookSeriesServiceImpl extends PublicationSeriesServiceImpl
     }
 
     @Override
-    public Page<BookSeriesIndex> searchBookSeries(List<String> tokens, Pageable pageable) {
+    public Page<BookSeriesIndex> searchBookSeries(List<String> tokens, Pageable pageable,
+                                                  VisibilityFilter visibilityFilter) {
         return searchService.runQuery(
-            PublicVisibilityQueries.restrictForAnonymous(buildSimpleSearchQuery(tokens)), pageable,
+            PublicVisibilityQueries.restrictForCurrentUser(buildSimpleSearchQuery(tokens),
+                visibilityFilter), pageable,
             BookSeriesIndex.class,
             "book_series");
     }
@@ -250,13 +254,21 @@ public class BookSeriesServiceImpl extends PublicationSeriesServiceImpl
     @Override
     @Async("reindexExecutor")
     @Transactional(readOnly = true)
-    public CompletableFuture<Void> reindexBookSeries() {
-        bookSeriesIndexRepository.deleteAll();
+    public CompletableFuture<Void> reindexBookSeries(ReindexResumeState resumeState) {
+        if (!resumeState.resume()) {
+            bookSeriesIndexRepository.deleteAll();
+        }
 
         FunctionalUtil.performBulkOperation(
             bookSeriesJPAService::findAll,
             Sort.by(Sort.Direction.ASC, "id"),
-            (bookSeries) -> indexBookSeries(bookSeries, new BookSeriesIndex())
+            (bookSeries) -> {
+                if (resumeState.isIndexed(bookSeries.getId())) {
+                    return;
+                }
+
+                indexBookSeries(bookSeries, new BookSeriesIndex());
+            }
         );
 
         return null;

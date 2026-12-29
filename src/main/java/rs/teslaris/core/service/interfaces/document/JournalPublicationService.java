@@ -9,6 +9,7 @@ import rs.teslaris.core.dto.document.JournalPublicationResponseDTO;
 import rs.teslaris.core.indexmodel.DocumentPublicationIndex;
 import rs.teslaris.core.indexmodel.DocumentPublicationType;
 import rs.teslaris.core.model.document.JournalPublication;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 
 @Service
 public interface JournalPublicationService {
@@ -30,7 +31,7 @@ public interface JournalPublicationService {
 
     void deleteJournalPublication(Integer journalPublicationId);
 
-    void reindexJournalPublications();
+    void reindexJournalPublications(ReindexResumeState resumeState);
 
     DocumentPublicationIndex indexJournalPublication(JournalPublication publication,
                                                      DocumentPublicationIndex index);

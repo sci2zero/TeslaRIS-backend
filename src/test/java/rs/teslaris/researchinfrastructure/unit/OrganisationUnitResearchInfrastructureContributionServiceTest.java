@@ -11,7 +11,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import jakarta.validation.ValidationException;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -21,6 +20,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.document.DocumentFileDTO;
 import rs.teslaris.core.model.commontypes.ApproveStatus;
@@ -128,7 +128,7 @@ public class OrganisationUnitResearchInfrastructureContributionServiceTest {
         // given
         var dto = dto(1);
         dto.setContactPersonId(5);
-        dto.setDateFrom(LocalDate.of(2016, 1, 1));
+        dto.setDateFrom(new FlexibleDateDTO(2016, 1, 1, null));
         var contactPerson = new Person();
         contactPerson.setId(5);
         when(researchInfrastructureService.findOne(1)).thenReturn(researchInfrastructure(1));
@@ -145,7 +145,7 @@ public class OrganisationUnitResearchInfrastructureContributionServiceTest {
         assertEquals(5, added.getContactPersonId());
         assertEquals(OrganisationUnitResearchInfrastructureContributionType.HOST,
             added.getContributionType());
-        assertEquals(LocalDate.of(2016, 1, 1), added.getDateFrom());
+        assertEquals(new FlexibleDateDTO(2016, 1, 1, null), added.getDateFrom());
         var captor =
             ArgumentCaptor.forClass(OrganisationUnitResearchInfrastructureContribution.class);
         verify(organisationUnitResearchInfrastructureContributionRepository)
@@ -199,8 +199,8 @@ public class OrganisationUnitResearchInfrastructureContributionServiceTest {
     void shouldRejectContributionEndingBeforeItStarts() {
         // given
         var dto = dto(1);
-        dto.setDateFrom(LocalDate.of(2020, 1, 1));
-        dto.setDateTo(LocalDate.of(2019, 1, 1));
+        dto.setDateFrom(new FlexibleDateDTO(2020, 1, 1, null));
+        dto.setDateTo(new FlexibleDateDTO(2019, 1, 1, null));
         when(researchInfrastructureService.findOne(1)).thenReturn(researchInfrastructure(1));
 
         // when / then

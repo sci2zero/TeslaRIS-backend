@@ -4,7 +4,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.time.LocalDate;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,6 +13,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import rs.teslaris.assessment.dto.indicator.EventIndicatorDTO;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.integration.BaseTest;
 
 @SpringBootTest
@@ -25,8 +25,8 @@ public class EntityIndicatorControllerTest extends BaseTest {
     private EventIndicatorDTO getTestPayload() {
         var dto = new EventIndicatorDTO();
         dto.setNumericValue(12d);
-        dto.setFromDate(LocalDate.of(2023, 11, 10));
-        dto.setToDate((LocalDate.of(2023, 12, 31)));
+        dto.setDateFrom(new FlexibleDateDTO(2023, 11, null, null));
+        dto.setDateTo(new FlexibleDateDTO(2023, null, null, null));
         dto.setIndicatorId(1);
         dto.setEventId(3);
 

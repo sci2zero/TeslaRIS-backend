@@ -1,10 +1,10 @@
 {
   "derivesPublicVisibility": true,
   "name": {
-    "sr": "PTCRIS upravljanje podacima",
-    "sr-cyr": "PTCRIS управљање подацима",
-    "en": "PTCRIS Data Governance",
-    "pt": "Governação de Dados PTCRIS"
+    "sr": "Dimenzije i metrike",
+    "sr-cyr": "Димензије и метрике",
+    "en": "Dimensions and metrics",
+    "pt": "Dimensões e métricas"
   },
   "minimumRequiredScore": 60.0,
   "dimensionDefinitions": {

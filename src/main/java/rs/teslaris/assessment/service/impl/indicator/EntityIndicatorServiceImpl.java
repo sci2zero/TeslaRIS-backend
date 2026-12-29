@@ -13,6 +13,7 @@ import rs.teslaris.assessment.model.indicator.EntityIndicatorSource;
 import rs.teslaris.assessment.repository.indicator.EntityIndicatorRepository;
 import rs.teslaris.assessment.service.interfaces.indicator.EntityIndicatorService;
 import rs.teslaris.assessment.service.interfaces.indicator.IndicatorService;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.document.DocumentFileConverter;
 import rs.teslaris.core.dto.document.DocumentFileDTO;
 import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
@@ -104,8 +105,10 @@ public class EntityIndicatorServiceImpl extends JPAServiceImpl<EntityIndicator> 
         entityIndicator.setNumericValue(entityIndicatorDTO.getNumericValue());
         entityIndicator.setBooleanValue(entityIndicatorDTO.getBooleanValue());
         entityIndicator.setTextualValue(entityIndicatorDTO.getTextualValue());
-        entityIndicator.setFromDate(entityIndicatorDTO.getFromDate());
-        entityIndicator.setToDate(entityIndicatorDTO.getToDate());
+        entityIndicator.setDateFrom(
+            FlexibleDateConverter.fromDTONullable(entityIndicatorDTO.getDateFrom()));
+        entityIndicator.setDateTo(
+            FlexibleDateConverter.fromDTONullable(entityIndicatorDTO.getDateTo()));
 
         entityIndicator.setIndicator(indicatorService.findOne(entityIndicatorDTO.getIndicatorId()));
     }

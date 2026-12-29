@@ -23,7 +23,8 @@ public interface PersonResearchInfrastructureContributionRepository
     @Query("SELECT c FROM PersonResearchInfrastructureContribution c " +
         "JOIN c.researchInfrastructure ri " +
         "WHERE c.person.id = :personId AND ri.deleted = false " +
-        "ORDER BY c.dateFrom DESC NULLS LAST, c.id DESC")
+        "ORDER BY c.dateFrom.year DESC NULLS LAST, COALESCE(c.dateFrom.month, 1) DESC, " +
+        "COALESCE(c.dateFrom.day, 1) DESC, c.id DESC")
     List<PersonResearchInfrastructureContribution> findAllForPerson(Integer personId);
 
     List<PersonResearchInfrastructureContribution>

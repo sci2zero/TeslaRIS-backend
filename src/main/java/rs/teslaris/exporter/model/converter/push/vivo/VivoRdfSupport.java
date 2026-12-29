@@ -4,7 +4,6 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -26,6 +25,7 @@ import org.apache.jena.vocabulary.RDFS;
 import org.springframework.context.MessageSource;
 import org.springframework.context.NoSuchMessageException;
 import org.springframework.core.io.ClassPathResource;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.person.DegreeType;
 import rs.teslaris.core.util.persistence.IdentifierUtil;
 import rs.teslaris.core.util.search.StringUtil;
@@ -288,21 +288,13 @@ public final class VivoRdfSupport {
         }
     }
 
-    public static Resource addDateTimeValue(Model model, String uri, LocalDate date) {
-        var value = model.createResource(uri);
-        value.addProperty(RDF.type, model.createResource(VIVO + "DateTimeValue"));
-        value.addProperty(model.createProperty(VIVO + "dateTime"),
-            model.createTypedLiteral(date + DAY_TIME, XSDDatatype.XSDdateTime));
-        value.addProperty(model.createProperty(VIVO + "dateTimePrecision"),
-            model.createResource(VIVO + "yearMonthDayPrecision"));
-        return value;
-    }
-
-    // Adds a vivo:DateTimeInterval node "{uri}-interval" with start and end values, day
-    // precision. Adds nothing when both dates are null.
     public static void addDateTimeInterval(Model model, Resource subject, String uri,
-                                           LocalDate start, LocalDate end) {
-        if (Objects.isNull(start) && Objects.isNull(end)) {
+                                           FlexibleDate start, FlexibleDate end) {
+        var startValue = addPartialDateTimeValue(model, uri + "-start",
+            FlexibleDate.toISOString(start));
+        var endValue = addPartialDateTimeValue(model, uri + "-end", FlexibleDate.toISOString(end));
+
+        if (Objects.isNull(startValue) && Objects.isNull(endValue)) {
             return;
         }
 
@@ -310,13 +302,11 @@ public final class VivoRdfSupport {
         interval.addProperty(RDF.type, model.createResource(VIVO + "DateTimeInterval"));
         subject.addProperty(model.createProperty(VIVO + "dateTimeInterval"), interval);
 
-        if (Objects.nonNull(start)) {
-            interval.addProperty(model.createProperty(VIVO + "start"),
-                addDateTimeValue(model, uri + "-start", start));
+        if (Objects.nonNull(startValue)) {
+            interval.addProperty(model.createProperty(VIVO + "start"), startValue);
         }
-        if (Objects.nonNull(end)) {
-            interval.addProperty(model.createProperty(VIVO + "end"),
-                addDateTimeValue(model, uri + "-end", end));
+        if (Objects.nonNull(endValue)) {
+            interval.addProperty(model.createProperty(VIVO + "end"), endValue);
         }
     }
 

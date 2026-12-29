@@ -1,6 +1,5 @@
 package rs.teslaris.migrator.converter.hydrator;
 
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -10,6 +9,7 @@ import java.util.Objects;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MonetaryAmountDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.funding.FundingDTO;
@@ -114,12 +114,14 @@ public class HydratorCvFundingExtractor
                 .map(MultilingualContentDTO::new)
                 .toList()));
             try {
-                project.setDateFrom(conversionUtil.localDate(funding.startDate()));
-                project.setDateTo(conversionUtil.localDate(funding.endDate()));
+                project.setDateFrom(conversionUtil.validatedFlexibleDate(funding.startDate()));
+                project.setDateTo(conversionUtil.validatedFlexibleDate(funding.endDate()));
                 fundingDTO.setDateFrom(project.getDateFrom());
                 fundingDTO.setDateTo(project.getDateTo());
-                owner.setDateFrom(conversionUtil.localDate(funding.startDateParticipation()));
-                owner.setDateTo(conversionUtil.localDate(funding.endDateParticipation()));
+                owner.setDateFrom(
+                    conversionUtil.validatedFlexibleDate(funding.startDateParticipation()));
+                owner.setDateTo(
+                    conversionUtil.validatedFlexibleDate(funding.endDateParticipation()));
                 fundingDTO.setDateAwarded(yearAwarded(funding.yearAwarded()));
                 fundingDTO.setAmount(amount(key, funding.totalAmount()));
             } catch (InvalidSourceValueException e) {
@@ -322,7 +324,7 @@ public class HydratorCvFundingExtractor
     }
 
     // The source keeps only the year; a non-numeric year is rejected, not guessed
-    private LocalDate yearAwarded(String yearAwarded) {
+    private FlexibleDateDTO yearAwarded(String yearAwarded) {
         if (!StringUtil.valueExists(yearAwarded)) {
             return null;
         }
@@ -332,7 +334,7 @@ public class HydratorCvFundingExtractor
             throw new InvalidSourceValueException("invalid year awarded '" + yearAwarded + "'");
         }
 
-        return LocalDate.of(year, 1, 1);
+        return new FlexibleDateDTO(year, null, null, null);
     }
 
     // No crosswalk rule; currency is resolved by code at creation time

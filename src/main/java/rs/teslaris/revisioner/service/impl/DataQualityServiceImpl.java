@@ -21,6 +21,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.function.BinaryOperator;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -64,6 +67,7 @@ import rs.teslaris.revisioner.dto.RelatedQualityDTO;
 import rs.teslaris.revisioner.indexmodel.DataQualityAssessmentIndex;
 import rs.teslaris.revisioner.indexrepository.DataQualityAssessmentIndexRepository;
 import rs.teslaris.revisioner.model.DataQualityAssessmentEvent;
+import rs.teslaris.revisioner.model.EntityRevision;
 import rs.teslaris.revisioner.model.qualityassessment.ConstraintEvaluationResult;
 import rs.teslaris.revisioner.model.qualityassessment.DataQualityAssessment;
 import rs.teslaris.revisioner.model.qualityassessment.IssueSeverity;
@@ -76,6 +80,7 @@ import rs.teslaris.revisioner.util.dataquality.DataQualityAggregator;
 import rs.teslaris.revisioner.util.dataquality.DataQualityAssessmentConfigurationLoader;
 import rs.teslaris.revisioner.util.dataquality.IssueCursor;
 import rs.teslaris.revisioner.util.dataquality.PointInTimeQueries;
+import rs.teslaris.revisioner.util.dataquality.ProfileVersionComparator;
 import rs.teslaris.revisioner.util.dataquality.RelatedEntityType;
 
 @Service
@@ -160,6 +165,23 @@ public class DataQualityServiceImpl implements DataQualityService {
 
     private final MessageSource messageSource;
 
+    /**
+     * A revision keeps the assessments of earlier profile versions, while a reader of its current
+     * quality expects one assessment per profile.
+     */
+    private static List<DataQualityAssessment> newestPerProfile(EntityRevision revision) {
+        var byAge = Comparator
+            .comparing(DataQualityAssessment::getProfileVersion, ProfileVersionComparator.INSTANCE)
+            .thenComparing(DataQualityAssessment::getFinishedAt);
+
+        return List.copyOf(revision.getAssessments().stream()
+            .collect(Collectors.toMap(
+                assessment -> assessment.getProfileName().toLowerCase(),
+                Function.identity(),
+                BinaryOperator.maxBy(byAge),
+                TreeMap::new))
+            .values());
+    }
 
     @Override
     @Transactional(readOnly = true)
@@ -174,7 +196,7 @@ public class DataQualityServiceImpl implements DataQualityService {
 
         var qualityReport = new ArrayList<QualityReportResponseDTO>();
 
-        entityRevision.get().getAssessments().forEach(assessment -> {
+        newestPerProfile(entityRevision.get()).forEach(assessment -> {
             List<Pair<IssueSeverity, List<MultilingualContentDTO>>> assessmentReport =
                 new ArrayList<>();
 
@@ -224,8 +246,7 @@ public class DataQualityServiceImpl implements DataQualityService {
                 "No data quality assessment found for " + entityType + " with ID " + entityId +
                     "."));
 
-        return entityRevision.getAssessments().stream()
-            .sorted(Comparator.comparing(DataQualityAssessment::getProfileName))
+        return newestPerProfile(entityRevision).stream()
             .map(DataQualityAssessmentConverter::toDTO)
             .toList();
     }
@@ -243,8 +264,7 @@ public class DataQualityServiceImpl implements DataQualityService {
                 String.format("Revision %d.%d of %s with ID %d does not exist.",
                     majorVersion, minorVersion, entityType, entityId)));
 
-        return entityRevision.getAssessments().stream()
-            .sorted(Comparator.comparing(DataQualityAssessment::getProfileName))
+        return newestPerProfile(entityRevision).stream()
             .map(DataQualityAssessmentConverter::toDTO)
             .toList();
     }
@@ -256,8 +276,7 @@ public class DataQualityServiceImpl implements DataQualityService {
         var latestRevision = entityRevisionRepository
             .findTopByEntityTypeAndEntityIdOrderByRevisionTimestampDesc(entityType, entityId);
 
-        return latestRevision.map(entityRevision -> entityRevision.getAssessments().stream()
-            .sorted(Comparator.comparing(DataQualityAssessment::getProfileName))
+        return latestRevision.map(entityRevision -> newestPerProfile(entityRevision).stream()
             .map(assessment -> new ProfileRelatedQualityDTO(
                 assessment.getProfileName(),
                 assessment.getProfileVersion(),
@@ -1289,6 +1308,40 @@ public class DataQualityServiceImpl implements DataQualityService {
         log.info("Dropped assessments of revision {}.{} of entity '{}' (ID={}), reassessment " +
                 "scheduled.", revision.getMajorVersion(), revision.getMinorVersion(), entityType,
             entityId);
+
+        return true;
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public boolean assessLatestRevisionIfMissing(String entityType, Integer entityId,
+                                                 @Nullable String profileName) {
+        var latestRevision = entityRevisionRepository
+            .findTopByEntityTypeAndEntityIdOrderByRevisionTimestampDesc(entityType, entityId);
+
+        if (latestRevision.isEmpty()) {
+            return false;
+        }
+
+        var revision = latestRevision.get();
+
+        var assessmentMissing =
+            DataQualityAssessmentConfigurationLoader.listAvailableProfiles().stream()
+                .filter(profile -> Objects.isNull(profileName) ||
+                    profile.equalsIgnoreCase(profileName))
+                .anyMatch(profile -> !revision.hasAssessment(profile,
+                    DataQualityAssessmentConfigurationLoader.getLatestProfileVersion(profile)));
+
+        if (!assessmentMissing) {
+            return false;
+        }
+
+        applicationEventPublisher.publishEvent(new DataQualityAssessmentEvent(
+            revision, CompressionUtil.decompress(revision.getCompressedContent()), profileName,
+            null, true));
+
+        log.info("Scheduled missing assessments of revision {}.{} of entity '{}' (ID={}).",
+            revision.getMajorVersion(), revision.getMinorVersion(), entityType, entityId);
 
         return true;
     }

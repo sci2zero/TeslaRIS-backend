@@ -49,6 +49,7 @@ import rs.teslaris.core.dto.person.PersonResponseDTO;
 import rs.teslaris.core.indexmodel.DocumentPublicationIndex;
 import rs.teslaris.core.indexmodel.DocumentPublicationType;
 import rs.teslaris.core.indexrepository.DocumentPublicationIndexRepository;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.document.Conference;
 import rs.teslaris.core.model.document.Journal;
 import rs.teslaris.core.model.document.JournalPublication;
@@ -1072,7 +1073,7 @@ public class CommonLoaderTest {
         createdProceedings.setId(1);
         var event = new Conference();
         event.setId(1);
-        event.setDateFrom(LocalDate.of(2005, 3, 12));
+        event.setDateFrom(FlexibleDate.of(LocalDate.of(2005, 3, 12)));
         when(conferenceService.createConference(any(), any())).thenReturn(event);
         when(proceedingsService.createProceedings(any(), anyBoolean())).thenReturn(
             createdProceedings);
@@ -1112,7 +1113,7 @@ public class CommonLoaderTest {
         createdProceedings.setId(1);
         var event = new Conference();
         event.setId(1);
-        event.setDateFrom(LocalDate.of(2000, 9, 12));
+        event.setDateFrom(FlexibleDate.of(LocalDate.of(2000, 9, 12)));
         when(conferenceService.createConference(any(), any())).thenReturn(event);
         when(proceedingsService.createProceedings(any(), anyBoolean())).thenReturn(
             createdProceedings);

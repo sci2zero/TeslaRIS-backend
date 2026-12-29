@@ -208,6 +208,12 @@ public class DocumentPublicationIndex implements ExternallyEnrichable, PubliclyV
     @Field(type = FieldType.Date, name = "thesis_defence_date", store = true)
     private LocalDate thesisDefenceDate;
 
+    @Field(type = FieldType.Date, name = "topic_acceptance_date_end", store = true)
+    private LocalDate topicAcceptanceDateEnd;
+
+    @Field(type = FieldType.Date, name = "thesis_defence_date_end", store = true)
+    private LocalDate thesisDefenceDateEnd;
+
     @Field(type = FieldType.Date, name = "public_review_start_dates", store = true)
     private List<LocalDate> publicReviewStartDates = new ArrayList<>();
 
@@ -312,4 +318,7 @@ public class DocumentPublicationIndex implements ExternallyEnrichable, PubliclyV
 
     @Field(type = FieldType.Boolean, name = "is_publicly_visible", store = true)
     private Boolean isPubliclyVisible = true;
+
+    @Field(type = FieldType.Keyword, name = "sdgs", store = true)
+    private List<String> sdgs = new ArrayList<>();
 }

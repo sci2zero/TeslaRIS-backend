@@ -409,7 +409,7 @@ public class RoCrateConverter {
         person.getInvolvements().stream().filter(i ->
                 (i.getInvolvementType().equals(InvolvementType.EMPLOYED_AT) ||
                     i.getInvolvementType().equals(InvolvementType.HIRED_BY)) &&
-                    (Objects.isNull(i.getDateTo()) || i.getDateTo().isAfter(LocalDate.now())))
+                    FlexibleDate.endsAfter(i.getDateTo(), LocalDate.now()))
             .forEach(employment -> {
                 if (Objects.isNull(employment.getOrganisationUnit())) {
                     personMetadata.getAffiliations().add(new ContextualEntity(
@@ -547,8 +547,8 @@ public class RoCrateConverter {
 
         event.setName(
             StringUtil.getStringContent(conference.getName(), DEFAULT_RO_CRATE_LANGUAGE));
-        event.setStartDate(conference.getDateFrom());
-        event.setEndDate(conference.getDateTo());
+        event.setStartDate(FlexibleDate.toLocalDate(conference.getDateFrom()));
+        event.setEndDate(FlexibleDate.toLocalDateEnd(conference.getDateTo()));
 
         if (Objects.nonNull(conference.getCountry())) {
             event.setLocation(

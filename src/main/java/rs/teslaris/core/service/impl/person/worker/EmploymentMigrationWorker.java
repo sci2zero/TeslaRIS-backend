@@ -25,6 +25,7 @@ import rs.teslaris.core.dto.person.involvement.EmploymentMigrationDTO;
 import rs.teslaris.core.dto.person.involvement.ExtraEmploymentMigrationDTO;
 import rs.teslaris.core.indexrepository.PersonIndexRepository;
 import rs.teslaris.core.model.commontypes.ApproveStatus;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.institution.OrganisationUnit;
 import rs.teslaris.core.model.person.Employment;
 import rs.teslaris.core.model.person.EmploymentPosition;
@@ -148,7 +149,7 @@ public class EmploymentMigrationWorker {
             }
 
             if (Objects.isNull(employment.getDateTo())) {
-                employment.setDateTo(alumniEmploymentEndDate);
+                employment.setDateTo(FlexibleDate.of(alumniEmploymentEndDate));
             }
 
             employmentRepository.save(employment);
@@ -207,7 +208,7 @@ public class EmploymentMigrationWorker {
 
     private Employment updateExistingEmployment(Employment employment,
                                                 LocalDate employmentStartDate) {
-        employment.setDateFrom(employmentStartDate);
+        employment.setDateFrom(FlexibleDate.of(employmentStartDate));
         employment.setDateTo(null);
         return involvementRepository.save(employment);
     }
@@ -216,7 +217,7 @@ public class EmploymentMigrationWorker {
                                                    LocalDate employmentStartDate,
                                                    EmploymentPosition position) {
         var employment = new Employment();
-        employment.setDateFrom(employmentStartDate);
+        employment.setDateFrom(FlexibleDate.of(employmentStartDate));
         employment.setInvolvementType(InvolvementType.EMPLOYED_AT);
         employment.setOrganisationUnit(organisationUnit);
         employment.setEmploymentPosition(position);
@@ -242,9 +243,9 @@ public class EmploymentMigrationWorker {
                 involvement.getInvolvementType().equals(InvolvementType.EMPLOYED_AT) &&
                     involvement.getOrganisationUnit().getId().equals(organisationUnitId) &&
                     involvement != newEmployment &&
-                    (Objects.isNull(involvement.getDateTo()) ||
-                        involvement.getDateTo().isAfter(LocalDate.now())))
-            .forEach(involvement -> involvement.setDateTo(newEmployment.getDateFrom()));
+                    FlexibleDate.endsAfter(involvement.getDateTo(), LocalDate.now()))
+            .forEach(involvement -> involvement.setDateTo(
+                FlexibleDate.copyOf(newEmployment.getDateFrom())));
     }
 
     private Person resolvePerson(EmploymentMigrationDTO request) {

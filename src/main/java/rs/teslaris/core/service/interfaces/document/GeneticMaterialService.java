@@ -3,6 +3,7 @@ package rs.teslaris.core.service.interfaces.document;
 import org.springframework.stereotype.Service;
 import rs.teslaris.core.dto.document.GeneticMaterialDTO;
 import rs.teslaris.core.model.document.GeneticMaterial;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 
 @Service
 public interface GeneticMaterialService {
@@ -17,7 +18,7 @@ public interface GeneticMaterialService {
 
     void deleteGeneticMaterial(Integer geneticMaterialId);
 
-    void reindexGeneticMaterials();
+    void reindexGeneticMaterials(ReindexResumeState resumeState);
 
     void indexGeneticMaterial(GeneticMaterial geneticMaterial);
 }

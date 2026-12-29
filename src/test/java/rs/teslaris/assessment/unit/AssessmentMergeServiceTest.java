@@ -3,9 +3,13 @@ package rs.teslaris.assessment.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.withSettings;
 
 import java.util.List;
 import java.util.Optional;
@@ -17,6 +21,7 @@ import org.springframework.data.domain.PageImpl;
 import rs.teslaris.assessment.model.classification.EventAssessmentClassification;
 import rs.teslaris.assessment.model.classification.PublicationSeriesAssessmentClassification;
 import rs.teslaris.assessment.model.indicator.DocumentIndicator;
+import rs.teslaris.assessment.model.indicator.EntityIndicatorSource;
 import rs.teslaris.assessment.model.indicator.EventIndicator;
 import rs.teslaris.assessment.model.indicator.Indicator;
 import rs.teslaris.assessment.model.indicator.OrganisationUnitIndicator;
@@ -31,6 +36,7 @@ import rs.teslaris.assessment.repository.indicator.PersonIndicatorRepository;
 import rs.teslaris.assessment.repository.indicator.PublicationSeriesIndicatorRepository;
 import rs.teslaris.assessment.service.impl.AssessmentMergeServiceImpl;
 import rs.teslaris.assessment.util.IndicatorMappingConfigurationLoader;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.document.BookSeries;
 import rs.teslaris.core.model.document.Conference;
 import rs.teslaris.core.model.document.IntangibleProduct;
@@ -158,7 +164,7 @@ public class AssessmentMergeServiceTest {
         var targetEvent = new Conference();
 
         when(eventLookupService.fastEventLookup(targetId)).thenReturn(targetEvent);
-        when(eventIndicatorRepository.existsByEventIdAndSourceAndYear(eq(targetId), any(), any(),
+        when(eventIndicatorRepository.existsByEventIdAndSourceAndDate(eq(targetId), any(), any(),
             any()))
             .thenReturn(Optional.empty());
 
@@ -344,5 +350,146 @@ public class AssessmentMergeServiceTest {
         verify(publicationSeriesIndicatorRepository).findIndicatorsForPublicationSeries(
             eq(sourceId), any());
         assertEquals(targetBookSeries, sourceBookSeriesIndicator.getPublicationSeries());
+    }
+
+    @Test
+    public void shouldKeepEarliestErihPlusStartWhenMergingJournals() {
+        var sourceId = 1;
+        var targetId = 2;
+
+        var erihPlus = new Indicator();
+        erihPlus.setCode("erihPlus");
+
+        var sourceIndicator = new PublicationSeriesIndicator();
+        sourceIndicator.setIndicator(erihPlus);
+        sourceIndicator.setSource(EntityIndicatorSource.ERIH_PLUS);
+        sourceIndicator.setDateFrom(new FlexibleDate(2019, 5, 2));
+
+        var targetIndicator = new PublicationSeriesIndicator();
+        targetIndicator.setIndicator(erihPlus);
+        targetIndicator.setSource(EntityIndicatorSource.ERIH_PLUS);
+        targetIndicator.setDateFrom(new FlexibleDate(2023, 8, 17));
+
+        when(publicationSeriesIndicatorRepository.findIndicatorsForPublicationSeries(eq(sourceId),
+            any())).thenReturn(new PageImpl<>(List.of(sourceIndicator)));
+        when(publicationSeriesIndicatorRepository.findByPublicationSeriesIdAndSourceAndCategory(
+            targetId, EntityIndicatorSource.ERIH_PLUS, null, "erihPlus"))
+            .thenReturn(List.of(targetIndicator));
+
+        mergeService.switchAllIndicatorsToOtherJournal(sourceId, targetId);
+
+        assertEquals(new FlexibleDate(2019, 5, 2), targetIndicator.getDateFrom());
+        verify(publicationSeriesIndicatorRepository).save(targetIndicator);
+        verify(publicationSeriesIndicatorRepository).deleteAll(List.of(sourceIndicator));
+        verify(journalService, never()).findJournalById(targetId);
+        verify(publicationSeriesIndicatorRepository, never())
+            .existsByPublicationSeriesIdAndSourceAndYearAndCategory(any(), any(), any(), any(),
+                any());
+    }
+
+    @Test
+    public void shouldKeepTargetErihPlusStartWhenItIsEarlier() {
+        var sourceId = 1;
+        var targetId = 2;
+
+        var erihPlus = new Indicator();
+        erihPlus.setCode("erihPlus");
+
+        var sourceIndicator = new PublicationSeriesIndicator();
+        sourceIndicator.setIndicator(erihPlus);
+        sourceIndicator.setSource(EntityIndicatorSource.ERIH_PLUS);
+        sourceIndicator.setDateFrom(new FlexibleDate(2023, 8, 17));
+
+        var targetIndicator = new PublicationSeriesIndicator();
+        targetIndicator.setIndicator(erihPlus);
+        targetIndicator.setSource(EntityIndicatorSource.ERIH_PLUS);
+        targetIndicator.setDateFrom(new FlexibleDate(2015, 1, 10));
+
+        when(publicationSeriesIndicatorRepository.findIndicatorsForPublicationSeries(eq(sourceId),
+            any())).thenReturn(new PageImpl<>(List.of(sourceIndicator)));
+        when(publicationSeriesIndicatorRepository.findByPublicationSeriesIdAndSourceAndCategory(
+            targetId, EntityIndicatorSource.ERIH_PLUS, null, "erihPlus"))
+            .thenReturn(List.of(targetIndicator));
+
+        mergeService.switchAllIndicatorsToOtherJournal(sourceId, targetId);
+
+        assertEquals(new FlexibleDate(2015, 1, 10), targetIndicator.getDateFrom());
+        verify(publicationSeriesIndicatorRepository, never()).save(any());
+        verify(publicationSeriesIndicatorRepository).deleteAll(List.of(sourceIndicator));
+    }
+
+    @Test
+    public void shouldMatchJournalIndicatorsByYearWhenMerging() {
+        var sourceId = 1;
+        var targetId = 2;
+
+        var currentJif = new Indicator();
+        currentJif.setCode("currentJIF");
+
+        var sourceIndicator = new PublicationSeriesIndicator();
+        sourceIndicator.setIndicator(currentJif);
+        sourceIndicator.setSource(EntityIndicatorSource.WEB_OF_SCIENCE);
+        sourceIndicator.setCategoryIdentifier("CATEGORY");
+        sourceIndicator.setDateFrom(new FlexibleDate(2020));
+        sourceIndicator.setDateTo(new FlexibleDate(2020));
+
+        var legacyTargetIndicator = new PublicationSeriesIndicator();
+        legacyTargetIndicator.setDateFrom(new FlexibleDate(2020, 1, 1));
+
+        when(publicationSeriesIndicatorRepository.findIndicatorsForPublicationSeries(eq(sourceId),
+            any())).thenReturn(new PageImpl<>(List.of(sourceIndicator)));
+        when(
+            publicationSeriesIndicatorRepository.existsByPublicationSeriesIdAndSourceAndYearAndCategory(
+                targetId, EntityIndicatorSource.WEB_OF_SCIENCE, 2020, "CATEGORY", "currentJIF"))
+            .thenReturn(Optional.of(legacyTargetIndicator));
+
+        mergeService.switchAllIndicatorsToOtherJournal(sourceId, targetId);
+
+        verify(publicationSeriesIndicatorRepository).deleteAll(List.of(sourceIndicator));
+        verify(journalService, never()).findJournalById(targetId);
+    }
+
+    @Test
+    public void shouldMatchEventIndicatorsByExactDateWhenMerging() {
+        var sourceId = 1;
+        var targetId = 2;
+
+        var indicator = new Indicator();
+        indicator.setCode("manualCode");
+
+        var sourceIndicator = new EventIndicator();
+        sourceIndicator.setIndicator(indicator);
+        sourceIndicator.setSource(EntityIndicatorSource.MANUAL);
+        sourceIndicator.setDateFrom(new FlexibleDate(2020, 3));
+
+        var targetEvent = new Conference();
+        when(eventLookupService.fastEventLookup(targetId)).thenReturn(targetEvent);
+        when(eventIndicatorRepository.findIndicatorsForEvent(eq(sourceId), any()))
+            .thenReturn(new PageImpl<>(List.of(sourceIndicator)));
+        when(eventIndicatorRepository.existsByEventIdAndSourceAndDate(targetId,
+            EntityIndicatorSource.MANUAL, new FlexibleDate(2020, 3), "manualCode"))
+            .thenReturn(Optional.empty());
+
+        mergeService.switchAllIndicatorsToOtherEvent(sourceId, targetId);
+
+        verify(eventIndicatorRepository).existsByEventIdAndSourceAndDate(targetId,
+            EntityIndicatorSource.MANUAL, new FlexibleDate(2020, 3), "manualCode");
+        assertEquals(targetEvent, sourceIndicator.getEvent());
+    }
+
+    @Test
+    public void shouldMatchEventIndicatorDatesComponentWise() {
+        var repository = mock(EventIndicatorRepository.class,
+            withSettings().defaultAnswer(CALLS_REAL_METHODS));
+
+        repository.existsByEventIdAndSourceAndDate(2, EntityIndicatorSource.MANUAL,
+            new FlexibleDate(2020, 3), "manualCode");
+        repository.existsByEventIdAndSourceAndDate(2, EntityIndicatorSource.MANUAL,
+            (FlexibleDate) null, "manualCode");
+
+        verify(repository).existsByEventIdAndSourceAndDate(2, EntityIndicatorSource.MANUAL, 2020,
+            3, null, "manualCode");
+        verify(repository).existsByEventIdAndSourceAndDate(2, EntityIndicatorSource.MANUAL, null,
+            null, null, "manualCode");
     }
 }

@@ -11,13 +11,20 @@ import rs.teslaris.core.indexmodel.BookSeriesIndex;
 import rs.teslaris.core.indexmodel.DocumentPublicationIndex;
 import rs.teslaris.core.model.document.BookSeries;
 import rs.teslaris.core.service.interfaces.ExistenceCheckable;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
+import rs.teslaris.core.util.visibility.VisibilityFilter;
 
 @Service
 public interface BookSeriesService extends ExistenceCheckable {
 
     Page<BookSeriesResponseDTO> readAllBookSeries(Pageable pageable);
 
-    Page<BookSeriesIndex> searchBookSeries(List<String> tokens, Pageable pageable);
+    default Page<BookSeriesIndex> searchBookSeries(List<String> tokens, Pageable pageable) {
+        return searchBookSeries(tokens, pageable, VisibilityFilter.ALL);
+    }
+
+    Page<BookSeriesIndex> searchBookSeries(List<String> tokens, Pageable pageable,
+                                           VisibilityFilter visibilityFilter);
 
     Page<DocumentPublicationIndex> findPublicationsForBookSeries(Integer bookSeriesId,
                                                                  Pageable pageable);
@@ -36,7 +43,7 @@ public interface BookSeriesService extends ExistenceCheckable {
 
     void forceDeleteBookSeries(Integer journalId);
 
-    CompletableFuture<Void> reindexBookSeries();
+    CompletableFuture<Void> reindexBookSeries(ReindexResumeState resumeState);
 
     boolean isIdentifierInUse(String identifier, Integer publicationSeriesId);
 

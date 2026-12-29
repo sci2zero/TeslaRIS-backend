@@ -1,0 +1,282 @@
+databaseChangeLog:
+- changeSet:
+    id: 1798412852180-1
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: sdgs
+            type: JSONB
+        tableName: involvements
+- changeSet:
+    id: 1798412852180-2
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: sdgs
+            type: JSONB
+        tableName: memberships
+- changeSet:
+    id: 1798412852180-3
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: sdgs
+            type: JSONB
+        tableName: employments
+- changeSet:
+    id: 1798412852180-4
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: sdgs
+            type: JSONB
+        tableName: organisation_unit_contributions
+- changeSet:
+    id: 1798412852180-5
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: sdgs
+            type: JSONB
+        tableName: person_contributions
+- changeSet:
+    id: 1798412852180-6
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: sdgs
+            type: JSONB
+        tableName: educations
+- changeSet:
+    id: 1798412852180-7
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: sdgs
+            type: JSONB
+        tableName: organisation_unit_project_contributions
+- changeSet:
+    id: 1798412852180-8
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: sdgs
+            type: JSONB
+        tableName: person_funding_call_contributions
+- changeSet:
+    id: 1798412852180-9
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: sdgs
+            type: JSONB
+        tableName: person_journal_contributions
+- changeSet:
+    id: 1798412852180-10
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: sdgs
+            type: JSONB
+        tableName: person_project_contribution
+- changeSet:
+    id: 1798412852180-11
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: sdgs
+            type: JSONB
+        tableName: person_document_contribution
+- changeSet:
+    id: 1798412852180-12
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: sdgs
+            type: JSONB
+        tableName: projects
+- changeSet:
+    id: 1798412852180-13
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: sdgs
+            type: JSONB
+        tableName: person_event_contributions
+- changeSet:
+    id: 1798412852180-14
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: sdgs
+            type: JSONB
+        tableName: encyclopedic_contributions
+- changeSet:
+    id: 1798412852180-15
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: sdgs
+            type: JSONB
+        tableName: funding_applications
+- changeSet:
+    id: 1798412852180-16
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: sdgs
+            type: JSONB
+        tableName: informative_attachments
+- changeSet:
+    id: 1798412852180-17
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: sdgs
+            type: JSONB
+        tableName: performance_related_outputs
+- changeSet:
+    id: 1798412852180-18
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: sdgs
+            type: JSONB
+        tableName: genetic_materials
+- changeSet:
+    id: 1798412852180-19
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: sdgs
+            type: JSONB
+        tableName: intangible_products
+- changeSet:
+    id: 1798412852180-20
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: sdgs
+            type: JSONB
+        tableName: material_products
+- changeSet:
+    id: 1798412852180-21
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: sdgs
+            type: JSONB
+        tableName: monograph_publications
+- changeSet:
+    id: 1798412852180-22
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: sdgs
+            type: JSONB
+        tableName: proceedings_publications
+- changeSet:
+    id: 1798412852180-23
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: sdgs
+            type: JSONB
+        tableName: proceedings
+- changeSet:
+    id: 1798412852180-24
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: sdgs
+            type: JSONB
+        tableName: journal_publications
+- changeSet:
+    id: 1798412852180-25
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: sdgs
+            type: JSONB
+        tableName: monographs
+- changeSet:
+    id: 1798412852180-26
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: sdgs
+            type: JSONB
+        tableName: persons
+- changeSet:
+    id: 1798412852180-27
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: sdgs
+            type: JSONB
+        tableName: intellectual_property
+- changeSet:
+    id: 1798412852180-28
+    author: milospopovic (generated)
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: sdgs
+            type: JSONB
+        tableName: theses
+

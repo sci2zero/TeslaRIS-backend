@@ -13,6 +13,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MonetaryAmountDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.funding.FundingPartDTO;
@@ -76,10 +77,10 @@ public class FundingApplicationControllerTest extends BaseTest {
         fundingPartList.add(fundingPart);
         dto.setOtherFundingSources(fundingPartList);
 
-        dto.setSubmissionDate(LocalDate.of(2020, 6, 15));
-        dto.setReviewDateFrom(LocalDate.of(2020, 7, 1));
-        dto.setReviewDateTo(LocalDate.of(2020, 7, 31));
-        dto.setDecisionDate(LocalDate.of(2020, 8, 15));
+        dto.setSubmissionDate(FlexibleDateDTO.of(LocalDate.of(2020, 6, 15)));
+        dto.setReviewDateFrom(FlexibleDateDTO.of(LocalDate.of(2020, 7, 1)));
+        dto.setReviewDateTo(FlexibleDateDTO.of(LocalDate.of(2020, 7, 31)));
+        dto.setDecisionDate(FlexibleDateDTO.of(LocalDate.of(2020, 8, 15)));
         dto.setResult(FundingApplicationResult.AWARDED);
 
         return dto;

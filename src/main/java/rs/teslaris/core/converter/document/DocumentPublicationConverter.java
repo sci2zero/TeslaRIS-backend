@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.commontypes.MultilingualContentConverter;
 import rs.teslaris.core.converter.commontypes.ResearchAreaConverter;
+import rs.teslaris.core.converter.commontypes.SdgGoalScoreConverter;
 import rs.teslaris.core.converter.person.PersonContributionConverter;
 import rs.teslaris.core.dto.commontypes.TableExportRequestDTO;
 import rs.teslaris.core.dto.document.DocumentDTO;
@@ -55,6 +56,29 @@ public class DocumentPublicationConverter {
         return dto;
     }
 
+    public static DocumentDTO toTypedDTO(Document document) {
+        return switch (document) {
+            case JournalPublication journalPublication ->
+                JournalPublicationConverter.toDTO(journalPublication);
+            case ProceedingsPublication proceedingsPublication ->
+                ProceedingsPublicationConverter.toDTO(proceedingsPublication);
+            case Proceedings proceedings -> ProceedingsConverter.toDTO(proceedings);
+            case Monograph monograph -> MonographConverter.toDTO(monograph);
+            case MonographPublication monographPublication ->
+                MonographPublicationConverter.toDTO(monographPublication);
+            case Thesis thesis -> ThesisConverter.toDTO(thesis);
+            case IntangibleProduct intangibleProduct ->
+                IntangibleProductConverter.toDTO(intangibleProduct);
+            case IntellectualProperty intellectualProperty ->
+                IntellectualPropertyConverter.toDTO(intellectualProperty);
+            case MaterialProduct materialProduct -> MaterialProductConverter.toDTO(materialProduct);
+            case GeneticMaterial geneticMaterial -> GeneticMaterialConverter.toDTO(geneticMaterial);
+            case PerformanceRelatedOutput performanceRelatedOutput ->
+                PerformanceRelatedOutputConverter.toDTO(performanceRelatedOutput);
+            default -> toDTO(document);
+        };
+    }
+
     protected static void setCommonFields(Document publication, DocumentDTO publicationDTO) {
         publicationDTO.setId(publication.getId());
         publicationDTO.setTitle(
@@ -89,6 +113,7 @@ public class DocumentPublicationConverter {
             PersonContributionConverter.documentContributionToDTO(publication.getContributors()));
 
         publicationDTO.setUris(publication.getUris());
+        publicationDTO.setSdgs(SdgGoalScoreConverter.toDTO(publication.getSdgs()));
         publicationDTO.setDocumentDate(FlexibleDateConverter.toDTO(publication.getDocumentDate()));
         publicationDTO.setDoi(publication.getDoi());
         publicationDTO.setScopusId(publication.getScopusId());

@@ -56,6 +56,7 @@ import rs.teslaris.core.indexmodel.PersonIndex;
 import rs.teslaris.core.indexrepository.DocumentPublicationIndexRepository;
 import rs.teslaris.core.indexrepository.OrganisationUnitIndexRepository;
 import rs.teslaris.core.indexrepository.PersonIndexRepository;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.person.Person;
 import rs.teslaris.core.service.interfaces.document.DocumentPublicationService;
 import rs.teslaris.core.service.interfaces.person.PersonService;
@@ -424,7 +425,7 @@ public class ExternalIndicatorHarvestServiceImpl implements ExternalIndicatorHar
                                 (double) citationCount.citationCount);
                             newCitationCountIndicator.setIndicator(totalCitationsIndicator);
                             newCitationCountIndicator.setSource(EntityIndicatorSource.OPEN_ALEX);
-                            newCitationCountIndicator.setToDate(LocalDate.now());
+                            newCitationCountIndicator.setDateTo(FlexibleDate.now());
                             documentIndicators.add(newCitationCountIndicator);
                         });
                 });
@@ -586,7 +587,7 @@ public class ExternalIndicatorHarvestServiceImpl implements ExternalIndicatorHar
                             (double) citationCount.citationCount);
                         newCitationCountIndicator.setIndicator(totalCitationsIndicator);
                         newCitationCountIndicator.setSource(EntityIndicatorSource.SCOPUS);
-                        newCitationCountIndicator.setToDate(LocalDate.now());
+                        newCitationCountIndicator.setDateTo(FlexibleDate.now());
                         documentIndicators.add(newCitationCountIndicator);
                     });
             });
@@ -791,7 +792,7 @@ public class ExternalIndicatorHarvestServiceImpl implements ExternalIndicatorHar
         for (var indicator : indicators) {
             var code = indicator.getIndicator().getCode();
             var value = indicator.getNumericValue() != null ? indicator.getNumericValue() : 0.0;
-            var fromDate = indicator.getFromDate();
+            var fromDate = indicator.getDateFrom();
 
             switch (code) {
                 case "totalCitations":

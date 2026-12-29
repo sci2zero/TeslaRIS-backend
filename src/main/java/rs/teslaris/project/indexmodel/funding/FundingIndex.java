@@ -65,8 +65,14 @@ public class FundingIndex implements PubliclyVisibleIndex {
     @Field(type = FieldType.Date, name = "date_from")
     private LocalDate dateFrom;
 
+    @Field(type = FieldType.Keyword, name = "date_from_display", index = false)
+    private String dateFromDisplay;
+
     @Field(type = FieldType.Date, name = "date_to")
     private LocalDate dateTo;
+
+    @Field(type = FieldType.Keyword, name = "date_to_display", index = false)
+    private String dateToDisplay;
 
     /**
      * The funded project's contributors and their institutions, copied from the project index so a
@@ -78,6 +84,15 @@ public class FundingIndex implements PubliclyVisibleIndex {
 
     @Field(type = FieldType.Integer, name = "organisation_unit_ids")
     private List<Integer> organisationUnitIds = new ArrayList<>();
+
+    @Field(type = FieldType.Nested, name = "parts")
+    private List<FundingPartIndex> parts = new ArrayList<>();
+
+    @Field(type = FieldType.Nested, name = "investigators")
+    private List<FundingInvestigatorIndex> investigators = new ArrayList<>();
+
+    @Field(type = FieldType.Nested, name = "attributions")
+    private List<FundingAttributionIndex> attributions = new ArrayList<>();
 
     @Field(type = FieldType.Integer, name = "activities_count", store = true)
     private Integer activitiesCount;

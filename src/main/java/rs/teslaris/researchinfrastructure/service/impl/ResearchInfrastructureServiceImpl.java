@@ -389,7 +389,7 @@ public class ResearchInfrastructureServiceImpl extends JPAServiceImpl<ResearchIn
                                  ResearchInfrastructureDTO dto) {
         var dateCommissioned = FlexibleDateConverter.fromDTO(dto.getDateCommissioned());
         var dateDecommissioned = FlexibleDateConverter.fromDTO(dto.getDateDecommissioned());
-        if (FlexibleDate.isBefore(dateDecommissioned, dateCommissioned)) {
+        if (!FlexibleDate.isRangeOrdered(dateCommissioned, dateDecommissioned)) {
             throw new DateRangeException(
                 "researchInfrastructureDecommissionedBeforeCommissionedMessage");
         }
@@ -627,8 +627,8 @@ public class ResearchInfrastructureServiceImpl extends JPAServiceImpl<ResearchIn
                 contribution.getPersonId(),
                 new HashSet<>(Objects.requireNonNullElse(contribution.getInstitutionIds(),
                     List.<Integer>of())),
-                contribution.getDateFrom(),
-                contribution.getDateTo()))
+                FlexibleDateConverter.fromDTONullable(contribution.getDateFrom()),
+                FlexibleDateConverter.fromDTONullable(contribution.getDateTo())))
             .toList();
 
         return organisationUnitAssociationCalculator.calculate(directOrganisationUnitIds,

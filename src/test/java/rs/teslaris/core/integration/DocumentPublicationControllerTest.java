@@ -1,5 +1,6 @@
 package rs.teslaris.core.integration;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -198,7 +199,9 @@ public class DocumentPublicationControllerTest extends BaseTest {
                 MockMvcRequestBuilders.get(
                         "http://localhost:8081/api/document/linkset/{documentId}/{format}", 13, format)
                     .contentType(format.getValue()))
-            .andExpect(status().isOk());
+            .andExpect(status().isOk())
+            .andExpect(content().string(
+                containsString("/scientific-results/intangible-product/13")));
     }
 
     @Test

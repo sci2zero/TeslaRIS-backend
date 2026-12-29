@@ -11,7 +11,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -22,6 +21,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.person.PersonNameDTO;
 import rs.teslaris.core.model.commontypes.Language;
 import rs.teslaris.core.model.person.LanguageLevel;
@@ -168,8 +168,40 @@ public class HydratorPersonConverterTest {
         var dto = converter.toDTO(record);
 
         // then
-        assertEquals(LocalDate.of(1987, 7, 11), dto.getLocalBirthDate());
+        assertEquals(new FlexibleDateDTO(1987, 7, 11, null), dto.getBirthDate());
         assertEquals(Sex.FEMALE, dto.getSex());
+    }
+
+    @Test
+    void shouldKeepPartialPublicBirthDate() throws Exception {
+        // given
+        var record = curriculum("""
+            {"personInfo": {"names": "John", "surnames": "Doe",
+                            "dateOfBirth": {"privacyLevel": "publico", "year": "1987",
+                                            "month": "0", "day": "11"}}}
+            """);
+
+        // when
+        var dto = converter.toDTO(record);
+
+        // then
+        assertEquals(new FlexibleDateDTO(1987, null, null, null), dto.getBirthDate());
+    }
+
+    @Test
+    void shouldDropImpossibleBirthDate() throws Exception {
+        // given
+        var record = curriculum("""
+            {"personInfo": {"names": "John", "surnames": "Doe",
+                            "dateOfBirth": {"privacyLevel": "publico", "year": "1987",
+                                            "month": "02", "day": "30"}}}
+            """);
+
+        // when
+        var dto = converter.toDTO(record);
+
+        // then
+        assertNull(dto.getBirthDate());
     }
 
     @Test
@@ -185,7 +217,7 @@ public class HydratorPersonConverterTest {
         var dto = converter.toDTO(record);
 
         // then
-        assertNull(dto.getLocalBirthDate());
+        assertNull(dto.getBirthDate());
         assertNull(dto.getSex());
     }
 

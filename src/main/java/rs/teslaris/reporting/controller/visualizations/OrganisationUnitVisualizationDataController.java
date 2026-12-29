@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import rs.teslaris.core.dto.funding.FundingAttributionDTO;
+import rs.teslaris.core.dto.funding.FundingDrillDownRowDTO;
 import rs.teslaris.core.dto.project.ProjectActivityDTO;
 import rs.teslaris.reporting.dto.CommissionYearlyCounts;
 import rs.teslaris.reporting.dto.MCategoryCounts;
@@ -82,5 +84,21 @@ public class OrganisationUnitVisualizationDataController {
         @RequestParam(required = false) Integer to) {
         return organisationUnitVisualizationDataService.getProjectActivity(organisationUnitId,
             from, to);
+    }
+
+    @GetMapping("/funding/{organisationUnitId}")
+    public FundingAttributionDTO getFundingAttribution(
+        @PathVariable Integer organisationUnitId,
+        @RequestParam(required = false) Integer from,
+        @RequestParam(required = false) Integer to) {
+        return organisationUnitVisualizationDataService.getFundingAttribution(
+            organisationUnitId, from, to);
+    }
+
+    @GetMapping("/funding-parts/{organisationUnitId}")
+    public List<FundingDrillDownRowDTO> getFundingParts(@PathVariable Integer organisationUnitId,
+                                                        @RequestParam Integer year) {
+        return organisationUnitVisualizationDataService.getFundingParts(organisationUnitId,
+            year);
     }
 }

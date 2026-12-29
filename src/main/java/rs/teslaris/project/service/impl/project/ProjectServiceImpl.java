@@ -22,18 +22,26 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import rs.teslaris.core.applicationevent.FundingReindexRequestEvent;
 import rs.teslaris.core.applicationevent.RevisionCreateEvent;
 import rs.teslaris.core.applicationevent.RevisionType;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.dto.project.OrganisationUnitProjectContributionDTO;
 import rs.teslaris.core.dto.project.PersonProjectContributionDTO;
 import rs.teslaris.core.dto.project.ProjectDTO;
 import rs.teslaris.core.dto.project.ProjectsRelationDTO;
 import rs.teslaris.core.indexmodel.EntityType;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.MonetaryAmount;
 import rs.teslaris.core.model.commontypes.ResearchArea;
+import rs.teslaris.core.model.commontypes.SdgClassificationTarget;
+import rs.teslaris.core.model.document.OrganisationUnitContribution;
+import rs.teslaris.core.model.document.PersonContribution;
 import rs.teslaris.core.model.person.InvolvementType;
 import rs.teslaris.core.model.project.ProjectStatus;
 import rs.teslaris.core.repository.person.InvolvementRepository;
+import rs.teslaris.core.sdg.SdgTextBuilders;
+import rs.teslaris.core.sdg.SdgTextChanges;
 import rs.teslaris.core.service.impl.JPAServiceImpl;
 import rs.teslaris.core.service.interfaces.commontypes.CrisContextInformationService;
 import rs.teslaris.core.service.interfaces.commontypes.CurrencyService;
@@ -43,7 +51,9 @@ import rs.teslaris.core.service.interfaces.commontypes.ResearchAreaService;
 import rs.teslaris.core.service.interfaces.commontypes.SearchService;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitAssociationConfigurationService;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
+import rs.teslaris.core.service.interfaces.project.OrganisationUnitCollaborationLookup;
 import rs.teslaris.core.service.interfaces.project.ProjectActivityLookup;
+import rs.teslaris.core.service.interfaces.project.ProjectCollaborationLookup;
 import rs.teslaris.core.util.exceptionhandling.exception.DateRangeException;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.core.util.functional.FunctionalUtil;
@@ -51,10 +61,13 @@ import rs.teslaris.core.util.institution.OrganisationUnitAssociationCalculator.O
 import rs.teslaris.core.util.migration.MigrationContext;
 import rs.teslaris.core.util.persistence.IdentifierUtil;
 import rs.teslaris.core.util.project.ProjectActivityCalculator;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 import rs.teslaris.core.util.restoration.RestorationSupport;
+import rs.teslaris.core.util.sdg.SdgGoalScoreUtil;
 import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.core.util.visibility.PublicVisibility;
 import rs.teslaris.core.util.visibility.PublicVisibilityQueries;
+import rs.teslaris.core.util.visibility.VisibilityFilter;
 import rs.teslaris.project.converter.project.OrganisationUnitProjectContributionConverter;
 import rs.teslaris.project.converter.project.PersonProjectContributionConverter;
 import rs.teslaris.project.converter.project.ProjectConverter;
@@ -71,6 +84,7 @@ import rs.teslaris.project.repository.project.ProjectDocumentRepository;
 import rs.teslaris.project.repository.project.ProjectEventRepository;
 import rs.teslaris.project.repository.project.ProjectRepository;
 import rs.teslaris.project.repository.project.ProjectResearchInfrastructureRepository;
+import rs.teslaris.project.sdg.ProjectSdgTextBuilders;
 import rs.teslaris.project.service.interfaces.project.OrganisationUnitProjectContributionService;
 import rs.teslaris.project.service.interfaces.project.PersonProjectContributionService;
 import rs.teslaris.project.service.interfaces.project.ProjectService;
@@ -129,6 +143,10 @@ public class ProjectServiceImpl extends JPAServiceImpl<Project> implements Proje
 
     private final OrganisationUnitAssociationConfigurationService associationConfigurationService;
 
+    private final ProjectCollaborationLookup projectCollaborationLookup;
+
+    private final OrganisationUnitCollaborationLookup organisationUnitCollaborationLookup;
+
     @Override
     protected JpaRepository<Project, Integer> getEntityRepository() {
         return projectRepository;
@@ -141,11 +159,12 @@ public class ProjectServiceImpl extends JPAServiceImpl<Project> implements Proje
                                              boolean onlyActive,
                                              boolean onlyWithoutContributions,
                                              List<ProjectStatus> allowedStatuses,
-                                             Pageable pageable) {
+                                             Pageable pageable,
+                                             VisibilityFilter visibilityFilter) {
         return searchService.runQuery(
-            PublicVisibilityQueries.restrictForAnonymous(
+            PublicVisibilityQueries.restrictForCurrentUser(
                 buildSimpleSearchQuery(tokens, dateFrom, dateTo, onlyActive,
-                    onlyWithoutContributions, allowedStatuses)),
+                    onlyWithoutContributions, allowedStatuses), visibilityFilter),
             pageable, ProjectIndex.class, "project");
     }
 
@@ -229,6 +248,24 @@ public class ProjectServiceImpl extends JPAServiceImpl<Project> implements Proje
             year, LocalDate.now().getYear());
 
         return findProjectsByDatabaseIds(projectIds, pageable);
+    }
+
+    @Override
+    public Page<ProjectIndex> findSharedProjects(Integer sourcePersonId, Integer targetPersonId,
+                                                 Integer yearFrom, Integer yearTo,
+                                                 Pageable pageable) {
+        return findProjectsByDatabaseIds(
+            projectCollaborationLookup.findSharedProjectIds(sourcePersonId, targetPersonId,
+                yearFrom, yearTo), pageable);
+    }
+
+    @Override
+    public Page<ProjectIndex> findSharedProjectsOfOrganisationUnits(
+        Integer sourceOrganisationUnitId, Integer targetOrganisationUnitId, Integer yearFrom,
+        Integer yearTo, Pageable pageable) {
+        return findProjectsByDatabaseIds(
+            organisationUnitCollaborationLookup.findSharedProjectIds(sourceOrganisationUnitId,
+                targetOrganisationUnitId, yearFrom, yearTo), pageable);
     }
 
     private Page<ProjectIndex> findProjectsByDatabaseIds(Collection<Integer> projectIds,
@@ -320,6 +357,11 @@ public class ProjectServiceImpl extends JPAServiceImpl<Project> implements Proje
 
         buildCollections(savedProject, projectDTO);
 
+        SdgTextChanges.onSave(applicationEventPublisher, SdgClassificationTarget.PROJECT,
+            savedProject, null, ProjectSdgTextBuilders.forProject(savedProject));
+        savedProject.getPersons().forEach(this::notifyContributionSdgText);
+        savedProject.getOrganisations().forEach(this::notifyContributionSdgText);
+
         projectIndexRepository.save(
             indexCommonFields(savedProject, new ProjectIndex()));
 
@@ -354,14 +396,21 @@ public class ProjectServiceImpl extends JPAServiceImpl<Project> implements Proje
             )
         );
 
+        var sdgTextBefore = ProjectSdgTextBuilders.forProject(projectToUpdate);
+
         clearCommonFields(projectToUpdate);
         setCommonFields(projectToUpdate, projectDTO);
+
+        SdgTextChanges.onSave(applicationEventPublisher, SdgClassificationTarget.PROJECT,
+            projectToUpdate, sdgTextBefore, ProjectSdgTextBuilders.forProject(projectToUpdate));
 
         projectIndexRepository.findProjectIndexByDatabaseId(projectId)
             .ifPresent(index -> {
                 indexCommonFields(projectToUpdate, index);
                 projectIndexRepository.save(index);
             });
+
+        applicationEventPublisher.publishEvent(FundingReindexRequestEvent.forProject(projectId));
     }
 
     @Override
@@ -426,15 +475,21 @@ public class ProjectServiceImpl extends JPAServiceImpl<Project> implements Proje
 
     @Override
     @Transactional(readOnly = true)
-    public CompletableFuture<Void> reindexProject() {
-        projectIndexRepository.deleteAll();
+    public CompletableFuture<Void> reindexProject(ReindexResumeState resumeState) {
+        if (!resumeState.resume()) {
+            projectIndexRepository.deleteAll();
+        }
 
         FunctionalUtil.processAllPages(
             100,
             Sort.by(Sort.Direction.ASC, "id"),
             this::findAll,
             project -> {
-                indexProject(project, new ProjectIndex());
+                // Document and event links are cheap and may be missing from records indexed
+                // after this project was, so they are restored even when the project is skipped
+                if (!resumeState.isIndexed(project.getId())) {
+                    indexProject(project, new ProjectIndex());
+                }
                 indexProjectDocuments(project.getId());
                 indexProjectEvents(project.getId());
             }
@@ -461,6 +516,8 @@ public class ProjectServiceImpl extends JPAServiceImpl<Project> implements Proje
             .orElseGet(ProjectIndex::new);
 
         indexProject(project, index);
+        applicationEventPublisher.publishEvent(
+            FundingReindexRequestEvent.forProject(project.getId()));
     }
 
     private void indexProjectDocuments(Integer projectId) {
@@ -500,9 +557,9 @@ public class ProjectServiceImpl extends JPAServiceImpl<Project> implements Proje
 
     private void setCommonFields(Project project, ProjectDTO projectDTO) {
         if (!MigrationContext.isActive() &&
-            Objects.nonNull(projectDTO.getDateFrom()) &&
-            Objects.nonNull(projectDTO.getDateTo()) &&
-            projectDTO.getDateTo().isBefore(projectDTO.getDateFrom())) {
+            !FlexibleDate.isRangeOrdered(
+                FlexibleDateConverter.fromDTONullable(projectDTO.getDateFrom()),
+                FlexibleDateConverter.fromDTONullable(projectDTO.getDateTo()))) {
             throw new DateRangeException(
                 "Project must start before it ends.");
         }
@@ -524,6 +581,9 @@ public class ProjectServiceImpl extends JPAServiceImpl<Project> implements Proje
             "restoreResearchAreaMissingMessage");
 
         project.setResearchAreas(new HashSet<>(researchAreas));
+
+        project.setSdgs(
+            SdgGoalScoreUtil.applyUserSelection(project.getSdgs(), projectDTO.getSdgs()));
 
         project.setUris(projectDTO.getUris());
         IdentifierUtil.validateAndSetIdentifier(
@@ -556,8 +616,8 @@ public class ProjectServiceImpl extends JPAServiceImpl<Project> implements Proje
             "nationalIdFormatError",
             "nationalIdExistsError"
         );
-        project.setDateFrom(projectDTO.getDateFrom());
-        project.setDateTo(projectDTO.getDateTo());
+        project.setDateFrom(FlexibleDateConverter.fromDTONullable(projectDTO.getDateFrom()));
+        project.setDateTo(FlexibleDateConverter.fromDTONullable(projectDTO.getDateTo()));
         project.setStatus(projectDTO.getStatus());
         project.setCollaborationType(projectDTO.getCollaborationType());
         project.setResearchType(projectDTO.getResearchType());
@@ -579,6 +639,22 @@ public class ProjectServiceImpl extends JPAServiceImpl<Project> implements Proje
             project.getCosts().setAmount(projectDTO.getCosts().getAmount());
         } else {
             project.setCosts(null);
+        }
+    }
+
+    private void notifyContributionSdgText(PersonContribution contribution) {
+        if (Objects.nonNull(contribution) && Objects.isNull(contribution.getSdgs())) {
+            SdgTextChanges.onSave(applicationEventPublisher,
+                SdgClassificationTarget.PERSON_CONTRIBUTION, contribution, null,
+                SdgTextBuilders.forPersonContribution(contribution));
+        }
+    }
+
+    private void notifyContributionSdgText(OrganisationUnitContribution contribution) {
+        if (Objects.nonNull(contribution) && Objects.isNull(contribution.getSdgs())) {
+            SdgTextChanges.onSave(applicationEventPublisher,
+                SdgClassificationTarget.ORGANISATION_UNIT_CONTRIBUTION, contribution, null,
+                SdgTextBuilders.forOrganisationUnitContribution(contribution));
         }
     }
 
@@ -628,6 +704,7 @@ public class ProjectServiceImpl extends JPAServiceImpl<Project> implements Proje
         project.getPersons().add(person);
         save(project);
         refreshProjectIndex(project);
+        notifyContributionSdgText(person);
 
         return PersonProjectContributionConverter.toDTO(person);
     }
@@ -654,6 +731,7 @@ public class ProjectServiceImpl extends JPAServiceImpl<Project> implements Proje
         project.getOrganisations().add(organisation);
         save(project);
         refreshProjectIndex(project);
+        notifyContributionSdgText(organisation);
 
         return OrganisationUnitProjectContributionConverter.toDTO(organisation);
     }
@@ -693,6 +771,8 @@ public class ProjectServiceImpl extends JPAServiceImpl<Project> implements Proje
     }
 
     private ProjectIndex indexCommonFields(Project project, ProjectIndex index) {
+        index.setSdgs(SdgGoalScoreUtil.goalNames(project.getSdgs()));
+
         var srContent = new StringBuilder();
         var otherContent = new StringBuilder();
 
@@ -715,8 +795,10 @@ public class ProjectServiceImpl extends JPAServiceImpl<Project> implements Proje
             !otherContent.isEmpty() ? otherContent.toString() : srContent.toString());
         index.setNameOtherSortable(index.getNameOther());
 
-        index.setDateFrom(project.getDateFrom());
-        index.setDateTo(project.getDateTo());
+        index.setDateFrom(FlexibleDate.toLocalDate(project.getDateFrom()));
+        index.setDateFromDisplay(FlexibleDate.toISOString(project.getDateFrom()));
+        index.setDateTo(FlexibleDate.toLocalDateEnd(project.getDateTo()));
+        index.setDateToDisplay(FlexibleDate.toISOString(project.getDateTo()));
         index.setDatabaseId(project.getId());
         index.setIsPubliclyVisible(
             PublicVisibility.isPubliclyVisible(project.getPublicationCandidate()));
@@ -748,7 +830,7 @@ public class ProjectServiceImpl extends JPAServiceImpl<Project> implements Proje
         return Math.toIntExact(personActivities + organisationActivities);
     }
 
-    private boolean isActivity(LocalDate dateFrom, LocalDate dateTo,
+    private boolean isActivity(FlexibleDate dateFrom, FlexibleDate dateTo,
                                Set<ResearchArea> researchAreas) {
         return Objects.nonNull(dateFrom) || Objects.nonNull(dateTo) ||
             (Objects.nonNull(researchAreas) && !researchAreas.isEmpty());
@@ -757,6 +839,7 @@ public class ProjectServiceImpl extends JPAServiceImpl<Project> implements Proje
     private void indexContributorIds(Project project, ProjectIndex index) {
         index.setPersonIds(projectScopeCalculator.personIds(project));
         index.setOrganisationUnitIds(projectScopeCalculator.organisationUnitIds(project));
+        index.setParticipations(projectScopeCalculator.participations(project));
 
         var association = projectScopeCalculator.association(project);
         index.setOrganisationUnitIdsDirect(new ArrayList<>(association.direct()));

@@ -102,7 +102,7 @@ public class ResearchInfrastructureOperationalPeriodServiceImpl
 
         var dateFrom = FlexibleDateConverter.fromDTO(dto.getDateFrom());
         var dateTo = FlexibleDateConverter.fromDTO(dto.getDateTo());
-        if (FlexibleDate.isBefore(dateTo, dateFrom)) {
+        if (!FlexibleDate.isRangeOrdered(dateFrom, dateTo)) {
             throw new DateRangeException(
                 "researchInfrastructureOperationalPeriodEndBeforeStartMessage");
         }

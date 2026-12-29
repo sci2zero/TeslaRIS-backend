@@ -31,6 +31,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import rs.teslaris.core.converter.document.DocumentFileConverter;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MonetaryAmountDTO;
 import rs.teslaris.core.dto.document.DocumentFileDTO;
 import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
@@ -199,8 +200,8 @@ public class FundingProgramServiceTest {
         monetaryAmountDTO.setAmount(10000.0);
         fundingProgramDTO.setTotalAmount(monetaryAmountDTO);
 
-        fundingProgramDTO.setDateFrom(LocalDate.now());
-        fundingProgramDTO.setDateTo(LocalDate.now().plusYears(1));
+        fundingProgramDTO.setDateFrom(FlexibleDateDTO.of(LocalDate.now()));
+        fundingProgramDTO.setDateTo(FlexibleDateDTO.of(LocalDate.now().plusYears(1)));
         fundingProgramDTO.setUris(Set.of("https://example.com"));
         fundingProgramDTO.setOaMandated(true);
         fundingProgramDTO.setOaMandateUrl("https://example.com/mandate");
@@ -249,8 +250,8 @@ public class FundingProgramServiceTest {
         fundingProgramDTO.setFunderId(10);
         fundingProgramDTO.setFundingTypes(Set.of(FundingType.GRANT));
 
-        fundingProgramDTO.setDateTo(LocalDate.now());
-        fundingProgramDTO.setDateFrom(LocalDate.now().plusYears(1));
+        fundingProgramDTO.setDateTo(FlexibleDateDTO.of(LocalDate.now()));
+        fundingProgramDTO.setDateFrom(FlexibleDateDTO.of(LocalDate.now().plusYears(1)));
         fundingProgramDTO.setUris(Set.of("https://example.com"));
         fundingProgramDTO.setOaMandated(true);
         fundingProgramDTO.setOaMandateUrl("https://example.com/mandate");

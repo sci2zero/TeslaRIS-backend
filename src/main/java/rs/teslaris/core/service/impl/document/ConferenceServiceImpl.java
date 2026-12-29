@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import rs.teslaris.core.annotation.Traceable;
 import rs.teslaris.core.applicationevent.RevisionCreateEvent;
 import rs.teslaris.core.applicationevent.RevisionType;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.document.ConferenceConverter;
 import rs.teslaris.core.dto.document.ConferenceBasicAdditionDTO;
 import rs.teslaris.core.dto.document.ConferenceDTO;
@@ -43,6 +44,7 @@ import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.core.util.functional.FunctionalUtil;
 import rs.teslaris.core.util.migration.MigrationContext;
 import rs.teslaris.core.util.persistence.IdentifierUtil;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 import rs.teslaris.core.util.visibility.PublicVisibility;
 
 @Service
@@ -180,8 +182,8 @@ public class ConferenceServiceImpl extends EventServiceImpl implements Conferenc
 
         conference.setName(
             multilingualContentService.getMultilingualContent(conferenceDTO.getName()));
-        conference.setDateFrom(conferenceDTO.getDateFrom());
-        conference.setDateTo(conferenceDTO.getDateTo());
+        conference.setDateFrom(FlexibleDateConverter.fromDTONullable(conferenceDTO.getDateFrom()));
+        conference.setDateTo(FlexibleDateConverter.fromDTONullable(conferenceDTO.getDateTo()));
         conference.setSerialEvent(false);
 
         var savedConference = conferenceJPAService.save(conference);
@@ -256,13 +258,19 @@ public class ConferenceServiceImpl extends EventServiceImpl implements Conferenc
     @Override
     @Async("reindexExecutor")
     @Transactional(readOnly = true)
-    public CompletableFuture<Void> reindexConferences() {
+    public CompletableFuture<Void> reindexConferences(ReindexResumeState resumeState) {
         // Super service does the initial deletion
 
         FunctionalUtil.performBulkOperation(
             conferenceJPAService::findAll,
             Sort.by(Sort.Direction.ASC, "id"),
-            (conference) -> indexConference(conference, new EventIndex())
+            (conference) -> {
+                if (resumeState.isIndexed(conference.getId())) {
+                    return;
+                }
+
+                indexConference(conference, new EventIndex());
+            }
         );
 
         return null;

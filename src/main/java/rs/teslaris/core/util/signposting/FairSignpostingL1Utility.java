@@ -31,13 +31,16 @@ import rs.teslaris.core.model.document.BibliographicFormat;
 import rs.teslaris.core.model.document.Document;
 import rs.teslaris.core.model.document.DocumentContributionType;
 import rs.teslaris.core.model.document.DocumentFile;
+import rs.teslaris.core.model.document.GeneticMaterial;
 import rs.teslaris.core.model.document.IntangibleProduct;
 import rs.teslaris.core.model.document.IntangibleProductType;
 import rs.teslaris.core.model.document.IntellectualProperty;
 import rs.teslaris.core.model.document.JournalPublication;
 import rs.teslaris.core.model.document.LibraryFormat;
+import rs.teslaris.core.model.document.MaterialProduct;
 import rs.teslaris.core.model.document.Monograph;
 import rs.teslaris.core.model.document.MonographPublication;
+import rs.teslaris.core.model.document.PerformanceRelatedOutput;
 import rs.teslaris.core.model.document.Proceedings;
 import rs.teslaris.core.model.document.ProceedingsPublication;
 import rs.teslaris.core.model.document.ResourceType;
@@ -117,7 +120,7 @@ public class FairSignpostingL1Utility {
 
         if (Objects.nonNull(superRelation)) {
             headers.add(HttpHeaders.LINK,
-                "<" + frontendUrl + defaultLocale + "/organisation-unit/" +
+                "<" + frontendUrl + defaultLocale + "/organisation-units/" +
                     superRelation.getTargetOrganisationUnit().getId() +
                     ">; rel=\"collection\"; type=\"https://schema.org/parentOrganization\"");
         }
@@ -151,7 +154,8 @@ public class FairSignpostingL1Utility {
 
         if (valuePresent(publicationSeries.getPrintISSN())) {
             headers.add(HttpHeaders.LINK,
-                "<urn:issn:" + publicationSeries.getPrintISSN() + ">; rel=\"cite-as\"");
+                "<urn:issn:" + publicationSeries.getPrintISSN() + ">; rel=\"" +
+                    (valuePresent(publicationSeries.getEissn()) ? "related" : "cite-as") + "\"");
         }
 
         addLinksetReferences(headers, selfUrl, String.valueOf(publicationSeries.getId()));
@@ -162,8 +166,8 @@ public class FairSignpostingL1Utility {
         headers.add(HttpHeaders.LINK, "<https://schema.org/item>; rel=\"type\"");
         if (Objects.nonNull(documentFile.getDocument())) {
             headers.add(HttpHeaders.LINK,
-                "<" + frontendUrl + defaultLocale + "/scientific-results/" +
-                    deduceDocumentType(documentFile.getDocument()) + "/" +
+                "<" + frontendUrl + defaultLocale + "/" +
+                    deduceDocumentPath(documentFile.getDocument()) + "/" +
                     documentFile.getDocument().getId() +
                     ">; rel=\"collection\"; type=\"text/html\"");
         }
@@ -191,23 +195,28 @@ public class FairSignpostingL1Utility {
         if (valuePresent(dto.getDoi())) {
             headers.add(HttpHeaders.LINK,
                 "<" + buildSafeUri("https://doi.org/" + dto.getDoi()) + ">; rel=\"cite-as\"");
+        } else {
+            headers.add(HttpHeaders.LINK,
+                "<" + FairSignpostingL2Utility.getDocumentLandingPageUrl(dto) +
+                    ">; rel=\"cite-as\"; type=\"text/html\"");
         }
 
         if (valuePresent(dto.getScopusId())) {
             headers.add(HttpHeaders.LINK,
                 "<https://www.scopus.com/record/display.uri?eid=2-s2.0-" + dto.getScopusId() +
-                    ">; rel=\"cite-as\"");
+                    ">; rel=\"related\"");
         }
 
         if (valuePresent(dto.getWebOfScienceId())) {
             headers.add(HttpHeaders.LINK,
                 "<https://www.webofscience.com/api/gateway?GWVersion=2&SrcApp=teslaris&SrcAuth=WosAPI&DestLinkType=FullRecord&DestApp=WOS_CPL&KeyUT=WOS:" +
-                    dto.getDoi() + ">; rel=\"cite-as\"");
+                    dto.getWebOfScienceId() + ">; rel=\"related\"");
         }
 
         if (valuePresent(dto.getOpenAlexId())) {
             headers.add(HttpHeaders.LINK,
-                "<" + buildSafeUri("https://openalex.org/" + dto.getDoi()) + ">; rel=\"cite-as\"");
+                "<" + buildSafeUri("https://openalex.org/" + dto.getOpenAlexId()) +
+                    ">; rel=\"related\"");
         }
 
         addMetadataLinks(headers, dto, selfUrl);
@@ -247,8 +256,8 @@ public class FairSignpostingL1Utility {
                 "<https://schema.org/ScholarlyArticle>; rel=\"type\"");
             case IntangibleProductDTO ignored -> headers.add(HttpHeaders.LINK,
                 IntangibleProductType.DATASET.equals(ignored.getIntangibleProductType()) ?
-                    "https://schema.org/Dataset" :
-                    "https://schema.org/Product" + "; rel=\"type\"");
+                    "<https://schema.org/Dataset>; rel=\"type\"" :
+                    "<https://schema.org/Product>; rel=\"type\"");
             case IntellectualPropertyDTO ignored ->
                 headers.add(HttpHeaders.LINK, "<https://schema.org/result>; rel=\"type\"");
             case ProceedingsResponseDTO ignored ->
@@ -272,17 +281,21 @@ public class FairSignpostingL1Utility {
         }
     }
 
-    private static String deduceDocumentType(Document document) {
+    private static String deduceDocumentPath(Document document) {
         return switch (document) {
-            case JournalPublication ignored -> "journal-publication";
-            case IntangibleProduct ignored -> "product";
-            case IntellectualProperty ignored -> "patent";
+            case JournalPublication ignored -> "scientific-results/journal-publication";
+            case IntangibleProduct ignored -> "scientific-results/intangible-product";
+            case IntellectualProperty ignored -> "scientific-results/intellectual-property";
             case Proceedings ignored -> "proceedings";
-            case ProceedingsPublication ignored -> "proceedings-publication";
-            case Monograph ignored -> "monograph";
-            case MonographPublication ignored -> "monograph-publication";
-            case Thesis ignored -> "thesis";
-            default -> "";
+            case ProceedingsPublication ignored -> "scientific-results/proceedings-publication";
+            case Monograph ignored -> "scientific-results/monograph";
+            case MonographPublication ignored -> "scientific-results/monograph-publication";
+            case Thesis ignored -> "scientific-results/thesis";
+            case MaterialProduct ignored -> "scientific-results/material-product";
+            case GeneticMaterial ignored -> "scientific-results/genetic-material";
+            case PerformanceRelatedOutput ignored ->
+                "scientific-results/performance-related-output";
+            default -> "scientific-results";
         };
     }
 
@@ -293,11 +306,12 @@ public class FairSignpostingL1Utility {
                     journalPublicationResponseDTO.getJournalId() +
                     ">; rel=\"collection\"; type=\"text/html\"");
             case ProceedingsPublicationDTO proceedingsPublicationDTO ->
-                headers.add(HttpHeaders.LINK, "<" + frontendUrl + defaultLocale + "/journals/" +
+                headers.add(HttpHeaders.LINK, "<" + frontendUrl + defaultLocale + "/proceedings/" +
                     proceedingsPublicationDTO.getProceedingsId() +
                     ">; rel=\"collection\"; type=\"text/html\"");
             case MonographPublicationDTO monographPublicationDTO ->
-                headers.add(HttpHeaders.LINK, "<" + frontendUrl + defaultLocale + "/journals/" +
+                headers.add(HttpHeaders.LINK, "<" + frontendUrl + defaultLocale +
+                    "/scientific-results/monograph/" +
                     monographPublicationDTO.getMonographId() +
                     ">; rel=\"collection\"; type=\"text/html\"");
             default -> {
@@ -360,13 +374,13 @@ public class FairSignpostingL1Utility {
         }
     }
 
-    private static void addLinksetReferences(HttpHeaders headers, String selfUrl, String entityId) {
+    public static void addLinksetReferences(HttpHeaders headers, String selfUrl, String entityId) {
         headers.add(HttpHeaders.LINK,
             "<" + buildSafeUri(baseUrl + selfUrl + "/linkset/" + entityId + "/JSON") +
-                ">; rel=\"describedby\"; type=\"" + LinksetFormat.JSON.getValue() + "\"");
+                ">; rel=\"linkset\"; type=\"" + LinksetFormat.JSON.getValue() + "\"");
         headers.add(HttpHeaders.LINK,
             "<" + buildSafeUri(baseUrl + selfUrl + "/linkset/" + entityId + "/LINKSET") +
-                ">; rel=\"describedby\"; type=\"" + LinksetFormat.LINKSET.getValue() + "\"");
+                ">; rel=\"linkset\"; type=\"" + LinksetFormat.LINKSET.getValue() + "\"");
     }
 
     public static String buildSafeUri(String uri) {

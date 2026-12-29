@@ -35,7 +35,7 @@ public class IntangibleProductController {
         var dto = intangibleProductService.readIntangibleProductById(documentId);
 
         return ResponseEntity.ok()
-            .headers(FairSignpostingL1Utility.constructHeaders(dto, "/api/intangibleProduct"))
+            .headers(FairSignpostingL1Utility.constructHeaders(dto, "/api/intangible-product"))
             .body(dto);
     }
 

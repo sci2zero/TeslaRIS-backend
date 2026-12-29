@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.dto.funding.FundingPartDTO;
 import rs.teslaris.core.dto.project.PersonProjectContributionDTO;
 import rs.teslaris.core.model.commontypes.ApproveStatus;
@@ -22,6 +23,7 @@ import rs.teslaris.core.service.interfaces.commontypes.MultilingualContentServic
 import rs.teslaris.core.service.interfaces.commontypes.ResearchAreaService;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
 import rs.teslaris.core.service.interfaces.person.PersonService;
+import rs.teslaris.core.util.sdg.SdgGoalScoreUtil;
 import rs.teslaris.project.model.funding.FundingPart;
 import rs.teslaris.project.model.project.PersonProjectContribution;
 import rs.teslaris.project.model.project.Project;
@@ -71,6 +73,7 @@ public class PersonProjectContributionServiceImpl extends JPAServiceImpl<PersonP
 
         contribution.setContributionDescription(
             multilingualContentService.getMultilingualContent(dto.getContributionDescription()));
+        contribution.setSdgs(SdgGoalScoreUtil.fromSubmitted(dto.getSdgs()));
 
         if (Objects.nonNull(dto.getInstitutionIds())) {
             var institutions = dto.getInstitutionIds().stream()
@@ -104,8 +107,8 @@ public class PersonProjectContributionServiceImpl extends JPAServiceImpl<PersonP
                     dto.getResearchAreasId().stream().toList())));
         }
 
-        contribution.setDateFrom(dto.getDateFrom());
-        contribution.setDateTo(dto.getDateTo());
+        contribution.setDateFrom(FlexibleDateConverter.fromDTONullable(dto.getDateFrom()));
+        contribution.setDateTo(FlexibleDateConverter.fromDTONullable(dto.getDateTo()));
         contribution.setUris(dto.getUris());
         contribution.setIsMainContributor(
             Objects.requireNonNullElse(dto.getIsMainContributor(), false));
@@ -149,7 +152,8 @@ public class PersonProjectContributionServiceImpl extends JPAServiceImpl<PersonP
             (StringUtils.hasText(nameDto.getFirstname()) ||
                 StringUtils.hasText(nameDto.getLastname()))) {
             return new PersonName(nameDto.getFirstname(), nameDto.getOtherName(),
-                nameDto.getLastname(), nameDto.getDateFrom(), nameDto.getDateTo(),
+                nameDto.getLastname(), FlexibleDateConverter.fromDTONullable(nameDto.getDateFrom()),
+                FlexibleDateConverter.fromDTONullable(nameDto.getDateTo()),
                 Objects.requireNonNullElse(nameDto.getPersonNameType(),
                     PersonNameType.CITATION_NAME));
         }

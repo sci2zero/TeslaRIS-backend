@@ -71,7 +71,7 @@ public class FairSignpostingL2Utility {
         if (Objects.nonNull(superRelation)) {
             linkEntries.add(
                 new FairSignpostingLinksetUtility.LinkEntry(
-                    frontendUrl + defaultLocale + "/organisation-unit/" +
+                    frontendUrl + defaultLocale + "/organisation-units/" +
                         superRelation.getTargetOrganisationUnit().getId(),
                     "collection", "https://schema.org/parentOrganization", anchor)
             );
@@ -151,40 +151,28 @@ public class FairSignpostingL2Utility {
 
         if (FairSignpostingL1Utility.valuePresent(
             person.getPersonalInfo().getScopusAuthorId())) {
-            var dataciteUri = "https://www.scopus.com/authid/detail.uri?authorId=" +
+            var profileUri = "https://www.scopus.com/authid/detail.uri?authorId=" +
                 person.getPersonalInfo().getScopusAuthorId();
             linkEntries.add(
-                new FairSignpostingLinksetUtility.LinkEntry(dataciteUri, "describedby",
-                    "application/vnd.datacite.datacite+json", anchor)
-            );
-            linkEntries.add(
-                new FairSignpostingLinksetUtility.LinkEntry(anchor, "describes", "text/html",
-                    dataciteUri)
+                new FairSignpostingLinksetUtility.LinkEntry(profileUri, "related",
+                    "text/html", anchor)
             );
         }
         if (FairSignpostingL1Utility.valuePresent(
             person.getPersonalInfo().getOpenAlexId())) {
-            var dataciteUri = "https://openalex.org/" + person.getPersonalInfo().getOpenAlexId();
+            var profileUri = "https://openalex.org/" + person.getPersonalInfo().getOpenAlexId();
             linkEntries.add(
-                new FairSignpostingLinksetUtility.LinkEntry(dataciteUri, "describedby",
-                    "application/vnd.datacite.datacite+json", anchor)
-            );
-            linkEntries.add(
-                new FairSignpostingLinksetUtility.LinkEntry(anchor, "describes", "text/html",
-                    dataciteUri)
+                new FairSignpostingLinksetUtility.LinkEntry(profileUri, "related",
+                    "text/html", anchor)
             );
         }
         if (FairSignpostingL1Utility.valuePresent(
             person.getPersonalInfo().getWebOfScienceResearcherId())) {
-            var dataciteUri = "http://www.researcherid.com/rid/" +
+            var profileUri = "http://www.researcherid.com/rid/" +
                 person.getPersonalInfo().getWebOfScienceResearcherId();
             linkEntries.add(
-                new FairSignpostingLinksetUtility.LinkEntry(dataciteUri, "describedby",
-                    "application/vnd.datacite.datacite+json", anchor)
-            );
-            linkEntries.add(
-                new FairSignpostingLinksetUtility.LinkEntry(anchor, "describes", "text/html",
-                    dataciteUri)
+                new FairSignpostingLinksetUtility.LinkEntry(profileUri, "related",
+                    "text/html", anchor)
             );
         }
 
@@ -219,8 +207,7 @@ public class FairSignpostingL2Utility {
 
     public static String createLinksetForDocument(DocumentDTO dto, LinksetFormat format) {
         var resourceType = deduceResourceType(dto);
-        var anchor =
-            frontendUrl + defaultLocale + "/scientific-results" + resourceType.b + dto.getId();
+        var anchor = getDocumentLandingPageUrl(dto);
         var linkEntries = new ArrayList<FairSignpostingLinksetUtility.LinkEntry>();
 
         addBaseLinks(linkEntries, resourceType, anchor);
@@ -231,6 +218,13 @@ public class FairSignpostingL2Utility {
         addAuthorLinks(linkEntries, dto, anchor);
 
         return serializeToLinksetFormat(linkEntries, format);
+    }
+
+    static String getDocumentLandingPageUrl(DocumentDTO dto) {
+        var parentPath = dto instanceof ProceedingsResponseDTO ? "" : "/scientific-results";
+
+        return frontendUrl + defaultLocale + parentPath + deduceResourceType(dto).b + "/" +
+            dto.getId();
     }
 
     private static void addBaseLinks(List<FairSignpostingLinksetUtility.LinkEntry> linkEntries,
@@ -252,15 +246,16 @@ public class FairSignpostingL2Utility {
                 doiUri, "describedby", "application/vnd.datacite.datacite+json", anchor));
             linkEntries.add(new FairSignpostingLinksetUtility.LinkEntry(
                 anchor, "describes", "text/html", doiUri));
+        } else {
+            linkEntries.add(new FairSignpostingLinksetUtility.LinkEntry(
+                anchor, "cite-as", "text/html", anchor));
         }
 
         if (FairSignpostingL1Utility.valuePresent(dto.getScopusId())) {
             var scopusUri =
                 "https://www.scopus.com/record/display.uri?eid=2-s2.0-" + dto.getScopusId();
             linkEntries.add(new FairSignpostingLinksetUtility.LinkEntry(
-                scopusUri, "describedby", "application/vnd.datacite.datacite+json", anchor));
-            linkEntries.add(new FairSignpostingLinksetUtility.LinkEntry(
-                anchor, "describes", "text/html", scopusUri));
+                scopusUri, "related", "text/html", anchor));
         }
 
         if (FairSignpostingL1Utility.valuePresent(dto.getWebOfScienceId())) {
@@ -268,17 +263,13 @@ public class FairSignpostingL2Utility {
                 "&SrcAuth=WosAPI&DestLinkType=FullRecord&DestApp=WOS_CPL&KeyUT=WOS:" +
                 dto.getWebOfScienceId();
             linkEntries.add(new FairSignpostingLinksetUtility.LinkEntry(
-                wosUri, "describedby", "application/vnd.datacite.datacite+json", anchor));
-            linkEntries.add(new FairSignpostingLinksetUtility.LinkEntry(
-                anchor, "describes", "text/html", wosUri));
+                wosUri, "related", "text/html", anchor));
         }
 
         if (FairSignpostingL1Utility.valuePresent(dto.getOpenAlexId())) {
-            var openAlexUri = "https://openalex.org/" + dto.getDoi();
+            var openAlexUri = "https://openalex.org/" + dto.getOpenAlexId();
             linkEntries.add(new FairSignpostingLinksetUtility.LinkEntry(
-                openAlexUri, "describedby", "application/vnd.datacite.datacite+json", anchor));
-            linkEntries.add(new FairSignpostingLinksetUtility.LinkEntry(
-                anchor, "describes", "text/html", openAlexUri));
+                openAlexUri, "related", "text/html", anchor));
         }
     }
 
@@ -358,7 +349,7 @@ public class FairSignpostingL2Utility {
                 dataciteUri)
         );
 
-        dataciteUri = baseUrl + "/api/document/" + dto.getId() + "/REFMAN";
+        dataciteUri = baseUrl + "/api/document/metadata/" + dto.getId() + "/REFMAN";
         linkEntries.add(
             new FairSignpostingLinksetUtility.LinkEntry(
                 dataciteUri, "describedby",
@@ -436,8 +427,8 @@ public class FairSignpostingL2Utility {
             });
     }
 
-    private static String serializeToLinksetFormat(
-        ArrayList<FairSignpostingLinksetUtility.LinkEntry> links, LinksetFormat linksetFormat) {
+    public static String serializeToLinksetFormat(
+        List<FairSignpostingLinksetUtility.LinkEntry> links, LinksetFormat linksetFormat) {
         return switch (linksetFormat) {
             case JSON -> FairSignpostingLinksetUtility.toJson(links);
             case LINKSET -> FairSignpostingLinksetUtility.toLinksetFormat(links);
@@ -453,7 +444,7 @@ public class FairSignpostingL2Utility {
                     "https://schema.org/Dataset" : "https://schema.org/Product",
                 "/intangible-product");
             case IntellectualPropertyDTO ignored ->
-                new Pair<>("https://schema.org/result", "/patent");
+                new Pair<>("https://schema.org/result", "/intellectual-property");
             case ProceedingsResponseDTO ignored ->
                 new Pair<>("https://schema.org/Collection", "/proceedings");
             case ProceedingsPublicationDTO ignored ->
@@ -468,7 +459,7 @@ public class FairSignpostingL2Utility {
                 new Pair<>("https://schema.org/BioChemEntity", "/genetic-material");
             case PerformanceRelatedOutputDTO ignored ->
                 new Pair<>("https://schema.org/PerformingArtsEvent", "/performance-related-output");
-            default -> new Pair<>("https://schema.org/Item", "/");
+            default -> new Pair<>("https://schema.org/Item", "");
         };
     }
 

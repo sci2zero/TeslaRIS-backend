@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.anyInt;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -35,9 +36,11 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
+import rs.teslaris.core.applicationevent.FundingReindexRequestEvent;
 import rs.teslaris.core.applicationevent.RevisionCreateEvent;
 import rs.teslaris.core.applicationevent.RevisionType;
 import rs.teslaris.core.dto.commontypes.CrisContextInformationDTO;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MonetaryAmountDTO;
 import rs.teslaris.core.dto.project.OrganisationUnitProjectContributionDTO;
 import rs.teslaris.core.dto.project.PersonProjectContributionDTO;
@@ -64,7 +67,9 @@ import rs.teslaris.core.service.interfaces.commontypes.SearchService;
 import rs.teslaris.core.dto.institution.OrganisationUnitAssociationConfigurationDTO;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitAssociationConfigurationService;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
+import rs.teslaris.core.service.interfaces.project.OrganisationUnitCollaborationLookup;
 import rs.teslaris.core.service.interfaces.project.ProjectActivityLookup;
+import rs.teslaris.core.service.interfaces.project.ProjectCollaborationLookup;
 import rs.teslaris.core.util.exceptionhandling.exception.DateRangeException;
 import rs.teslaris.core.util.institution.OrganisationUnitAssociationCalculator.OrganisationUnitAssociation;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
@@ -142,6 +147,12 @@ public class ProjectServiceTest {
     @Mock
     private FundingPartRepository fundingPartRepository;
 
+    @Mock
+    private ProjectCollaborationLookup projectCollaborationLookup;
+
+    @Mock
+    private OrganisationUnitCollaborationLookup organisationUnitCollaborationLookup;
+
     @InjectMocks
     private ProjectServiceImpl projectService;
 
@@ -156,8 +167,8 @@ public class ProjectServiceTest {
         dto.setStatus(ProjectStatus.ONGOING);
         dto.setCollaborationType(ProjectCollaborationType.NATIONAL);
         dto.setResearchType(ProjectResearchType.INNOVATION);
-        dto.setDateFrom(LocalDate.now());
-        dto.setDateTo(LocalDate.now().plusYears(1));
+        dto.setDateFrom(FlexibleDateDTO.of(LocalDate.now()));
+        dto.setDateTo(FlexibleDateDTO.of(LocalDate.now().plusYears(1)));
         return dto;
     }
 
@@ -493,8 +504,8 @@ public class ProjectServiceTest {
         projectDTO.setStatus(ProjectStatus.ONGOING);
         projectDTO.setCollaborationType(ProjectCollaborationType.NATIONAL);
         projectDTO.setResearchType(ProjectResearchType.INNOVATION);
-        projectDTO.setDateFrom(LocalDate.now());
-        projectDTO.setDateTo(LocalDate.now().plusYears(1));
+        projectDTO.setDateFrom(FlexibleDateDTO.of(LocalDate.now()));
+        projectDTO.setDateTo(FlexibleDateDTO.of(LocalDate.now().plusYears(1)));
         projectDTO.setUris(Set.of("https://example.com"));
 
         var monetaryAmountDTO = new MonetaryAmountDTO();
@@ -544,8 +555,8 @@ public class ProjectServiceTest {
         projectDTO.setStatus(ProjectStatus.ONGOING);
         projectDTO.setCollaborationType(ProjectCollaborationType.NATIONAL);
         projectDTO.setResearchType(ProjectResearchType.INNOVATION);
-        projectDTO.setDateFrom(LocalDate.now());
-        projectDTO.setDateTo(LocalDate.now().plusYears(1));
+        projectDTO.setDateFrom(FlexibleDateDTO.of(LocalDate.now()));
+        projectDTO.setDateTo(FlexibleDateDTO.of(LocalDate.now().plusYears(1)));
         projectDTO.setCosts(null);
 
         var savedProject = new Project();
@@ -584,8 +595,8 @@ public class ProjectServiceTest {
         projectDTO.setStatus(ProjectStatus.ONGOING);
         projectDTO.setCollaborationType(ProjectCollaborationType.NATIONAL);
         projectDTO.setResearchType(ProjectResearchType.INNOVATION);
-        projectDTO.setDateFrom(LocalDate.now());
-        projectDTO.setDateTo(LocalDate.now().plusYears(1));
+        projectDTO.setDateFrom(FlexibleDateDTO.of(LocalDate.now()));
+        projectDTO.setDateTo(FlexibleDateDTO.of(LocalDate.now().plusYears(1)));
 
         var member1 = new PersonProjectContributionDTO();
         var member2 = new PersonProjectContributionDTO();
@@ -688,8 +699,8 @@ public class ProjectServiceTest {
         projectDTO.setStatus(ProjectStatus.ONGOING);
         projectDTO.setCollaborationType(ProjectCollaborationType.NATIONAL);
         projectDTO.setResearchType(ProjectResearchType.INNOVATION);
-        projectDTO.setDateTo(LocalDate.now());
-        projectDTO.setDateFrom(LocalDate.now().plusYears(1));
+        projectDTO.setDateTo(FlexibleDateDTO.of(LocalDate.now()));
+        projectDTO.setDateFrom(FlexibleDateDTO.of(LocalDate.now().plusYears(1)));
 
         // when & then
         assertThrows(DateRangeException.class,
@@ -702,8 +713,8 @@ public class ProjectServiceTest {
     public void shouldCreateProjectWithInvertedDatesDuringMigration() {
         // given
         var projectDTO = baseProjectDTO();
-        projectDTO.setDateFrom(LocalDate.now().plusYears(1));
-        projectDTO.setDateTo(LocalDate.now());
+        projectDTO.setDateFrom(FlexibleDateDTO.of(LocalDate.now().plusYears(1)));
+        projectDTO.setDateTo(FlexibleDateDTO.of(LocalDate.now()));
 
         var savedProject = new Project();
         savedProject.setId(1);
@@ -742,8 +753,8 @@ public class ProjectServiceTest {
         projectDTO.setStatus(ProjectStatus.ONGOING);
         projectDTO.setCollaborationType(ProjectCollaborationType.NATIONAL);
         projectDTO.setResearchType(ProjectResearchType.INNOVATION);
-        projectDTO.setDateFrom(LocalDate.now());
-        projectDTO.setDateTo(LocalDate.now().plusYears(1));
+        projectDTO.setDateFrom(FlexibleDateDTO.of(LocalDate.now()));
+        projectDTO.setDateTo(FlexibleDateDTO.of(LocalDate.now().plusYears(1)));
 
         var projectIndex = new ProjectIndex();
         projectIndex.setDatabaseId(projectId);
@@ -792,8 +803,8 @@ public class ProjectServiceTest {
         projectDTO.setStatus(ProjectStatus.ONGOING);
         projectDTO.setCollaborationType(ProjectCollaborationType.NATIONAL);
         projectDTO.setResearchType(ProjectResearchType.INNOVATION);
-        projectDTO.setDateFrom(LocalDate.now());
-        projectDTO.setDateTo(LocalDate.now().plusYears(1));
+        projectDTO.setDateFrom(FlexibleDateDTO.of(LocalDate.now()));
+        projectDTO.setDateTo(FlexibleDateDTO.of(LocalDate.now().plusYears(1)));
 
         var monetaryAmountDTO = new MonetaryAmountDTO();
         monetaryAmountDTO.setCurrencyId(1);
@@ -827,6 +838,28 @@ public class ProjectServiceTest {
     }
 
     @Test
+    public void shouldRequestFundingReindexWhenProjectIsUpdated() {
+        // given
+        var projectId = 1;
+        var existingProject = minimalProject(projectId);
+        var projectDTO = minimalProjectDTO();
+
+        when(projectRepository.findById(projectId)).thenReturn(Optional.of(existingProject));
+        when(multilingualContentService.getMultilingualContent(anyList()))
+            .thenReturn(Set.of(new MultiLingualContent()));
+        when(researchAreaService.getResearchAreasByIds(anyList())).thenReturn(List.of());
+        when(projectIndexRepository.findProjectIndexByDatabaseId(projectId))
+            .thenReturn(Optional.empty());
+
+        // when
+        projectService.updateProject(projectId, projectDTO);
+
+        // then
+        verify(applicationEventPublisher).publishEvent(
+            FundingReindexRequestEvent.forProject(projectId));
+    }
+
+    @Test
     public void shouldPublishRevisionEventWhenProjectIsUpdated() {
         // given
         var projectId = 1;
@@ -844,10 +877,14 @@ public class ProjectServiceTest {
         projectService.updateProject(projectId, projectDTO);
 
         // then
-        var captor = ArgumentCaptor.forClass(RevisionCreateEvent.class);
-        verify(applicationEventPublisher).publishEvent(captor.capture());
+        var captor = ArgumentCaptor.forClass(Object.class);
+        verify(applicationEventPublisher, atLeastOnce()).publishEvent(captor.capture());
 
-        var event = captor.getValue();
+        var event = captor.getAllValues().stream()
+            .filter(RevisionCreateEvent.class::isInstance)
+            .map(RevisionCreateEvent.class::cast)
+            .findFirst()
+            .orElseThrow();
         assertEquals(EntityType.PROJECT.name(), event.entityType());
         assertEquals(projectId, event.entityId());
         assertEquals(RevisionType.UPDATE, event.revisionType());
@@ -947,8 +984,8 @@ public class ProjectServiceTest {
         projectDTO.setStatus(ProjectStatus.ONGOING);
         projectDTO.setCollaborationType(ProjectCollaborationType.NATIONAL);
         projectDTO.setResearchType(ProjectResearchType.INNOVATION);
-        projectDTO.setDateFrom(LocalDate.now());
-        projectDTO.setDateTo(LocalDate.now().plusYears(1));
+        projectDTO.setDateFrom(FlexibleDateDTO.of(LocalDate.now()));
+        projectDTO.setDateTo(FlexibleDateDTO.of(LocalDate.now().plusYears(1)));
 
         return projectDTO;
     }
@@ -993,8 +1030,8 @@ public class ProjectServiceTest {
         projectDTO.setStatus(ProjectStatus.ONGOING);
         projectDTO.setCollaborationType(ProjectCollaborationType.NATIONAL);
         projectDTO.setResearchType(ProjectResearchType.INNOVATION);
-        projectDTO.setDateTo(LocalDate.now());
-        projectDTO.setDateFrom(LocalDate.now().plusYears(1));
+        projectDTO.setDateTo(FlexibleDateDTO.of(LocalDate.now()));
+        projectDTO.setDateFrom(FlexibleDateDTO.of(LocalDate.now().plusYears(1)));
 
         when(projectRepository.findById(projectId))
             .thenReturn(Optional.of(existingProject));
@@ -1062,6 +1099,30 @@ public class ProjectServiceTest {
         assertTrue(project.getPersons().isEmpty());
         verify(projectRepository).save(project);
         verify(projectIndexRepository).save(any(ProjectIndex.class));
+    }
+
+    @Test
+    public void shouldRequestFundingReindexWhenProjectContributorsChange() {
+        // given
+        var projectId = 1;
+        var contributionId = 10;
+
+        var contribution = new PersonProjectContribution();
+        contribution.setId(contributionId);
+
+        var project = new Project();
+        project.setId(projectId);
+        project.getPersons().add(contribution);
+
+        when(projectRepository.findById(projectId)).thenReturn(Optional.of(project));
+        when(personProjectContributionService.findOne(contributionId)).thenReturn(contribution);
+
+        // when
+        projectService.removePerson(projectId, contributionId);
+
+        // then
+        verify(applicationEventPublisher).publishEvent(
+            FundingReindexRequestEvent.forProject(projectId));
     }
 
     @Test
@@ -1249,5 +1310,56 @@ public class ProjectServiceTest {
         assertTrue(project.getDeleted());
         verify(fundingPartRepository).unlinkAllProjectResearchInfrastructuresOfProject(1);
         verify(projectResearchInfrastructureRepository).deleteAllForProject(1);
+    }
+
+    @Test
+    public void shouldFindSharedProjectsOfCollaborators() {
+        // given
+        var pageable = PageRequest.of(0, 10);
+        when(projectCollaborationLookup.findSharedProjectIds(1, 2, 2020, 2024))
+            .thenReturn(Set.of(10, 11));
+        var expectedPage = new PageImpl<>(List.of(new ProjectIndex()), pageable, 1);
+        when(searchService.runQuery(any(Query.class), eq(pageable), eq(ProjectIndex.class),
+            eq("project"))).thenReturn(expectedPage);
+
+        // when
+        var result = projectService.findSharedProjects(1, 2, 2020, 2024, pageable);
+
+        // then
+        assertEquals(expectedPage, result);
+    }
+
+    @Test
+    public void shouldReturnEmptyPageWhenCollaboratorsShareNoProjects() {
+        // given
+        var pageable = PageRequest.of(0, 10);
+        when(projectCollaborationLookup.findSharedProjectIds(1, 2, 2020, 2024))
+            .thenReturn(Set.of());
+
+        // when
+        var result = projectService.findSharedProjects(1, 2, 2020, 2024, pageable);
+
+        // then
+        assertTrue(result.isEmpty());
+        verify(searchService, never()).runQuery(any(Query.class), any(), eq(ProjectIndex.class),
+            eq("project"));
+    }
+
+    @Test
+    public void shouldFindSharedProjectsOfOrganisationUnits() {
+        // given
+        var pageable = PageRequest.of(0, 10);
+        when(organisationUnitCollaborationLookup.findSharedProjectIds(1, 2, 2020, 2024))
+            .thenReturn(Set.of(10, 11));
+        var expectedPage = new PageImpl<>(List.of(new ProjectIndex()), pageable, 1);
+        when(searchService.runQuery(any(Query.class), eq(pageable), eq(ProjectIndex.class),
+            eq("project"))).thenReturn(expectedPage);
+
+        // when
+        var result =
+            projectService.findSharedProjectsOfOrganisationUnits(1, 2, 2020, 2024, pageable);
+
+        // then
+        assertEquals(expectedPage, result);
     }
 }

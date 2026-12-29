@@ -1,6 +1,7 @@
 package rs.teslaris.assessment.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -57,7 +58,7 @@ public class EventIndicatorController {
     @Idempotent
     @Transactional
     public EntityIndicatorResponseDTO createEventIndicator(
-        @RequestBody EventIndicatorDTO eventIndicatorDTO,
+        @RequestBody @Valid EventIndicatorDTO eventIndicatorDTO,
         @RequestHeader("Authorization") String bearerToken) {
         return EntityIndicatorConverter.toDTO(
             eventIndicatorService.createEventIndicator(eventIndicatorDTO,
@@ -69,7 +70,7 @@ public class EventIndicatorController {
     @EntityIndicatorEditCheck
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void updateEventIndicator(
-        @RequestBody EventIndicatorDTO eventIndicatorDTO,
+        @RequestBody @Valid EventIndicatorDTO eventIndicatorDTO,
         @PathVariable Integer entityIndicatorId) {
         eventIndicatorService.updateEventIndicator(entityIndicatorId, eventIndicatorDTO);
     }

@@ -155,7 +155,7 @@ public class CommonExportServiceTest {
 
         var page = new PageImpl<>(List.of(orgUnit));
         when(organisationUnitRepository.findAllModified(any(PageRequest.class),
-            anyBoolean()))
+            anyBoolean(), any(), any()))
             .thenReturn(page);
 
         // When
@@ -163,7 +163,8 @@ public class CommonExportServiceTest {
 
         // Then
         verify(commonExportWorker, times(1)).exportEntities(
-            any(), any(), eq(ExportOrganisationUnit.class), any(), eq(allTime), eq(null));
+            any(), any(), eq(ExportOrganisationUnit.class), any(), eq(allTime), eq(null),
+            eq("ORGANISATION_UNIT"));
     }
 
     @ParameterizedTest
@@ -178,17 +179,19 @@ public class CommonExportServiceTest {
         person.setPersonalInfo(personalInfo);
 
         var page = new PageImpl<>(List.of(person));
-        when(personRepository.findAllModified(any(PageRequest.class), anyBoolean()))
+        when(personRepository.findAllModified(any(PageRequest.class), anyBoolean(), any(), any()))
             .thenReturn(page);
         doCallRealMethod().when(commonExportWorker).exportEntities(
-            any(), any(), eq(ExportPerson.class), any(), eq(true), eq(null));
+            any(), any(), eq(ExportPerson.class), any(), eq(true), eq(null),
+            eq("PERSON"));
 
         // When
         commonExportService.exportPersonsToCommonModel(allTime);
 
         // Then
         verify(commonExportWorker, times(1)).exportEntities(
-            any(), any(), eq(ExportPerson.class), any(), eq(allTime), eq(null));
+            any(), any(), eq(ExportPerson.class), any(), eq(allTime), eq(null),
+            eq("PERSON"));
     }
 
     @ParameterizedTest
@@ -199,7 +202,8 @@ public class CommonExportServiceTest {
 
         // Then
         verify(commonExportWorker, times(1)).exportEntities(
-            any(), any(), eq(ExportProject.class), any(), eq(allTime), eq(null));
+            any(), any(), eq(ExportProject.class), any(), eq(allTime), eq(null),
+            eq("PROJECT"));
     }
 
     @ParameterizedTest
@@ -210,7 +214,8 @@ public class CommonExportServiceTest {
 
         // Then
         verify(commonExportWorker, times(1)).exportEntities(
-            any(), any(), eq(ExportResearchArea.class), any(), eq(allTime), eq(null));
+            any(), any(), eq(ExportResearchArea.class), any(), eq(allTime), eq(null),
+            eq("RESEARCH_AREA"));
     }
 
     @ParameterizedTest
@@ -221,7 +226,8 @@ public class CommonExportServiceTest {
 
         // Then
         verify(commonExportWorker, times(1)).exportEntities(
-            any(), any(), eq(ExportFunding.class), any(), eq(allTime), eq(null));
+            any(), any(), eq(ExportFunding.class), any(), eq(allTime), eq(null),
+            eq("FUNDING"));
     }
 
     @ParameterizedTest
@@ -245,13 +251,17 @@ public class CommonExportServiceTest {
         var page3 = new PageImpl<>(List.of(course));
         var page4 = new PageImpl<>(List.of(otherEvent));
 
-        when(conferenceRepository.findAllModified(any(PageRequest.class), anyBoolean()))
+        when(conferenceRepository.findAllModified(any(PageRequest.class), anyBoolean(), any(),
+            any()))
             .thenReturn(page1);
-        when(exhibitionRepository.findAllModified(any(PageRequest.class), anyBoolean()))
+        when(exhibitionRepository.findAllModified(any(PageRequest.class), anyBoolean(), any(),
+            any()))
             .thenReturn(page2);
-        when(courseRepository.findAllModified(any(PageRequest.class), anyBoolean()))
+        when(courseRepository.findAllModified(any(PageRequest.class), anyBoolean(), any(),
+            any()))
             .thenReturn(page3);
-        when(otherEventRepository.findAllModified(any(PageRequest.class), anyBoolean()))
+        when(otherEventRepository.findAllModified(any(PageRequest.class), anyBoolean(), any(),
+            any()))
             .thenReturn(page4);
 
         // When
@@ -259,7 +269,7 @@ public class CommonExportServiceTest {
 
         // Then
         verify(commonExportWorker, times(4)).exportEntities(
-            any(), any(), eq(ExportEvent.class), any(), eq(allTime), any());
+            any(), any(), eq(ExportEvent.class), any(), eq(allTime), any(), any());
     }
 
     @ParameterizedTest
@@ -269,30 +279,30 @@ public class CommonExportServiceTest {
         var emptyPage = new PageImpl<>(List.of(), PageRequest.of(0, 10), 0);
 
         when(intangibleProductRepository.findAllModified(any(Pageable.class),
-            anyBoolean())).thenReturn(
+            anyBoolean(), any(), any())).thenReturn(
             (Page) emptyPage);
         when(intellectualPropertyRepository.findAllModified(any(Pageable.class),
-            anyBoolean())).thenReturn(
+            anyBoolean(), any(), any())).thenReturn(
             (Page) emptyPage);
         when(journalRepository.findAllModified(
-            any(Pageable.class), anyBoolean())).thenReturn((Page) emptyPage);
+            any(Pageable.class), anyBoolean(), any(), any())).thenReturn((Page) emptyPage);
         when(journalPublicationRepository.findAllModified(
-            any(Pageable.class), anyBoolean())).thenReturn((Page) emptyPage);
+            any(Pageable.class), anyBoolean(), any(), any())).thenReturn((Page) emptyPage);
         when(proceedingsRepository.findAllModified(any(Pageable.class),
-            anyBoolean())).thenReturn(
+            anyBoolean(), any(), any())).thenReturn(
             (Page) emptyPage);
         when(proceedingsPublicationRepository.findAllModified(
-            any(Pageable.class), anyBoolean())).thenReturn((Page) emptyPage);
+            any(Pageable.class), anyBoolean(), any(), any())).thenReturn((Page) emptyPage);
         when(monographRepository.findAllModified(any(Pageable.class),
-            anyBoolean())).thenReturn(
+            anyBoolean(), any(), any())).thenReturn(
             (Page) emptyPage);
         when(monographPublicationRepository.findAllModified(
-            any(Pageable.class), anyBoolean())).thenReturn((Page) emptyPage);
+            any(Pageable.class), anyBoolean(), any(), any())).thenReturn((Page) emptyPage);
         when(thesisRepository.findAllModified(any(Pageable.class),
-            anyBoolean())).thenReturn(
+            anyBoolean(), any(), any())).thenReturn(
             (Page) emptyPage);
         when(performanceRelatedOutputRepository.findAllModified(any(Pageable.class),
-            anyBoolean())).thenReturn(
+            anyBoolean(), any(), any())).thenReturn(
             (Page) emptyPage);
 
         // When
@@ -300,7 +310,7 @@ public class CommonExportServiceTest {
 
         // Then
         verify(commonExportWorker, times(13)).exportEntities(
-            any(), any(), eq(ExportDocument.class), any(), eq(allTime), any());
+            any(), any(), eq(ExportDocument.class), any(), eq(allTime), any(), any());
     }
 
     @ParameterizedTest
@@ -310,39 +320,39 @@ public class CommonExportServiceTest {
         var emptyPage = new PageImpl<>(List.of(), PageRequest.of(0, 10), 0);
 
         when(intangibleProductRepository.findAllModified(any(Pageable.class),
-            anyBoolean())).thenReturn(
+            anyBoolean(), any(), any())).thenReturn(
             (Page) emptyPage);
         when(intellectualPropertyRepository.findAllModified(any(Pageable.class),
-            anyBoolean())).thenReturn(
+            anyBoolean(), any(), any())).thenReturn(
             (Page) emptyPage);
         when(journalRepository.findAllModified(
-            any(Pageable.class), anyBoolean())).thenReturn((Page) emptyPage);
+            any(Pageable.class), anyBoolean(), any(), any())).thenReturn((Page) emptyPage);
         when(journalPublicationRepository.findAllModified(
-            any(Pageable.class), anyBoolean())).thenReturn((Page) emptyPage);
+            any(Pageable.class), anyBoolean(), any(), any())).thenReturn((Page) emptyPage);
         when(proceedingsRepository.findAllModified(any(Pageable.class),
-            anyBoolean())).thenReturn(
+            anyBoolean(), any(), any())).thenReturn(
             (Page) emptyPage);
         when(proceedingsPublicationRepository.findAllModified(
-            any(Pageable.class), anyBoolean())).thenReturn((Page) emptyPage);
+            any(Pageable.class), anyBoolean(), any(), any())).thenReturn((Page) emptyPage);
         when(monographRepository.findAllModified(any(Pageable.class),
-            anyBoolean())).thenReturn(
+            anyBoolean(), any(), any())).thenReturn(
             (Page) emptyPage);
         when(monographPublicationRepository.findAllModified(
-            any(Pageable.class), anyBoolean())).thenReturn((Page) emptyPage);
+            any(Pageable.class), anyBoolean(), any(), any())).thenReturn((Page) emptyPage);
         when(thesisRepository.findAllModified(any(Pageable.class),
-            anyBoolean())).thenReturn(
+            anyBoolean(), any(), any())).thenReturn(
             (Page) emptyPage);
         when(geneticMaterialRepository.findAllModified(any(Pageable.class),
-            anyBoolean())).thenReturn(
+            anyBoolean(), any(), any())).thenReturn(
             (Page) emptyPage);
         when(materialProductRepository.findAllModified(any(Pageable.class),
-            anyBoolean())).thenReturn(
+            anyBoolean(), any(), any())).thenReturn(
             (Page) emptyPage);
         when(bookSeriesRepository.findAllModified(any(Pageable.class),
-            anyBoolean())).thenReturn(
+            anyBoolean(), any(), any())).thenReturn(
             (Page) emptyPage);
         when(performanceRelatedOutputRepository.findAllModified(any(Pageable.class),
-            anyBoolean())).thenReturn(
+            anyBoolean(), any(), any())).thenReturn(
             (Page) emptyPage);
 
         // When
@@ -350,7 +360,8 @@ public class CommonExportServiceTest {
 
         // Then
         verify(commonExportWorker, times(1)).exportEntities(
-            any(), any(), eq(ExportDocument.class), any(), eq(true), eq(exportPublicationType));
+            any(), any(), eq(ExportDocument.class), any(), eq(true), eq(exportPublicationType),
+            eq(exportPublicationType.name()));
     }
 
     @ParameterizedTest

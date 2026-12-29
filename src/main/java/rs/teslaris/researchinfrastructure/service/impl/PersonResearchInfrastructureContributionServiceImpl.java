@@ -14,10 +14,12 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import rs.teslaris.core.annotation.Traceable;
 import rs.teslaris.core.applicationevent.PersonContributionsChangeEvent;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.document.DocumentFileConverter;
 import rs.teslaris.core.dto.document.DocumentFileDTO;
 import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
 import rs.teslaris.core.model.commontypes.ApproveStatus;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.document.AffiliationStatement;
 import rs.teslaris.core.model.document.DocumentFile;
 import rs.teslaris.core.model.person.Person;
@@ -227,8 +229,8 @@ public class PersonResearchInfrastructureContributionServiceImpl
         contribution.setFavorite(Objects.requireNonNullElse(dto.getFavorite(), false));
         contribution.setKeywords(
             multilingualContentService.getMultilingualContent(dto.getKeywords()));
-        contribution.setDateFrom(dto.getDateFrom());
-        contribution.setDateTo(dto.getDateTo());
+        contribution.setDateFrom(FlexibleDateConverter.fromDTONullable(dto.getDateFrom()));
+        contribution.setDateTo(FlexibleDateConverter.fromDTONullable(dto.getDateTo()));
         contribution.setUris(Objects.requireNonNullElse(dto.getUris(), new HashSet<>()));
         contribution.setIsMainContributor(
             Objects.requireNonNullElse(dto.getIsMainContributor(), false));
@@ -241,8 +243,9 @@ public class PersonResearchInfrastructureContributionServiceImpl
             throw new ValidationException("researchInfrastructureContributorMissingMessage");
         }
 
-        if (Objects.nonNull(dto.getDateFrom()) && Objects.nonNull(dto.getDateTo()) &&
-            dto.getDateTo().isBefore(dto.getDateFrom())) {
+        if (!FlexibleDate.isRangeOrdered(
+            FlexibleDateConverter.fromDTONullable(dto.getDateFrom()),
+            FlexibleDateConverter.fromDTONullable(dto.getDateTo()))) {
             throw new DateRangeException("dateRangeIssueMessage");
         }
     }
@@ -258,7 +261,8 @@ public class PersonResearchInfrastructureContributionServiceImpl
         if (hasName(dto)) {
             var name = dto.getPersonName();
             return new PersonName(name.getFirstname(), name.getOtherName(), name.getLastname(),
-                name.getDateFrom(), name.getDateTo(),
+                FlexibleDateConverter.fromDTONullable(name.getDateFrom()),
+                FlexibleDateConverter.fromDTONullable(name.getDateTo()),
                 Objects.requireNonNullElse(name.getPersonNameType(),
                     PersonNameType.CITATION_NAME));
         }

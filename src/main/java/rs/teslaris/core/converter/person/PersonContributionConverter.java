@@ -7,8 +7,10 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import org.jbibtex.BibTeXEntry;
 import org.jbibtex.StringValue;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.commontypes.MultilingualContentConverter;
 import rs.teslaris.core.converter.commontypes.ResearchAreaConverter;
+import rs.teslaris.core.converter.commontypes.SdgGoalScoreConverter;
 import rs.teslaris.core.dto.document.PersonContributionDTO;
 import rs.teslaris.core.dto.document.PersonDocumentContributionDTO;
 import rs.teslaris.core.dto.document.PersonEventContributionDTO;
@@ -37,8 +39,8 @@ public class PersonContributionConverter {
                 contribution.setIsBoardPresident(c.getIsBoardPresident());
                 contribution.setPersonalTitle(c.getPersonalTitle());
                 contribution.setEmploymentTitle(c.getEmploymentTitle());
-                contribution.setDateFrom(c.getDateFrom());
-                contribution.setDateTo(c.getDateTo());
+                contribution.setDateFrom(FlexibleDateConverter.toDTO(c.getDateFrom()));
+                contribution.setDateTo(FlexibleDateConverter.toDTO(c.getDateTo()));
 
                 c.getResearchAreas().forEach(researchArea -> {
                     contribution.getResearchAreasId().add(researchArea.getId());
@@ -59,8 +61,8 @@ public class PersonContributionConverter {
                 setCommonFields(contribution, c);
 
                 contribution.setContributionType(c.getContributionType());
-                contribution.setDateFrom(c.getDateFrom());
-                contribution.setDateTo(c.getDateTo());
+                contribution.setDateFrom(FlexibleDateConverter.toDTO(c.getDateFrom()));
+                contribution.setDateTo(FlexibleDateConverter.toDTO(c.getDateTo()));
                 contribution.setIsMainContributor(c.getIsMainContributor());
 
                 c.getResearchAreas().forEach(researchArea -> {
@@ -93,8 +95,8 @@ public class PersonContributionConverter {
                     MultilingualContentConverter.getMultilingualContentDTO(
                         c.getLocationJurisdiction()));
                 contribution.setMainArguer(c.getMainArguer());
-                contribution.setDateFrom(c.getDateFrom());
-                contribution.setDateTo(c.getDateTo());
+                contribution.setDateFrom(FlexibleDateConverter.toDTO(c.getDateFrom()));
+                contribution.setDateTo(FlexibleDateConverter.toDTO(c.getDateTo()));
 
                 c.getResearchAreas().forEach(researchArea -> {
                     contribution.getResearchAreasId().add(researchArea.getId());
@@ -118,6 +120,7 @@ public class PersonContributionConverter {
                 contribution.getAffiliationStatement().getDisplayAffiliationStatement()));
 
         contributionDTO.setOrderNumber(contribution.getOrderNumber());
+        contributionDTO.setSdgs(SdgGoalScoreConverter.toDTO(contribution.getSdgs()));
 
         if (Objects.nonNull(contribution.getPerson())) {
             contributionDTO.setPersonId(contribution.getPerson().getId());

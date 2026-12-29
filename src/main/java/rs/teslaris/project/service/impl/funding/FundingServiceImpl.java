@@ -17,15 +17,21 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
+import rs.teslaris.core.applicationevent.FundingReindexRequestEvent;
 import rs.teslaris.core.applicationevent.RevisionCreateEvent;
 import rs.teslaris.core.applicationevent.RevisionType;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.document.DocumentFileConverter;
 import rs.teslaris.core.dto.document.DocumentFileDTO;
 import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
 import rs.teslaris.core.dto.funding.FundingDTO;
 import rs.teslaris.core.dto.funding.FundingPartDTO;
 import rs.teslaris.core.indexmodel.EntityType;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.MonetaryAmount;
 import rs.teslaris.core.model.commontypes.ResearchArea;
 import rs.teslaris.core.model.document.AccessRights;
@@ -42,6 +48,7 @@ import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.core.util.functional.FunctionalUtil;
 import rs.teslaris.core.util.migration.MigrationContext;
 import rs.teslaris.core.util.persistence.IdentifierUtil;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 import rs.teslaris.core.util.restoration.RestorationSupport;
 import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.core.util.visibility.PublicVisibility;
@@ -57,6 +64,7 @@ import rs.teslaris.project.repository.funding.FundingRepository;
 import rs.teslaris.project.service.interfaces.funding.FundingCallService;
 import rs.teslaris.project.service.interfaces.funding.FundingService;
 import rs.teslaris.project.service.interfaces.project.ProjectService;
+import rs.teslaris.project.util.FundingAttributionBuilder;
 import rs.teslaris.project.util.FundingPartFactory;
 import rs.teslaris.project.util.ProjectScopeCalculator;
 
@@ -89,6 +97,7 @@ public class FundingServiceImpl extends JPAServiceImpl<Funding> implements Fundi
     private final FundingIndexRepository fundingIndexRepository;
 
     private final ProjectScopeCalculator projectScopeCalculator;
+    private final FundingAttributionBuilder fundingAttributionBuilder;
 
     private final DocumentFileService documentFileService;
 
@@ -253,9 +262,10 @@ public class FundingServiceImpl extends JPAServiceImpl<Funding> implements Fundi
 
     private void setCommonFields(Funding funding, FundingDTO fundingDTO) {
         // Migrated dates are carried over as the source has them
-        if (!MigrationContext.isActive() && Objects.nonNull(fundingDTO.getDateFrom()) &&
-            Objects.nonNull(fundingDTO.getDateTo()) &&
-            fundingDTO.getDateTo().isBefore(fundingDTO.getDateFrom())) {
+        if (!MigrationContext.isActive() &&
+            !FlexibleDate.isRangeOrdered(
+                FlexibleDateConverter.fromDTONullable(fundingDTO.getDateFrom()),
+                FlexibleDateConverter.fromDTONullable(fundingDTO.getDateTo()))) {
             throw new DateRangeException("Funding must start before it ends.");
         }
 
@@ -283,10 +293,11 @@ public class FundingServiceImpl extends JPAServiceImpl<Funding> implements Fundi
             fundingDTO.getInvolvementId(), involvementService, involvementService::findOne,
             "involvementId", "restoreInvolvementMissingMessage"));
 
-        funding.setDateSubmitted(fundingDTO.getDateSubmitted());
-        funding.setDateAwarded(fundingDTO.getDateAwarded());
-        funding.setDateFrom(fundingDTO.getDateFrom());
-        funding.setDateTo(fundingDTO.getDateTo());
+        funding.setDateSubmitted(
+            FlexibleDateConverter.fromDTONullable(fundingDTO.getDateSubmitted()));
+        funding.setDateAwarded(FlexibleDateConverter.fromDTONullable(fundingDTO.getDateAwarded()));
+        funding.setDateFrom(FlexibleDateConverter.fromDTONullable(fundingDTO.getDateFrom()));
+        funding.setDateTo(FlexibleDateConverter.fromDTONullable(fundingDTO.getDateTo()));
 
         funding.setName(multilingualContentService.getMultilingualContent(fundingDTO.getName()));
         funding.setDescription(
@@ -373,14 +384,22 @@ public class FundingServiceImpl extends JPAServiceImpl<Funding> implements Fundi
 
     @Override
     @Transactional(readOnly = true)
-    public CompletableFuture<Void> reindexFunding() {
-        fundingIndexRepository.deleteAll();
+    public CompletableFuture<Void> reindexFunding(ReindexResumeState resumeState) {
+        if (!resumeState.resume()) {
+            fundingIndexRepository.deleteAll();
+        }
 
         FunctionalUtil.processAllPages(
             100,
             Sort.by(Sort.Direction.ASC, "id"),
             this::findAll,
-            funding -> indexFunding(funding, new FundingIndex())
+            funding -> {
+                if (resumeState.isIndexed(funding.getId())) {
+                    return;
+                }
+
+                indexFunding(funding, new FundingIndex());
+            }
         );
 
         return CompletableFuture.completedFuture(null);
@@ -391,6 +410,18 @@ public class FundingServiceImpl extends JPAServiceImpl<Funding> implements Fundi
     public void indexFunding(Funding funding, FundingIndex index) {
         indexCommonFields(funding, index);
         fundingIndexRepository.save(index);
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+    public void handleFundingReindexRequest(FundingReindexRequestEvent event) {
+        var fundings = Objects.nonNull(event.fundingId()) ?
+            fundingRepository.findById(event.fundingId()).stream().toList() :
+            fundingRepository.findByProjectId(event.projectId());
+
+        fundings.forEach(funding -> indexFunding(funding,
+            fundingIndexRepository.findFundingIndexByDatabaseId(funding.getId())
+                .orElseGet(FundingIndex::new)));
     }
 
     private void clearCommonFields(Funding funding) {
@@ -430,6 +461,8 @@ public class FundingServiceImpl extends JPAServiceImpl<Funding> implements Fundi
 
         if (Objects.nonNull(funding.getFunder())) {
             indexFunderFields(funding, index);
+        } else {
+            index.setFunderId(null);
         }
 
         if (Objects.nonNull(funding.getProject())) {
@@ -447,8 +480,10 @@ public class FundingServiceImpl extends JPAServiceImpl<Funding> implements Fundi
         index.setDatabaseId(funding.getId());
         index.setIsPubliclyVisible(
             PublicVisibility.isPubliclyVisible(funding.getPublicationCandidate()));
-        index.setDateFrom(funding.getDateFrom());
-        index.setDateTo(funding.getDateTo());
+        index.setDateFrom(FlexibleDate.toLocalDate(funding.getDateFrom()));
+        index.setDateFromDisplay(FlexibleDate.toISOString(funding.getDateFrom()));
+        index.setDateTo(FlexibleDate.toLocalDateEnd(funding.getDateTo()));
+        index.setDateToDisplay(FlexibleDate.toISOString(funding.getDateTo()));
         index.setActivitiesCount(countActivities(funding));
 
         return index;
@@ -482,9 +517,15 @@ public class FundingServiceImpl extends JPAServiceImpl<Funding> implements Fundi
             index.setPersonIds(projectScopeCalculator.personIds(funding.getProject()));
             institutionIds.addAll(
                 projectScopeCalculator.organisationUnitIds(funding.getProject()));
+            index.setInvestigators(projectScopeCalculator.investigators(funding.getProject()));
         } else {
             index.setPersonIds(new ArrayList<>());
+            index.setInvestigators(new ArrayList<>());
         }
+
+        var parts = fundingAttributionBuilder.parts(funding);
+        index.setParts(parts);
+        index.setAttributions(fundingAttributionBuilder.attributions(funding, parts));
 
         if (Objects.nonNull(funding.getFunder())) {
             projectScopeCalculator.addWithSuperHierarchy(institutionIds,

@@ -420,7 +420,8 @@ public class DataQualityCalculator {
                 reportIssue(assessment, "invalidDoiFormat", doi);
             }
 
-            if (documentRepository.existsByDoi(doi, dto.getId())) {
+            if (noneReported(assessment, "doiTooShort", "doiTooLong", "invalidDoiFormat") &&
+                documentRepository.existsByDoi(doi, dto.getId())) {
                 reportIssue(assessment, "duplicateDoi", doi);
             }
 
@@ -449,7 +450,9 @@ public class DataQualityCalculator {
                 reportIssue(assessment, "invalidHandleFormat", handle);
             }
 
-            if (documentRepository.existsByHandleId(handle, dto.getId())) {
+            if (noneReported(assessment, "handleTooShort", "handleTooLong",
+                "invalidHandleFormat") &&
+                documentRepository.existsByHandleId(handle, dto.getId())) {
                 reportIssue(assessment, "duplicateHandle", handle);
             }
 
@@ -499,50 +502,57 @@ public class DataQualityCalculator {
 
             validateRange(thesis.getNumberOfAppendices(), "numberOfAppendices", assessment);
 
-            if (Objects.isNull(thesis.getTopicAcceptanceDate())) {
+            var topicAcceptanceDate =
+                FlexibleDateConverter.fromDTONullable(thesis.getTopicAcceptanceDate());
+            var thesisDefenceDate =
+                FlexibleDateConverter.fromDTONullable(thesis.getThesisDefenceDate());
+
+            if (Objects.isNull(topicAcceptanceDate)) {
                 reportIssue(assessment, "topicAcceptanceDateMissing");
             } else {
                 var topicAcceptanceDateMinYear =
                     getIntConstraint(assessment, "topicAcceptanceDateBefore", "minYear");
                 if (Objects.nonNull(topicAcceptanceDateMinYear) &&
-                    thesis.getTopicAcceptanceDate()
-                        .isBefore(LocalDate.of(topicAcceptanceDateMinYear, 1, 1))) {
+                    Objects.nonNull(topicAcceptanceDate.getYear()) &&
+                    topicAcceptanceDate.getYear() < topicAcceptanceDateMinYear) {
                     reportIssue(
                         assessment,
                         "topicAcceptanceDateBefore",
-                        thesis.getTopicAcceptanceDate(),
+                        FlexibleDate.toISOString(topicAcceptanceDate),
                         topicAcceptanceDateMinYear);
                 }
 
-                if (thesis.getTopicAcceptanceDate().isAfter(LocalDate.now())) {
+                var topicAcceptanceStart = FlexibleDate.toLocalDate(topicAcceptanceDate);
+                if (Objects.nonNull(topicAcceptanceStart) &&
+                    topicAcceptanceStart.isAfter(LocalDate.now())) {
                     reportIssue(
                         assessment,
                         "topicAcceptanceDateFuture",
-                        thesis.getTopicAcceptanceDate());
+                        FlexibleDate.toISOString(topicAcceptanceDate));
                 }
             }
 
-            if (Objects.isNull(thesis.getThesisDefenceDate())) {
+            if (Objects.isNull(thesisDefenceDate)) {
                 reportIssue(assessment, "thesisDefenceDateMissing");
             } else {
-                if (Objects.nonNull(thesis.getTopicAcceptanceDate()) &&
-                    thesis.getThesisDefenceDate().isBefore(thesis.getTopicAcceptanceDate())) {
+                if (Objects.nonNull(topicAcceptanceDate) &&
+                    !FlexibleDate.isRangeOrdered(topicAcceptanceDate, thesisDefenceDate)) {
                     reportIssue(
                         assessment,
                         "defenceBeforeAcceptance",
-                        thesis.getThesisDefenceDate(),
-                        thesis.getTopicAcceptanceDate());
+                        FlexibleDate.toISOString(thesisDefenceDate),
+                        FlexibleDate.toISOString(topicAcceptanceDate));
                 }
 
                 var defenceMaxFutureYears =
                     getIntConstraint(assessment, "defenceTooFarInFuture", "maxFutureYears");
-                if (Objects.nonNull(defenceMaxFutureYears) &&
-                    thesis.getThesisDefenceDate()
-                        .isAfter(LocalDate.now().plusYears(defenceMaxFutureYears))) {
+                var thesisDefenceStart = FlexibleDate.toLocalDate(thesisDefenceDate);
+                if (Objects.nonNull(defenceMaxFutureYears) && Objects.nonNull(thesisDefenceStart) &&
+                    thesisDefenceStart.isAfter(LocalDate.now().plusYears(defenceMaxFutureYears))) {
                     reportIssue(
                         assessment,
                         "defenceTooFarInFuture",
-                        thesis.getThesisDefenceDate(),
+                        FlexibleDate.toISOString(thesisDefenceDate),
                         defenceMaxFutureYears);
                 }
             }
@@ -652,7 +662,7 @@ public class DataQualityCalculator {
         dto.getContributions().forEach(
             contribution ->
                 assessEntity(contribution, assessment,
-                    dto.getEventType(), dto.getEventType().equals(EventType.OTHER_EVENT) ?
+                    dto.getEventType(), EventType.OTHER_EVENT.equals(dto.getEventType()) ?
                         ((OtherEventDTO) dto).getType() : null,
                     null)
         );
@@ -678,25 +688,27 @@ public class DataQualityCalculator {
     private void assessEntity(PersonSnapshotDTO dto, DataQualityAssessment assessment) {
         var personalInfoDTO = dto.getPersonalInfo();
 
-        if (Objects.isNull(personalInfoDTO.getLocalBirthDate())) {
+        var birthDate = FlexibleDateConverter.fromDTONullable(personalInfoDTO.getBirthDate());
+        var earliestBirthDate = FlexibleDate.toLocalDate(birthDate);
+
+        if (Objects.isNull(birthDate)) {
             reportIssue(assessment, "birthDateMissing");
-        } else {
-            var birthDate = personalInfoDTO.getLocalBirthDate();
+        } else if (Objects.nonNull(earliestBirthDate)) {
+            var formattedBirthDate = FlexibleDate.toISOString(birthDate);
 
             var birthDateMinYear = getIntConstraint(assessment, "birthDateBefore", "minYear");
-            if (Objects.nonNull(birthDateMinYear) &&
-                birthDate.isBefore(LocalDate.of(birthDateMinYear, 1, 1))) {
-                reportIssue(assessment, "birthDateBefore", birthDate, birthDateMinYear);
+            if (Objects.nonNull(birthDateMinYear) && birthDate.getYear() < birthDateMinYear) {
+                reportIssue(assessment, "birthDateBefore", formattedBirthDate, birthDateMinYear);
             }
 
-            if (birthDate.isAfter(LocalDate.now())) {
-                reportIssue(assessment, "birthDateInFuture", birthDate);
+            if (earliestBirthDate.isAfter(LocalDate.now())) {
+                reportIssue(assessment, "birthDateInFuture", formattedBirthDate);
             }
 
             var minAgeYears = getIntConstraint(assessment, "birthDateBelowMinAge", "minAgeYears");
             if (Objects.nonNull(minAgeYears) &&
-                birthDate.isAfter(LocalDate.now().minusYears(minAgeYears))) {
-                reportIssue(assessment, "birthDateBelowMinAge", birthDate, minAgeYears);
+                earliestBirthDate.isAfter(LocalDate.now().minusYears(minAgeYears))) {
+                reportIssue(assessment, "birthDateBelowMinAge", formattedBirthDate, minAgeYears);
             }
         }
 
@@ -712,7 +724,8 @@ public class DataQualityCalculator {
                 reportIssue(assessment, "invalidOrcidFormat", personalInfoDTO.getOrcid());
             }
 
-            if (personRepository.existsByOrcid(personalInfoDTO.getOrcid(), dto.getId())) {
+            if (noneReported(assessment, "orcidTooShort", "orcidTooLong", "invalidOrcidFormat") &&
+                personRepository.existsByOrcid(personalInfoDTO.getOrcid(), dto.getId())) {
                 reportIssue(assessment, "duplicateOrcid", personalInfoDTO.getOrcid());
             }
         }
@@ -738,7 +751,9 @@ public class DataQualityCalculator {
                 reportIssue(assessment, "invalidWebOfScienceResearcherIdFormat", rid);
             }
 
-            if (personRepository.existsByWebOfScienceId(rid, dto.getId())) {
+            if (noneReported(assessment, "webOfScienceResearcherIdTooShort",
+                "webOfScienceResearcherIdTooLong", "invalidWebOfScienceResearcherIdFormat") &&
+                personRepository.existsByWebOfScienceId(rid, dto.getId())) {
                 reportIssue(assessment, "duplicateWebOfScienceResearcherId", rid);
             }
         }
@@ -755,7 +770,8 @@ public class DataQualityCalculator {
                 reportIssue(assessment, "invalidScopusAuthorIdFormat", id);
             }
 
-            if (personRepository.existsByScopusAuthorId(id, dto.getId())) {
+            if (noneReported(assessment, "scopusAuthorIdTooLong", "invalidScopusAuthorIdFormat") &&
+                personRepository.existsByScopusAuthorId(id, dto.getId())) {
                 reportIssue(assessment, "duplicateScopusAuthorId", id);
             }
         }
@@ -771,7 +787,9 @@ public class DataQualityCalculator {
                     personalInfoDTO.getOpenAlexId());
             }
 
-            if (personRepository.existsByOpenAlexId(personalInfoDTO.getOpenAlexId(), dto.getId())) {
+            if (noneReported(assessment, "personOpenAlexIdTooShort", "personOpenAlexIdTooLong",
+                "invalidOpenAlexIdFormat") &&
+                personRepository.existsByOpenAlexId(personalInfoDTO.getOpenAlexId(), dto.getId())) {
                 reportIssue(assessment, "duplicateOpenAlexId", personalInfoDTO.getOpenAlexId());
             }
         }
@@ -787,7 +805,9 @@ public class DataQualityCalculator {
                     personalInfoDTO.getScholarId());
             }
 
-            if (personRepository.existsByScholarId(personalInfoDTO.getScholarId(), dto.getId())) {
+            if (noneReported(assessment, "googleScholarIdTooShort", "googleScholarIdTooLong",
+                "invalidGoogleScholarIdFormat") &&
+                personRepository.existsByScholarId(personalInfoDTO.getScholarId(), dto.getId())) {
                 reportIssue(assessment, "duplicateGoogleScholarId",
                     personalInfoDTO.getScholarId());
             }
@@ -828,8 +848,10 @@ public class DataQualityCalculator {
             checkPattern(assessment, "invalidAuthenticusIdFormat",
                 personalInfoDTO.getAuthenticusId());
 
-            if (personRepository.existsByAuthenticusId(personalInfoDTO.getAuthenticusId(),
-                dto.getId())) {
+            if (noneReported(assessment, "authenticusIdTooShort", "authenticusIdTooLong",
+                "invalidAuthenticusIdFormat") &&
+                personRepository.existsByAuthenticusId(personalInfoDTO.getAuthenticusId(),
+                    dto.getId())) {
                 reportIssue(assessment, "duplicateAuthenticusId",
                     personalInfoDTO.getAuthenticusId());
             }
@@ -949,13 +971,14 @@ public class DataQualityCalculator {
 
         dto.getPrizes().forEach(prize -> {
             reportIfMissing(assessment, "prizeTypeMissing", prize.getPrizeType());
-            reportIfMissing(assessment, "prizeDateMissing", prize.getDate());
+            var prizeDate = FlexibleDateConverter.fromDTONullable(prize.getDateFrom());
+            reportIfMissing(assessment, "prizeDateMissing", prizeDate);
 
             if (!CollectionOperations.containsValues(prize.getResearchAreas())) {
                 reportIssue(assessment, "prizeResearchAreasMissing");
             }
 
-            checkMaxFutureYears(assessment, "prizeDateTooFarInFuture", prize.getDate());
+            checkMaxFutureYears(assessment, "prizeDateTooFarInFuture", prizeDate);
         });
     }
 
@@ -1029,7 +1052,8 @@ public class DataQualityCalculator {
                 reportIssue(assessment, "invalidRorFormat", dto.getRor());
             }
 
-            if (organisationUnitRepository.existsByROR(dto.getRor(), dto.getId())) {
+            if (noneReported(assessment, "rorTooShort", "rorTooLong", "invalidRorFormat") &&
+                organisationUnitRepository.existsByROR(dto.getRor(), dto.getId())) {
                 reportIssue(assessment, "duplicateRor", dto.getRor());
             }
         }
@@ -1044,7 +1068,8 @@ public class DataQualityCalculator {
                 reportIssue(assessment, "invalidIsniFormat", dto.getIsni());
             }
 
-            if (organisationUnitRepository.existsByIsni(dto.getIsni(), dto.getId())) {
+            if (noneReported(assessment, "isniTooShort", "isniTooLong", "invalidIsniFormat") &&
+                organisationUnitRepository.existsByIsni(dto.getIsni(), dto.getId())) {
                 reportIssue(assessment, "duplicateIsni", dto.getIsni());
             }
         }
@@ -1060,7 +1085,9 @@ public class DataQualityCalculator {
                 reportIssue(assessment, "invalidScopusAfidFormat", dto.getScopusAfid());
             }
 
-            if (organisationUnitRepository.existsByScopusAfid(dto.getScopusAfid(), dto.getId())) {
+            if (noneReported(assessment, "scopusAfidTooShort", "scopusAfidTooLong",
+                "invalidScopusAfidFormat") &&
+                organisationUnitRepository.existsByScopusAfid(dto.getScopusAfid(), dto.getId())) {
                 reportIssue(assessment, "duplicateScopusAfid", dto.getScopusAfid());
             }
         }
@@ -1074,7 +1101,8 @@ public class DataQualityCalculator {
                 reportIssue(assessment, "invalidGridFormat", dto.getGrid());
             }
 
-            if (organisationUnitRepository.existsByGrid(dto.getGrid(), dto.getId())) {
+            if (noneReported(assessment, "gridTooShort", "gridTooLong", "invalidGridFormat") &&
+                organisationUnitRepository.existsByGrid(dto.getGrid(), dto.getId())) {
                 reportIssue(assessment, "duplicateGrid", dto.getGrid());
             }
         }
@@ -1088,7 +1116,8 @@ public class DataQualityCalculator {
                 reportIssue(assessment, "invalidRinggoldFormat", dto.getRinggold());
             }
 
-            if (organisationUnitRepository.existsByRinggold(dto.getRinggold(), dto.getId())) {
+            if (noneReported(assessment, "ringgoldTooLong", "invalidRinggoldFormat") &&
+                organisationUnitRepository.existsByRinggold(dto.getRinggold(), dto.getId())) {
                 reportIssue(assessment, "duplicateRinggold", dto.getRinggold());
             }
         }
@@ -1111,23 +1140,17 @@ public class DataQualityCalculator {
                 dto.getOpenAlexId());
         }
 
-        reportIfMissing(assessment, "dateEstablishedMissing", dto.getDateEstablished());
+        var dateEstablished = FlexibleDateConverter.fromDTONullable(dto.getDateEstablished());
+        var dateDissolved = FlexibleDateConverter.fromDTONullable(dto.getDateDissolved());
+
+        reportIfMissing(assessment, "dateEstablishedMissing", dateEstablished);
         reportIfMissing(assessment, "organisationUnitSectorMissing", dto.getSector());
 
-        checkMaxFutureYears(assessment, "dateEstablishedTooFarInFuture", dto.getDateEstablished());
-        checkMaxFutureYears(assessment, "dateDissolvedTooFarInFuture", dto.getDateDissolved());
+        checkMaxFutureYears(assessment, "dateEstablishedTooFarInFuture", dateEstablished);
+        checkMaxFutureYears(assessment, "dateDissolvedTooFarInFuture", dateDissolved);
 
-        if (Objects.nonNull(dto.getDateEstablished()) &&
-            Objects.nonNull(dto.getDateDissolved()) &&
-            dto.getDateDissolved().isBefore(dto.getDateEstablished())) {
-
-            reportIssue(
-                assessment,
-                "dateDissolvedBeforeEstablished",
-                dto.getDateDissolved(),
-                dto.getDateEstablished()
-            );
-        }
+        reportIfBefore(assessment, "dateDissolvedBeforeEstablished", dateDissolved,
+            dateEstablished);
 
         assessEntity(dto.getContact(), assessment);
         assessEntity(dto.getLocation(), assessment);
@@ -1595,50 +1618,10 @@ public class DataQualityCalculator {
                 activityType, activityName);
         }
 
-        if (Objects.isNull(dto.getDateFrom())) {
-            reportIssue(assessment, "activityStartDateMissing", "", activityType, activityName);
-        } else {
-            var startDateMinYear =
-                getIntConstraint(assessment, "activityStartDateBefore", "minYear");
-            if (Objects.nonNull(startDateMinYear) &&
-                dto.getDateFrom().isBefore(LocalDate.of(startDateMinYear, 1, 1))) {
-                reportIssue(
-                    assessment,
-                    "activityStartDateBefore", dto.getDateFrom(),
-                    startDateMinYear, activityType, activityName);
-            }
-
-            var minAgeYears = getIntConstraint(
-                assessment, "activityStartDateBeforeMinAge", "minAgeYears");
-            if (Objects.nonNull(minAgeYears) && Objects.nonNull(dto.getPersonBirthDate()) &&
-                dto.getDateFrom().isBefore(dto.getPersonBirthDate().plusYears(minAgeYears))) {
-                reportIssue(
-                    assessment,
-                    "activityStartDateBeforeMinAge", dto.getDateFrom(),
-                    dto.getPersonBirthDate(),
-                    minAgeYears, activityType, activityName);
-            }
-
-            var startDateMaxFutureYears =
-                getIntConstraint(assessment, "activityStartDateTooFarInFuture", "maxFutureYears");
-            if (Objects.nonNull(startDateMaxFutureYears) &&
-                dto.getDateFrom().isAfter(LocalDate.now().plusYears(startDateMaxFutureYears))) {
-                reportIssue(
-                    assessment,
-                    "activityStartDateTooFarInFuture", dto.getDateFrom(),
-                    startDateMaxFutureYears, activityType, activityName);
-            }
-        }
-
-        if (Objects.isNull(dto.getDateTo())) {
-            reportIssue(assessment, "activityEndDateMissing", "", activityType, activityName);
-        } else if (Objects.nonNull(dto.getDateFrom()) &&
-            dto.getDateTo().isBefore(dto.getDateFrom())) {
-            reportIssue(
-                assessment,
-                "activityEndDateBeforeStartDate", dto.getDateTo(),
-                dto.getDateFrom(), activityType, activityName);
-        }
+        assessContributionPeriod(assessment,
+            FlexibleDateConverter.fromDTONullable(dto.getDateFrom()),
+            FlexibleDateConverter.fromDTONullable(dto.getDateTo()), dto.getPersonBirthDate(),
+            activityType, activityName);
 
         if (!CollectionOperations.containsValues(dto.getResearchAreasId())) {
             reportIssue(assessment, "activityResearchAreasMissing", "", activityType, activityName);
@@ -1669,9 +1652,9 @@ public class DataQualityCalculator {
             return;
         }
 
-        var birthDate =
+        var birthDate = FlexibleDate.toLocalDate(
             Objects.requireNonNullElse(person.get().getPersonalInfo(), new PersonalInfo())
-                .getLocalBirthDate();
+                .getBirthDate());
 
         assessment.setActivitiesCount(assessment.getActivitiesCount() + 1);
         var issuesBeforeActivity = assessment.getIssues().size();
@@ -1679,50 +1662,10 @@ public class DataQualityCalculator {
         var activityType = activityTypeToken(dto);
         var activityName = activityName(dto);
 
-        if (Objects.isNull(dto.getDateFrom())) {
-            reportIssue(assessment, "activityStartDateMissing", "", activityType, activityName);
-        } else {
-            var startDateMinYear =
-                getIntConstraint(assessment, "activityStartDateBefore", "minYear");
-            if (Objects.nonNull(startDateMinYear) &&
-                dto.getDateFrom().isBefore(LocalDate.of(startDateMinYear, 1, 1))) {
-                reportIssue(
-                    assessment,
-                    "activityStartDateBefore", dto.getDateFrom(),
-                    startDateMinYear, activityType, activityName);
-            }
-
-            var minAgeYears = getIntConstraint(
-                assessment, "activityStartDateBeforeMinAge", "minAgeYears");
-            if (Objects.nonNull(minAgeYears) && Objects.nonNull(birthDate) &&
-                dto.getDateFrom().isBefore(birthDate.plusYears(minAgeYears))) {
-                reportIssue(
-                    assessment,
-                    "activityStartDateBeforeMinAge", dto.getDateFrom(),
-                    birthDate,
-                    minAgeYears, activityType, activityName);
-            }
-
-            var startDateMaxFutureYears =
-                getIntConstraint(assessment, "activityStartDateTooFarInFuture", "maxFutureYears");
-            if (Objects.nonNull(startDateMaxFutureYears) &&
-                dto.getDateFrom().isAfter(LocalDate.now().plusYears(startDateMaxFutureYears))) {
-                reportIssue(
-                    assessment,
-                    "activityStartDateTooFarInFuture", dto.getDateFrom(),
-                    startDateMaxFutureYears, activityType, activityName);
-            }
-        }
-
-        if (Objects.isNull(dto.getDateTo())) {
-            reportIssue(assessment, "activityEndDateMissing", "", activityType, activityName);
-        } else if (Objects.nonNull(dto.getDateFrom()) &&
-            dto.getDateTo().isBefore(dto.getDateFrom())) {
-            reportIssue(
-                assessment,
-                "activityEndDateBeforeStartDate", dto.getDateTo(), dto.getDateFrom(), activityType,
-                activityName);
-        }
+        assessContributionPeriod(assessment,
+            FlexibleDateConverter.fromDTONullable(dto.getDateFrom()),
+            FlexibleDateConverter.fromDTONullable(dto.getDateTo()), birthDate, activityType,
+            activityName);
 
         if (!CollectionOperations.containsValues(dto.getResearchAreasId())) {
             reportIssue(assessment, "activityResearchAreasMissing", "", activityType, activityName);
@@ -1848,6 +1791,10 @@ public class DataQualityCalculator {
         checkMultilingualValue(assessment, "projectNameMissing", "projectNameTooShort",
             "projectNameTooLong", "invalidProjectNameFormat", dto.getName());
 
+        if (!hasMultilingualValue(dto.getNameAbbreviation())) {
+            reportIssue(assessment, "projectNameAbbreviationMissing");
+        }
+
         if (!CollectionOperations.containsValues(dto.getDescription())) {
             reportIssue(assessment, "projectDescriptionMissing");
         }
@@ -1861,8 +1808,11 @@ public class DataQualityCalculator {
             checkMinLength(assessment, "projectDoiTooShort", dto.getDoi());
             checkMaxLength(assessment, "projectDoiTooLong", dto.getDoi());
             checkPattern(assessment, "invalidProjectDoiFormat", dto.getDoi());
-            checkUnique(assessment, "projectDoiDuplicate", QualityIdentifierField.DOI,
-                dto.getDoi(), dto.getId());
+            if (noneReported(assessment, "projectDoiTooShort", "projectDoiTooLong",
+                "invalidProjectDoiFormat")) {
+                checkUnique(assessment, "projectDoiDuplicate", QualityIdentifierField.DOI,
+                    dto.getDoi(), dto.getId());
+            }
 
             if (!isResolvableDoi(dto.getDoi())) {
                 reportIssue(assessment, "projectDoiNotResolvable", dto.getDoi());
@@ -1875,8 +1825,11 @@ public class DataQualityCalculator {
             checkMinLength(assessment, "projectRaidTooShort", dto.getRaid());
             checkMaxLength(assessment, "projectRaidTooLong", dto.getRaid());
             checkPattern(assessment, "invalidProjectRaidFormat", dto.getRaid());
-            checkUnique(assessment, "projectRaidDuplicate", QualityIdentifierField.RAID,
-                dto.getRaid(), dto.getId());
+            if (noneReported(assessment, "projectRaidTooShort", "projectRaidTooLong",
+                "invalidProjectRaidFormat")) {
+                checkUnique(assessment, "projectRaidDuplicate", QualityIdentifierField.RAID,
+                    dto.getRaid(), dto.getId());
+            }
         }
 
         if (!StringUtil.valueExists(dto.getNationalId())) {
@@ -1884,8 +1837,10 @@ public class DataQualityCalculator {
         } else {
             checkMinLength(assessment, "projectNationalIdTooShort", dto.getNationalId());
             checkMaxLength(assessment, "projectNationalIdTooLong", dto.getNationalId());
-            checkUnique(assessment, "projectNationalIdDuplicate",
-                QualityIdentifierField.NATIONAL_ID, dto.getNationalId(), dto.getId());
+            if (noneReported(assessment, "projectNationalIdTooShort", "projectNationalIdTooLong")) {
+                checkUnique(assessment, "projectNationalIdDuplicate",
+                    QualityIdentifierField.NATIONAL_ID, dto.getNationalId(), dto.getId());
+            }
         }
 
         if (!hasAnyIdentifier(dto.getInternalIdentifiers(), dto.getDoi(), dto.getRaid(),
@@ -1893,16 +1848,18 @@ public class DataQualityCalculator {
             reportIssue(assessment, "noProjectIdentifierPresent");
         }
 
-        reportIfMissing(assessment, "projectDateFromMissing", dto.getDateFrom());
-        reportIfMissing(assessment, "projectDateToMissing", dto.getDateTo());
+        var projectFrom = FlexibleDateConverter.fromDTONullable(dto.getDateFrom());
+        var projectTo = FlexibleDateConverter.fromDTONullable(dto.getDateTo());
 
-        checkMinYear(assessment, "projectDateFromBefore", dto.getDateFrom());
-        checkMaxFutureYears(assessment, "projectDateFromTooFarInFuture", dto.getDateFrom());
+        reportIfMissing(assessment, "projectDateFromMissing", projectFrom);
+        reportIfMissing(assessment, "projectDateToMissing", projectTo);
 
-        reportIfBefore(assessment, "projectDateToBeforeDateFrom", dto.getDateTo(),
-            dto.getDateFrom());
-        checkMaxYearsAfter(assessment, "projectDurationTooLong", dto.getDateTo(),
-            dto.getDateFrom());
+        checkMinYear(assessment, "projectDateFromBefore", projectFrom);
+        checkMinYear(assessment, "projectDateToBefore", projectTo);
+        checkMaxFutureYears(assessment, "projectDateFromTooFarInFuture", projectFrom);
+
+        reportIfBefore(assessment, "projectDateToBeforeDateFrom", projectTo, projectFrom);
+        checkMaxYearsAfter(assessment, "projectDurationTooLong", projectTo, projectFrom);
 
         if (!CollectionOperations.containsValues(dto.getResearchAreasId())) {
             reportIssue(assessment, "projectResearchAreasMissing");
@@ -1944,35 +1901,55 @@ public class DataQualityCalculator {
         var activityType = "-";
         var activityName = organisationUnitName(dto.getOrganisationUnitId());
 
-        if (Objects.isNull(dto.getDateFrom())) {
+        assessContributionPeriod(assessment,
+            FlexibleDateConverter.fromDTONullable(dto.getDateFrom()),
+            FlexibleDateConverter.fromDTONullable(dto.getDateTo()), null, activityType,
+            activityName);
+
+        scoreActivity(assessment, issuesBeforeActivity);
+    }
+
+    private void assessContributionPeriod(DataQualityAssessment assessment, FlexibleDate dateFrom,
+                                          FlexibleDate dateTo, LocalDate earliestBirthDate,
+                                          String activityType, String activityName) {
+        var formattedFrom = FlexibleDate.toISOString(dateFrom);
+        var formattedTo = FlexibleDate.toISOString(dateTo);
+        var fromStart = FlexibleDate.toLocalDate(dateFrom);
+        var fromEnd = FlexibleDate.toLocalDateEnd(dateFrom);
+
+        if (Objects.isNull(dateFrom)) {
             reportIssue(assessment, "activityStartDateMissing", "", activityType, activityName);
-        } else {
+        } else if (Objects.nonNull(fromStart)) {
             var startDateMinYear =
                 getIntConstraint(assessment, "activityStartDateBefore", "minYear");
-            if (Objects.nonNull(startDateMinYear) &&
-                dto.getDateFrom().isBefore(LocalDate.of(startDateMinYear, 1, 1))) {
-                reportIssue(assessment, "activityStartDateBefore", dto.getDateFrom(),
+            if (Objects.nonNull(startDateMinYear) && dateFrom.getYear() < startDateMinYear) {
+                reportIssue(assessment, "activityStartDateBefore", formattedFrom,
                     startDateMinYear, activityType, activityName);
+            }
+
+            var minAgeYears = getIntConstraint(
+                assessment, "activityStartDateBeforeMinAge", "minAgeYears");
+            if (Objects.nonNull(minAgeYears) && Objects.nonNull(earliestBirthDate) &&
+                fromEnd.isBefore(earliestBirthDate.plusYears(minAgeYears))) {
+                reportIssue(assessment, "activityStartDateBeforeMinAge", formattedFrom,
+                    earliestBirthDate, minAgeYears, activityType, activityName);
             }
 
             var startDateMaxFutureYears =
                 getIntConstraint(assessment, "activityStartDateTooFarInFuture", "maxFutureYears");
             if (Objects.nonNull(startDateMaxFutureYears) &&
-                dto.getDateFrom().isAfter(LocalDate.now().plusYears(startDateMaxFutureYears))) {
-                reportIssue(assessment, "activityStartDateTooFarInFuture", dto.getDateFrom(),
+                fromStart.isAfter(LocalDate.now().plusYears(startDateMaxFutureYears))) {
+                reportIssue(assessment, "activityStartDateTooFarInFuture", formattedFrom,
                     startDateMaxFutureYears, activityType, activityName);
             }
         }
 
-        if (Objects.isNull(dto.getDateTo())) {
+        if (Objects.isNull(dateTo)) {
             reportIssue(assessment, "activityEndDateMissing", "", activityType, activityName);
-        } else if (Objects.nonNull(dto.getDateFrom()) &&
-            dto.getDateTo().isBefore(dto.getDateFrom())) {
-            reportIssue(assessment, "activityEndDateBeforeStartDate", dto.getDateTo(),
-                dto.getDateFrom(), activityType, activityName);
+        } else if (!FlexibleDate.isRangeOrdered(dateFrom, dateTo)) {
+            reportIssue(assessment, "activityEndDateBeforeStartDate", formattedTo, formattedFrom,
+                activityType, activityName);
         }
-
-        scoreActivity(assessment, issuesBeforeActivity);
     }
 
     private void assessEntity(FundingQualityViewDTO dto, DataQualityAssessment assessment) {
@@ -1992,8 +1969,11 @@ public class DataQualityCalculator {
             checkMinLength(assessment, "fundingDoiTooShort", dto.getDoi());
             checkMaxLength(assessment, "fundingDoiTooLong", dto.getDoi());
             checkPattern(assessment, "invalidFundingDoiFormat", dto.getDoi());
-            checkUnique(assessment, "fundingDoiDuplicate", QualityIdentifierField.DOI,
-                dto.getDoi(), dto.getId());
+            if (noneReported(assessment, "fundingDoiTooShort", "fundingDoiTooLong",
+                "invalidFundingDoiFormat")) {
+                checkUnique(assessment, "fundingDoiDuplicate", QualityIdentifierField.DOI,
+                    dto.getDoi(), dto.getId());
+            }
 
             if (!isResolvableDoi(dto.getDoi())) {
                 reportIssue(assessment, "fundingDoiNotResolvable", dto.getDoi());
@@ -2004,6 +1984,9 @@ public class DataQualityCalculator {
             dto.getGrantAgreementId())) {
             reportIssue(assessment, "noFundingIdentifierPresent");
         }
+
+        checkGrantAgreementProject(assessment, dto);
+        checkSciProjIdentifier(assessment, dto);
 
         if (Objects.isNull(dto.getAmount())) {
             reportIssue(assessment, "fundingAmountMissing");
@@ -2019,23 +2002,26 @@ public class DataQualityCalculator {
             reportIssue(assessment, "fundingResearchAreasMissing");
         }
 
-        reportIfMissing(assessment, "fundingDateAwardedMissing", dto.getDateAwarded());
-        reportIfMissing(assessment, "fundingDateFromMissing", dto.getDateFrom());
-        reportIfMissing(assessment, "fundingDateToMissing", dto.getDateTo());
+        var dateSubmitted = FlexibleDateConverter.fromDTONullable(dto.getDateSubmitted());
+        var dateAwarded = FlexibleDateConverter.fromDTONullable(dto.getDateAwarded());
+        var fundingFrom = FlexibleDateConverter.fromDTONullable(dto.getDateFrom());
+        var fundingTo = FlexibleDateConverter.fromDTONullable(dto.getDateTo());
 
-        checkMinYear(assessment, "fundingDateSubmittedBefore", dto.getDateSubmitted());
-        checkMinYear(assessment, "fundingDateAwardedBefore", dto.getDateAwarded());
+        reportIfMissing(assessment, "fundingDateAwardedMissing", dateAwarded);
+        reportIfMissing(assessment, "fundingDateFromMissing", fundingFrom);
+        reportIfMissing(assessment, "fundingDateToMissing", fundingTo);
 
-        checkMaxFutureYears(assessment, "fundingDateAwardedTooFarInFuture", dto.getDateAwarded());
-        checkMaxFutureYears(assessment, "fundingDateFromTooFarInFuture", dto.getDateFrom());
+        checkMinYear(assessment, "fundingDateSubmittedBefore", dateSubmitted);
+        checkMinYear(assessment, "fundingDateAwardedBefore", dateAwarded);
 
-        reportIfAfter(assessment, "fundingDateSubmittedAfterDateAwarded", dto.getDateSubmitted(),
-            dto.getDateAwarded());
-        reportIfBefore(assessment, "fundingDateToBeforeDateFrom", dto.getDateTo(),
-            dto.getDateFrom());
+        checkMaxFutureYears(assessment, "fundingDateAwardedTooFarInFuture", dateAwarded);
+        checkMaxFutureYears(assessment, "fundingDateFromTooFarInFuture", fundingFrom);
 
-        reportIfAfter(assessment, "fundingDateAwardedAfterDateFrom", dto.getDateAwarded(),
-            dto.getDateFrom());
+        reportIfAfter(assessment, "fundingDateSubmittedAfterDateAwarded", dateSubmitted,
+            dateAwarded);
+        reportIfBefore(assessment, "fundingDateToBeforeDateFrom", fundingTo, fundingFrom);
+
+        reportIfAfter(assessment, "fundingDateAwardedAfterDateFrom", dateAwarded, fundingFrom);
 
         assessFundingActivity(dto, assessment);
     }
@@ -2192,6 +2178,17 @@ public class DataQualityCalculator {
         });
     }
 
+    /**
+     * Duplicate checks run only for identifiers that passed their own length and format rules -
+     * records that share a malformed value do not share an identifier.
+     */
+    private boolean noneReported(DataQualityAssessment assessment, String... issueKeys) {
+        var keys = Set.of(issueKeys);
+
+        return Objects.isNull(assessment.getIssues()) ||
+            assessment.getIssues().stream().noneMatch(issue -> keys.contains(issue.getKey()));
+    }
+
     private void checkUnique(DataQualityAssessment assessment, String issueKey,
                              QualityIdentifierField field, String value, Integer entityId) {
         if (!StringUtil.valueExists(value)) {
@@ -2204,6 +2201,54 @@ public class DataQualityCalculator {
             .findFirst()
             .filter(checker -> checker.isDuplicate(field, value, entityId))
             .ifPresent(checker -> reportIssue(assessment, issueKey, value));
+    }
+
+    /**
+     * A funding without a project pays for a person's position, so there is no project to compare.
+     */
+    private void checkGrantAgreementProject(DataQualityAssessment assessment,
+                                            FundingQualityViewDTO dto) {
+        var grantAgreementId = dto.getGrantAgreementId();
+
+        if (!StringUtil.valueExists(grantAgreementId) || Objects.isNull(dto.getProjectId())) {
+            return;
+        }
+
+        var linkedToOtherProject = uniquenessCheckers.stream()
+            .filter(checker ->
+                checker.entityType().equals(assessment.getRevision().getEntityType()))
+            .anyMatch(checker -> checker.isGrantAgreementLinkedToOtherProject(grantAgreementId,
+                dto.getProjectId(), dto.getId()));
+
+        if (linkedToOtherProject) {
+            reportIssue(assessment, "fundingGrantAgreementIdLinkedToMultipleProjects",
+                grantAgreementId);
+        }
+    }
+
+    /**
+     * Other identifiers are kept outside the revision snapshot, so the checker reads them from the
+     * database. The identifier code comes from the profile, the migrator owns the constant.
+     */
+    private void checkSciProjIdentifier(DataQualityAssessment assessment,
+                                        FundingQualityViewDTO dto) {
+        // TODO: extend to "SciPROJ id OR funding.project.nationalId" (needs a project lookup
+        //  through the SPI)
+        var issueKey = "fundingSciProjIdMissing";
+        var identifierCode = getStringConstraint(assessment, issueKey, "identifierCode");
+
+        if (Objects.isNull(identifierCode) || Objects.isNull(dto.getId())) {
+            return;
+        }
+
+        var present = uniquenessCheckers.stream()
+            .filter(checker ->
+                checker.entityType().equals(assessment.getRevision().getEntityType()))
+            .anyMatch(checker -> checker.hasOtherIdentifier(dto.getId(), identifierCode));
+
+        if (!present) {
+            reportIssue(assessment, issueKey, identifierCode);
+        }
     }
 
     private void checkMinYear(DataQualityAssessment assessment, String issueKey, LocalDate date) {
@@ -2243,6 +2288,64 @@ public class DataQualityCalculator {
         }
     }
 
+    private void checkMinYear(DataQualityAssessment assessment, String issueKey,
+                              FlexibleDate date) {
+        if (!FlexibleDate.isValidCalendarDate(date)) {
+            return;
+        }
+
+        var minYear = getIntConstraint(assessment, issueKey, "minYear");
+        if (Objects.nonNull(minYear) && date.getYear() < minYear) {
+            reportIssue(assessment, issueKey, FlexibleDate.toISOString(date), minYear);
+        }
+    }
+
+    private void checkMaxFutureYears(DataQualityAssessment assessment, String issueKey,
+                                     FlexibleDate date) {
+        var start = FlexibleDate.toLocalDate(date);
+        if (Objects.isNull(start)) {
+            return;
+        }
+
+        var maxFutureYears = getIntConstraint(assessment, issueKey, "maxFutureYears");
+        if (Objects.nonNull(maxFutureYears) &&
+            start.isAfter(LocalDate.now().plusYears(maxFutureYears))) {
+            reportIssue(assessment, issueKey, FlexibleDate.toISOString(date), maxFutureYears);
+        }
+    }
+
+    private void checkMaxYearsAfter(DataQualityAssessment assessment, String issueKey,
+                                    FlexibleDate date, FlexibleDate reference) {
+        var start = FlexibleDate.toLocalDate(date);
+        var referenceEnd = FlexibleDate.toLocalDateEnd(reference);
+        if (Objects.isNull(start) || Objects.isNull(referenceEnd)) {
+            return;
+        }
+
+        var maxYears = getIntConstraint(assessment, issueKey, "maxYears");
+        if (Objects.nonNull(maxYears) && start.isAfter(referenceEnd.plusYears(maxYears))) {
+            reportIssue(assessment, issueKey, FlexibleDate.toISOString(date), maxYears);
+        }
+    }
+
+    private void reportIfBefore(DataQualityAssessment assessment, String issueKey,
+                                FlexibleDate date, FlexibleDate reference) {
+        if (FlexibleDate.isValidCalendarDate(date) && FlexibleDate.isValidCalendarDate(reference) &&
+            !FlexibleDate.isRangeOrdered(reference, date)) {
+            reportIssue(assessment, issueKey, FlexibleDate.toISOString(date),
+                FlexibleDate.toISOString(reference));
+        }
+    }
+
+    private void reportIfAfter(DataQualityAssessment assessment, String issueKey,
+                               FlexibleDate date, FlexibleDate reference) {
+        if (FlexibleDate.isValidCalendarDate(date) && FlexibleDate.isValidCalendarDate(reference) &&
+            !FlexibleDate.isRangeOrdered(date, reference)) {
+            reportIssue(assessment, issueKey, FlexibleDate.toISOString(date),
+                FlexibleDate.toISOString(reference));
+        }
+    }
+
     private boolean hasAnyIdentifier(Collection<String> identifiers, String... values) {
         return Arrays.stream(values).anyMatch(StringUtil::valueExists) ||
             CollectionOperations.containsValues(identifiers);
@@ -2271,6 +2374,15 @@ public class DataQualityCalculator {
             assessment.getProfileName(), assessment.getProfileVersion(), issueKey, constraintKey);
 
         return value instanceof Number number ? number.doubleValue() : null;
+    }
+
+    @Nullable
+    private String getStringConstraint(DataQualityAssessment assessment, String issueKey,
+                                       String constraintKey) {
+        var value = DataQualityAssessmentConfigurationLoader.getConstraint(
+            assessment.getProfileName(), assessment.getProfileVersion(), issueKey, constraintKey);
+
+        return value instanceof String string && !string.isBlank() ? string : null;
     }
 
     @Nullable

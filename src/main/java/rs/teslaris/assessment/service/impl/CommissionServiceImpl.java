@@ -20,6 +20,7 @@ import rs.teslaris.assessment.service.interfaces.CommissionService;
 import rs.teslaris.assessment.util.ClassificationMappingConfigurationLoader;
 import rs.teslaris.assessment.util.ResearchAreasConfigurationLoader;
 import rs.teslaris.core.annotation.Traceable;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.model.institution.Commission;
 import rs.teslaris.core.repository.institution.CommissionRelationProjection;
 import rs.teslaris.core.repository.institution.CommissionRepository;
@@ -31,6 +32,7 @@ import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
 import rs.teslaris.core.service.interfaces.person.PersonService;
 import rs.teslaris.core.util.exceptionhandling.exception.CommissionReferenceConstraintViolationException;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
+import rs.teslaris.core.util.persistence.FlexibleDateSorting;
 
 @Service
 @RequiredArgsConstructor
@@ -62,6 +64,8 @@ public class CommissionServiceImpl extends JPAServiceImpl<Commission> implements
                                                           String language,
                                                           Boolean selectOnlyLoadCommissions,
                                                           Boolean selectOnlyClassificationCommissions) {
+        pageable = FlexibleDateSorting.expand(pageable, "assessmentDateFrom", "assessmentDateTo");
+
         if (Objects.nonNull(searchExpression)) {
             return filterAndPage(
                 commissionRepository.searchCommissions(searchExpression, language.toUpperCase(),
@@ -231,8 +235,10 @@ public class CommissionServiceImpl extends JPAServiceImpl<Commission> implements
         commission.setDescription(
             multilingualContentService.getMultilingualContentAndSetDefaultsIfNonExistent(
                 commissionDTO.description()));
-        commission.setAssessmentDateFrom(commissionDTO.assessmentDateFrom());
-        commission.setAssessmentDateTo(commissionDTO.assessmentDateTo());
+        commission.setAssessmentDateFrom(
+            FlexibleDateConverter.fromDTONullable(commissionDTO.assessmentDateFrom()));
+        commission.setAssessmentDateTo(
+            FlexibleDateConverter.fromDTONullable(commissionDTO.assessmentDateTo()));
 
         if (!readAllApplicableRuleEngines().contains(commissionDTO.formalDescriptionOfRule())) {
             throw new NotFoundException("Specified rule engine is not available.");

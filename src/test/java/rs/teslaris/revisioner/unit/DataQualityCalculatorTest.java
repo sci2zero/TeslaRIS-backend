@@ -16,11 +16,13 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.document.DocumentDTO;
 import rs.teslaris.core.dto.document.MonographDTO;
 import rs.teslaris.core.dto.document.PersonDocumentContributionDTO;
 import rs.teslaris.core.dto.document.ProceedingsResponseDTO;
+import rs.teslaris.core.dto.document.ThesisResponseDTO;
 import rs.teslaris.core.dto.person.PersonNameDTO;
 import rs.teslaris.core.dto.person.PersonSnapshotDTO;
 import rs.teslaris.core.dto.person.PersonalInfoDTO;
@@ -295,7 +297,7 @@ public class DataQualityCalculatorTest {
             IntStream.range(0, 5)
                 .mapToObj(index -> {
                     var prize = new PrizeResponseDTO();
-                    prize.setDate(null);
+                    prize.setDateFrom(null);
                     prize.setResearchAreas(new ArrayList<>());
                     return prize;
                 })
@@ -372,6 +374,44 @@ public class DataQualityCalculatorTest {
         return contribution;
     }
 
+    private DataQualityAssessment assessThesis(FlexibleDateDTO topicAcceptanceDate,
+                                               FlexibleDateDTO thesisDefenceDate) {
+        var thesis = new ThesisResponseDTO();
+        thesis.setTopicAcceptanceDate(topicAcceptanceDate);
+        thesis.setThesisDefenceDate(thesisDefenceDate);
+        return assess(thesis, DocumentPublicationType.THESIS);
+    }
+
+    @Test
+    public void shouldReportDefenceBeforeAcceptanceOnlyWhenCertainForPartialDates() {
+        assertFalse(hasIssue(assessThesis(new FlexibleDateDTO(2025, 3, null, null),
+            new FlexibleDateDTO(2025, null, null, null)), "defenceBeforeAcceptance"));
+        assertTrue(hasIssue(assessThesis(new FlexibleDateDTO(2025, null, null, null),
+            new FlexibleDateDTO(2024, 12, null, null)), "defenceBeforeAcceptance"));
+    }
+
+    @Test
+    public void shouldReportTopicAcceptanceBeforeMinYearForPartialDates() {
+        assertTrue(hasIssue(assessThesis(new FlexibleDateDTO(1949, null, null, null), null),
+            "topicAcceptanceDateBefore"));
+        assertFalse(hasIssue(assessThesis(new FlexibleDateDTO(1950, null, null, null), null),
+            "topicAcceptanceDateBefore"));
+    }
+
+    @Test
+    public void shouldReportFutureThesisDatesOnlyWhenCertainForPartialDates() {
+        var currentYear = LocalDate.now().getYear();
+
+        assertFalse(hasIssue(assessThesis(new FlexibleDateDTO(currentYear, null, null, null),
+            null), "topicAcceptanceDateFuture"));
+        assertTrue(hasIssue(assessThesis(new FlexibleDateDTO(currentYear + 1, null, null, null),
+            null), "topicAcceptanceDateFuture"));
+        assertFalse(hasIssue(assessThesis(null,
+            new FlexibleDateDTO(currentYear + 1, null, null, null)), "defenceTooFarInFuture"));
+        assertTrue(hasIssue(assessThesis(null,
+            new FlexibleDateDTO(currentYear + 2, null, null, null)), "defenceTooFarInFuture"));
+    }
+
     private DataQualityAssessment assess(DocumentDTO dto,
                                          DocumentPublicationType entityType) {
         return assess(dto, entityType.name(), TARGETS);
@@ -427,7 +467,7 @@ public class DataQualityCalculatorTest {
             IntStream.range(0, employmentCount)
                 .mapToObj(index -> {
                     var employment = new EmploymentDTO();
-                    employment.setDateFrom(LocalDate.of(2020, 1, 1));
+                    employment.setDateFrom(new FlexibleDateDTO(2020, 1, 1, null));
                     employment.setResearchAreasId(new HashSet<>());
                     return employment;
                 })

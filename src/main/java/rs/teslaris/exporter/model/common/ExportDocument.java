@@ -1,6 +1,5 @@
 package rs.teslaris.exporter.model.common;
 
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.AllArgsConstructor;
@@ -9,6 +8,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.document.GeneticMaterialType;
 import rs.teslaris.core.model.document.IntangibleProductType;
 import rs.teslaris.core.model.document.IntellectualPropertyType;
@@ -49,7 +49,7 @@ public class ExportDocument extends BaseExportEntity {
     private String documentDate;
 
     @Field("thesis_defence_date")
-    private LocalDate thesisDefenceDate;
+    private FlexibleDate thesisDefenceDate;
 
     @Field("languages")
     private List<String> languageTags = new ArrayList<>();

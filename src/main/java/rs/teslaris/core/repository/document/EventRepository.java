@@ -1,5 +1,7 @@
 package rs.teslaris.core.repository.document;
 
+import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.Optional;
 import java.util.Set;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -16,12 +18,15 @@ public interface EventRepository extends JpaRepository<Event, Integer> {
     boolean hasProceedings(Integer eventId);
 
     @Modifying
-    @Query("UPDATE ProceedingsPublication pp SET pp.deleted = true " +
+    @Query("UPDATE ProceedingsPublication pp SET pp.deleted = true, " +
+        "pp.lastModification = CURRENT_TIMESTAMP " +
         "WHERE pp.proceedings.event.id = :eventId")
     void deleteAllPublicationsInEvent(Integer eventId);
 
     @Modifying
-    @Query("UPDATE Proceedings p SET p.deleted = true WHERE p.event.id = :eventId")
+    @Query("UPDATE Proceedings p SET p.deleted = true, " +
+        "p.lastModification = CURRENT_TIMESTAMP " +
+        "WHERE p.event.id = :eventId")
     void deleteAllProceedingsInEvent(Integer eventId);
 
     @Query(value = "SELECT *, 0 AS clazz_ FROM conferences WHERE " +
@@ -62,11 +67,29 @@ public interface EventRepository extends JpaRepository<Event, Integer> {
             WHERE e.id = :eventId
               AND pc.contributionType = 0
               AND inv.organisationUnit IS NOT NULL
-              AND (inv.dateTo IS NULL OR inv.dateTo > CURRENT_DATE)
+              AND (inv.dateTo.year IS NULL
+                   OR inv.dateTo.year > :year
+                   OR (inv.dateTo.year = :year AND (
+                        (inv.dateTo.month IS NULL AND :lastDayOfYear = false)
+                        OR inv.dateTo.month > :month
+                        OR (inv.dateTo.month = :month AND (
+                             inv.dateTo.day > :day
+                             OR (inv.dateTo.day IS NULL AND :lastDayOfMonth = false))))))
         """)
     Set<Integer> findEmploymentInstitutionIdsByEventIdAndAuthorContribution(
-        Integer eventId
+        Integer eventId, Integer year, Integer month, Integer day, boolean lastDayOfMonth,
+        boolean lastDayOfYear
     );
+
+    default Set<Integer> findEmploymentInstitutionIdsByEventIdAndAuthorContribution(
+        Integer eventId
+    ) {
+        var today = LocalDate.now();
+        return findEmploymentInstitutionIdsByEventIdAndAuthorContribution(eventId,
+            today.getYear(), today.getMonthValue(), today.getDayOfMonth(),
+            today.equals(YearMonth.from(today).atEndOfMonth()),
+            today.getDayOfYear() == today.lengthOfYear());
+    }
 
     @Modifying
     @Query("UPDATE PersonEventContribution pec SET pec.deleted = true " +

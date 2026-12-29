@@ -30,6 +30,7 @@ import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import rs.teslaris.core.annotation.Traceable;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.person.PersonConverter;
 import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.GeoLocationDTO;
@@ -51,6 +52,7 @@ import rs.teslaris.core.indexmodel.DocumentPublicationIndex;
 import rs.teslaris.core.indexmodel.DocumentPublicationType;
 import rs.teslaris.core.indexrepository.DocumentPublicationIndexRepository;
 import rs.teslaris.core.model.commontypes.ApproveStatus;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.document.ArticleCollectionSeriesType;
 import rs.teslaris.core.model.document.Conference;
 import rs.teslaris.core.model.document.Document;
@@ -516,8 +518,8 @@ public class CommonLoaderImpl implements CommonLoader {
                             new Employment(null, null, ApproveStatus.APPROVED, new HashSet<>(),
                                 InvolvementType.EMPLOYED_AT, new HashSet<>(), null,
                                 employmentInstitution, false, new HashSet<>(), new HashSet<>(),
-                                new HashSet<>(), new HashSet<>(), new HashSet<>(),
-                                null, new HashSet<>());
+                                new HashSet<>(), new HashSet<>(), new HashSet<>(), null,
+                                null, new HashSet<>(), null);
                         savedPerson.addInvolvement(currentEmployment);
 
                         pastContributionInstitutionIdentifiers.add(institution.getImportId());
@@ -567,8 +569,8 @@ public class CommonLoaderImpl implements CommonLoader {
                     new Employment(null, null, ApproveStatus.APPROVED, new HashSet<>(),
                         InvolvementType.EMPLOYED_AT, new HashSet<>(), null,
                         employmentInstitution, false, new HashSet<>(), new HashSet<>(),
-                        new HashSet<>(), new HashSet<>(), new HashSet<>(),
-                        null, new HashSet<>());
+                        new HashSet<>(), new HashSet<>(), new HashSet<>(), null,
+                        null, new HashSet<>(), null);
                 savedPerson.addInvolvement(currentEmployment);
             });
 
@@ -1098,8 +1100,9 @@ public class CommonLoaderImpl implements CommonLoader {
         }
 
         conferenceDTO.setSerialEvent(conference.getSerialEvent());
-        conferenceDTO.setDateFrom(conference.getDateFrom());
-        conferenceDTO.setDateTo(conference.getDateTo());
+        var period = FlexibleDate.fromPeriod(conference.getDateFrom(), conference.getDateTo());
+        conferenceDTO.setDateFrom(FlexibleDateConverter.toDTO(period[0]));
+        conferenceDTO.setDateTo(FlexibleDateConverter.toDTO(period[1]));
         conferenceDTO.setOpenAlexId(conference.getOpenAlexId());
 
         synchronized (eventLock) {

@@ -1,5 +1,7 @@
 package rs.teslaris.project.integration;
 
+import static org.hamcrest.Matchers.startsWith;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -9,12 +11,15 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MonetaryAmountDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.project.OrganisationUnitProjectContributionDTO;
@@ -30,6 +35,7 @@ import rs.teslaris.core.model.project.ProjectResearchType;
 import rs.teslaris.core.model.project.ProjectStatus;
 import rs.teslaris.core.model.project.ProjectsRelationType;
 import rs.teslaris.core.util.language.LanguageAbbreviations;
+import rs.teslaris.core.util.signposting.LinksetFormat;
 
 @SpringBootTest
 public class ProjectControllerTest extends BaseTest {
@@ -52,8 +58,8 @@ public class ProjectControllerTest extends BaseTest {
 
         dto.setResearchAreasId(new HashSet<>(Set.of(1, 2)));
 
-        dto.setDateFrom(LocalDate.of(2025, 1, 1));
-        dto.setDateTo(LocalDate.of(2026, 3, 1));
+        dto.setDateFrom(FlexibleDateDTO.of(LocalDate.of(2025, 1, 1)));
+        dto.setDateTo(FlexibleDateDTO.of(LocalDate.of(2026, 3, 1)));
 
         dto.setUris(new HashSet<>(Set.of(
             "https://example.com/project",
@@ -123,8 +129,8 @@ public class ProjectControllerTest extends BaseTest {
 
         member.setFavorite(true);
         member.setKeywords(List.of(buildMultilingualContent("machine learning")));
-        member.setDateFrom(LocalDate.of(2025, 1, 1));
-        member.setDateTo(LocalDate.of(2026, 3, 1));
+        member.setDateFrom(new FlexibleDateDTO(2025, 1, 1, null));
+        member.setDateTo(new FlexibleDateDTO(2026, 3, 1, null));
         member.setUris(Set.of("https://example.com/contribution-proof"));
         member.setIsMainContributor(true);
         member.setIsInvitedContributor(false);
@@ -145,8 +151,8 @@ public class ProjectControllerTest extends BaseTest {
         member.setContributionType(contributionType);
         member.setContributionDescription(
             List.of(buildMultilingualContent(contributionDescription)));
-        member.setDateFrom(LocalDate.of(2025, 1, 1));
-        member.setDateTo(LocalDate.of(2026, 3, 1));
+        member.setDateFrom(new FlexibleDateDTO(2025, 1, 1, null));
+        member.setDateTo(new FlexibleDateDTO(2026, 3, 1, null));
         member.setUris(Set.of("https://example.com/consortium-proof"));
         member.setIsMainContributor(true);
         member.setFavorite(false);
@@ -186,6 +192,26 @@ public class ProjectControllerTest extends BaseTest {
     }
 
     @Test
+    public void testFindSharedProjectsOfOrganisationUnits() throws Exception {
+        mockMvc.perform(
+                MockMvcRequestBuilders.get(
+                        "http://localhost:8081/api/project/shared/organisation-unit/{sourceOrganisationUnitId}/{targetOrganisationUnitId}?yearFrom=2020&yearTo=2024&page=0&size=10",
+                        1, 2)
+                    .contentType(MediaType.APPLICATION_JSON))
+            .andExpect(status().isOk());
+    }
+
+    @Test
+    public void testFindSharedProjects() throws Exception {
+        mockMvc.perform(
+                MockMvcRequestBuilders.get(
+                        "http://localhost:8081/api/project/shared/{sourcePersonId}/{targetPersonId}?yearFrom=2020&yearTo=2024&page=0&size=10",
+                        1, 2)
+                    .contentType(MediaType.APPLICATION_JSON))
+            .andExpect(status().isOk());
+    }
+
+    @Test
     @WithMockUser(username = "test.admin@test.com", password = "testAdmin")
     public void testReadProject() throws Exception {
         String jwtToken = authenticateAdminAndGetToken();
@@ -195,7 +221,18 @@ public class ProjectControllerTest extends BaseTest {
                         "http://localhost:8081/api/project/{projectId}", 1)
                     .contentType(MediaType.APPLICATION_JSON)
                     .header(HttpHeaders.AUTHORIZATION, "Bearer " + jwtToken))
-            .andExpect(status().isOk());
+            .andExpect(status().isOk())
+            .andExpect(header().exists(HttpHeaders.LINK));
+    }
+
+    @ParameterizedTest
+    @EnumSource(LinksetFormat.class)
+    public void testGetLinkset(LinksetFormat format) throws Exception {
+        mockMvc.perform(
+                MockMvcRequestBuilders.get(
+                    "http://localhost:8081/api/project/linkset/{projectId}/{format}", 2, format))
+            .andExpect(status().isOk())
+            .andExpect(header().string(HttpHeaders.CONTENT_TYPE, startsWith(format.getValue())));
     }
 
     @Test

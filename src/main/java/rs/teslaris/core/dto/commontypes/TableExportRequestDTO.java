@@ -6,6 +6,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import rs.teslaris.core.model.commontypes.ExportableEndpointType;
+import rs.teslaris.core.util.visibility.VisibilityFilter;
 
 @Getter
 @Setter
@@ -28,4 +29,12 @@ public class TableExportRequestDTO {
     private ExportableEndpointType endpointType;
 
     private List<String> endpointTokenParameters;
+
+    private Boolean showPublic;
+
+    private Boolean showHidden;
+
+    public VisibilityFilter toVisibilityFilter() {
+        return new VisibilityFilter(showPublic, showHidden);
+    }
 }

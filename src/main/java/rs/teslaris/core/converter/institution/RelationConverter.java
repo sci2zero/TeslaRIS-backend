@@ -1,6 +1,7 @@
 package rs.teslaris.core.converter.institution;
 
 import java.util.stream.Collectors;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.commontypes.MultilingualContentConverter;
 import rs.teslaris.core.converter.document.DocumentFileConverter;
 import rs.teslaris.core.dto.institution.OrganisationUnitsRelationResponseDTO;
@@ -19,8 +20,8 @@ public class RelationConverter {
             MultilingualContentConverter.getMultilingualContentDTO(
                 relation.getTargetAffiliationStatement()));
 
-        relationResponse.setDateFrom(relation.getDateFrom());
-        relationResponse.setDateTo(relation.getDateTo());
+        relationResponse.setDateFrom(FlexibleDateConverter.toDTO(relation.getDateFrom()));
+        relationResponse.setDateTo(FlexibleDateConverter.toDTO(relation.getDateTo()));
         relationResponse.setRelationType(relation.getRelationType());
 
         relationResponse.setProofs(relation.getProofs().stream()

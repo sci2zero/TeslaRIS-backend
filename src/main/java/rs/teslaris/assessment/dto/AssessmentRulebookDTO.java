@@ -3,8 +3,8 @@ package rs.teslaris.assessment.dto;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
-import java.time.LocalDate;
 import java.util.List;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 
 public record AssessmentRulebookDTO(
@@ -16,8 +16,9 @@ public record AssessmentRulebookDTO(
     @Valid
     List<MultilingualContentDTO> description,
 
+    @Valid
     @NotNull(message = "You have to provide an issue date.")
-    LocalDate issueDate,
+    FlexibleDateDTO issueDate,
 
     @Positive(message = "Publisher ID must be > 0")
     Integer publisherId

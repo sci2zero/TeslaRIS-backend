@@ -16,7 +16,6 @@ import static org.mockito.Mockito.when;
 
 import co.elastic.clients.elasticsearch._types.query_dsl.Query;
 import jakarta.validation.ValidationException;
-import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -41,6 +40,7 @@ import rs.teslaris.core.dto.document.DocumentFileDTO;
 import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
 import rs.teslaris.core.dto.institution.OrganisationUnitAssociationConfigurationDTO;
 import rs.teslaris.core.model.commontypes.ApproveStatus;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.document.AffiliationStatement;
 import rs.teslaris.core.model.document.DocumentFile;
 import rs.teslaris.core.model.institution.OrganisationUnit;
@@ -232,7 +232,7 @@ public class ResearchInfrastructureServiceTest {
         var personContribution = new PersonResearchInfrastructureContribution();
         personContribution.setPerson(person);
         personContribution.getInstitutions().add(institution);
-        personContribution.setDateFrom(LocalDate.of(2021, 1, 1));
+        personContribution.setDateFrom(new FlexibleDate(2021, 1, 1));
 
         var owner = new OrganisationUnit();
         owner.setId(22);
@@ -254,7 +254,7 @@ public class ResearchInfrastructureServiceTest {
         var contributions = ArgumentCaptor.forClass(Collection.class);
         verify(organisationUnitAssociationCalculator).calculate(eq(List.of(22)),
             contributions.capture(), isNull(), isNull());
-        assertEquals(List.of(new Contribution(11, Set.of(33), LocalDate.of(2021, 1, 1), null)),
+        assertEquals(List.of(new Contribution(11, Set.of(33), new FlexibleDate(2021, 1, 1), null)),
             List.copyOf(contributions.getValue()));
 
         var index = ArgumentCaptor.forClass(ResearchInfrastructureIndex.class);

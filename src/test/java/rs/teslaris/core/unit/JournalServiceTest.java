@@ -55,6 +55,7 @@ import rs.teslaris.core.service.interfaces.person.PersonContributionService;
 import rs.teslaris.core.util.email.EmailUtil;
 import rs.teslaris.core.util.exceptionhandling.exception.JournalReferenceConstraintViolationException;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 
 @SpringBootTest
 public class JournalServiceTest {
@@ -327,7 +328,7 @@ public class JournalServiceTest {
         when(journalJPAService.findAll(any(PageRequest.class))).thenReturn(page1, page2);
 
         // When
-        journalService.reindexJournals();
+        journalService.reindexJournals(ReindexResumeState.fresh());
 
         // Then
         verify(journalIndexRepository, times(1)).deleteAll();

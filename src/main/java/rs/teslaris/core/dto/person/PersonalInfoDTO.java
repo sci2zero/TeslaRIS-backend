@@ -2,7 +2,6 @@ package rs.teslaris.core.dto.person;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -12,6 +11,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.commontypes.ResearchAreaHierarchyDTO;
 import rs.teslaris.core.model.person.Sex;
@@ -22,7 +22,8 @@ import rs.teslaris.core.model.person.Sex;
 @AllArgsConstructor
 public class PersonalInfoDTO implements PersonIdentifierable {
 
-    private LocalDate localBirthDate;
+    @Valid
+    private FlexibleDateDTO birthDate;
 
     private String placeOfBirth;
 
@@ -71,7 +72,7 @@ public class PersonalInfoDTO implements PersonIdentifierable {
 
 
     public PersonalInfoDTO(PersonalInfoDTO other) {
-        this.localBirthDate = other.localBirthDate;
+        this.birthDate = other.birthDate;
         this.placeOfBirth = other.placeOfBirth;
         this.sex = other.sex;
         this.postalAddress =

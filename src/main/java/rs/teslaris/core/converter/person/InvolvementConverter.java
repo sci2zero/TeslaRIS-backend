@@ -2,13 +2,16 @@ package rs.teslaris.core.converter.person;
 
 import java.util.Objects;
 import java.util.stream.Collectors;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.commontypes.MultilingualContentConverter;
 import rs.teslaris.core.converter.commontypes.ResearchAreaConverter;
+import rs.teslaris.core.converter.commontypes.SdgGoalScoreConverter;
 import rs.teslaris.core.converter.document.DocumentFileConverter;
 import rs.teslaris.core.dto.person.involvement.EducationDTO;
 import rs.teslaris.core.dto.person.involvement.EmploymentDTO;
 import rs.teslaris.core.dto.person.involvement.InvolvementDTO;
 import rs.teslaris.core.dto.person.involvement.MembershipDTO;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.person.Education;
 import rs.teslaris.core.model.person.Employment;
 import rs.teslaris.core.model.person.Involvement;
@@ -131,8 +134,8 @@ public class InvolvementConverter {
                 involvement.getDisplayOrganisationUnit());
 
         dto.setId(involvement.getId());
-        dto.setDateFrom(involvement.getDateFrom());
-        dto.setDateTo(involvement.getDateTo());
+        dto.setDateFrom(FlexibleDateConverter.toDTO(involvement.getDateFrom()));
+        dto.setDateTo(FlexibleDateConverter.toDTO(involvement.getDateTo()));
 
         // Proofs are excluded from person revisions, so a snapshot would load them only to have
         // them stripped again during canonicalisation.
@@ -149,9 +152,10 @@ public class InvolvementConverter {
             involvement.getDescription()));
         dto.setKeywords(MultilingualContentConverter.getMultilingualContentDTO(
             involvement.getKeywords()));
-        dto.setPersonBirthDate(
+        dto.setSdgs(SdgGoalScoreConverter.toDTO(involvement.getSdgs()));
+        dto.setPersonBirthDate(FlexibleDate.toLocalDate(
             Objects.requireNonNullElse(involvement.getPersonInvolved().getPersonalInfo(),
-                new PersonalInfo()).getLocalBirthDate());
+                new PersonalInfo()).getBirthDate()));
 
         involvement.getResearchAreas().forEach(researchArea -> {
             dto.getResearchAreasId().add(researchArea.getId());

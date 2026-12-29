@@ -253,6 +253,12 @@ class OUChartsDisplayConfigurationServiceTest {
         var dto = createCompleteOUChartDisplaySettingsDTO();
         dto.setProjectCountTotal(new ChartDisplaySettings(false, true));
         dto.setProjectCountByYear(new ChartDisplaySettings(true, false));
+        dto.setFundingTotal(new ChartDisplaySettings(false, false));
+        dto.setFundingByYear(new ChartDisplaySettings(true, true));
+        dto.setProjectCountPersonLeaderboard(new ChartDisplaySettings(false, true));
+        dto.setProjectCountSubUnitLeaderboard(new ChartDisplaySettings(true, true));
+        dto.setFundingPersonLeaderboard(new ChartDisplaySettings(false, false));
+        dto.setFundingSubUnitLeaderboard(new ChartDisplaySettings(true, false));
 
         // When
         service.saveOrganisationUnitDisplaySettings(INSTITUTION_ID, dto);
@@ -273,7 +279,15 @@ class OUChartsDisplayConfigurationServiceTest {
                 settings.get("assessmentPointCountSubUnitLeaderboard") ==
                     dto.getAssessmentPointSubUnitLeaderboard() &&
                 settings.get("projectCountTotal") == dto.getProjectCountTotal() &&
-                settings.get("projectCountByYear") == dto.getProjectCountByYear();
+                settings.get("projectCountByYear") == dto.getProjectCountByYear() &&
+                settings.get("fundingTotal") == dto.getFundingTotal() &&
+                settings.get("fundingByYear") == dto.getFundingByYear() &&
+                settings.get("projectCountPersonLeaderboard") ==
+                    dto.getProjectCountPersonLeaderboard() &&
+                settings.get("projectCountSubUnitLeaderboard") ==
+                    dto.getProjectCountSubUnitLeaderboard() &&
+                settings.get("fundingPersonLeaderboard") == dto.getFundingPersonLeaderboard() &&
+                settings.get("fundingSubUnitLeaderboard") == dto.getFundingSubUnitLeaderboard();
         }));
     }
 

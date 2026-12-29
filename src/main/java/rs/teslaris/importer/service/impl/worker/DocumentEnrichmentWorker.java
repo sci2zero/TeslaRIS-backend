@@ -15,6 +15,7 @@ import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.document.JournalPublication;
 import rs.teslaris.core.model.document.Monograph;
 import rs.teslaris.core.model.document.PrintedPageable;
+import rs.teslaris.core.sdg.SdgTextBuilders;
 import rs.teslaris.core.service.interfaces.commontypes.LanguageTagService;
 import rs.teslaris.core.service.interfaces.document.DocumentLookupService;
 import rs.teslaris.core.service.interfaces.document.DocumentPublicationService;
@@ -47,6 +48,7 @@ public class DocumentEnrichmentWorker {
 
         var index = optionalIndex.get();
         var document = documentLookupService.fastDocumentLookup(index);
+        var sdgTextBefore = SdgTextBuilders.forDocument(document);
 
         enrichMultilingual(document::getSubTitle,
             documentImport.getSubtitle(),
@@ -100,6 +102,10 @@ public class DocumentEnrichmentWorker {
         } else if (document instanceof Monograph monograph) {
             setIfMissing(monograph.getVolume(), documentImport.getVolume(),
                 monograph::setVolume);
+        }
+
+        if (!Objects.equals(sdgTextBefore, SdgTextBuilders.forDocument(document))) {
+            document.setSdgs(null);
         }
 
         documentPublicationService.indexCommonFields(document, index);

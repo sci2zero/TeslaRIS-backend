@@ -21,6 +21,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.model.project.OrganisationUnitProjectContributionType;
 import rs.teslaris.core.model.project.PersonProjectContributionType;
 import rs.teslaris.core.model.project.ProjectStatus;
@@ -99,8 +100,8 @@ public class HydratorProjectConverterTest {
         assertEquals("TP", dto.getNameAbbreviation().getFirst().getContent());
         assertEquals("not applicable", dto.getDescription().getFirst().getContent());
         assertEquals("testing,quality", dto.getKeywords().getFirst().getContent());
-        assertEquals(LocalDate.of(2018, 1, 1), dto.getDateFrom());
-        assertEquals(LocalDate.of(2020, 12, 31), dto.getDateTo());
+        assertEquals(new FlexibleDateDTO(2018, 1, 1, null), dto.getDateFrom());
+        assertEquals(new FlexibleDateDTO(2020, 12, 31, null), dto.getDateTo());
         assertEquals(Set.of(20), dto.getResearchAreasId());
         assertTrue(dto.getPersons().isEmpty());
         assertTrue(dto.getOrganisations().isEmpty());

@@ -48,6 +48,7 @@ import rs.teslaris.core.service.interfaces.commontypes.SearchService;
 import rs.teslaris.core.service.interfaces.person.PersonContributionService;
 import rs.teslaris.core.util.exceptionhandling.exception.BookSeriesReferenceConstraintViolationException;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 
 @SpringBootTest
 public class BookSeriesServiceTest {
@@ -272,7 +273,7 @@ public class BookSeriesServiceTest {
         when(bookSeriesJPAService.findAll(any(PageRequest.class))).thenReturn(page1, page2);
 
         // When
-        bookSeriesService.reindexBookSeries();
+        bookSeriesService.reindexBookSeries(ReindexResumeState.fresh());
 
         // Then
         verify(bookSeriesIndexRepository, times(1)).deleteAll();

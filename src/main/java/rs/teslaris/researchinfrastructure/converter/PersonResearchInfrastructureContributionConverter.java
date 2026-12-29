@@ -1,6 +1,7 @@
 package rs.teslaris.researchinfrastructure.converter;
 
 import java.util.Objects;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.commontypes.MultilingualContentConverter;
 import rs.teslaris.core.converter.commontypes.ResearchAreaConverter;
 import rs.teslaris.core.converter.document.DocumentFileConverter;
@@ -24,8 +25,8 @@ public class PersonResearchInfrastructureContributionConverter {
             dto.getResearchAreasId().add(researchArea.getId());
             dto.getResearchAreas().add(ResearchAreaConverter.toDTO(researchArea));
         });
-        dto.setDateFrom(contribution.getDateFrom());
-        dto.setDateTo(contribution.getDateTo());
+        dto.setDateFrom(FlexibleDateConverter.toDTO(contribution.getDateFrom()));
+        dto.setDateTo(FlexibleDateConverter.toDTO(contribution.getDateTo()));
         dto.setUris(contribution.getUris());
         dto.setIsMainContributor(contribution.getIsMainContributor());
         dto.setIsInvitedContributor(contribution.getIsInvitedContributor());

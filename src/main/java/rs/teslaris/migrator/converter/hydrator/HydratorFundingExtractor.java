@@ -8,6 +8,7 @@ import java.util.Objects;
 import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MonetaryAmountDTO;
 import rs.teslaris.core.dto.funding.FundingDTO;
 import rs.teslaris.core.model.funding.FundingType;
@@ -140,8 +141,10 @@ public class HydratorFundingExtractor
             String rejection = null;
             try {
                 if (Objects.nonNull(funding.duration())) {
-                    dto.setDateFrom(conversionUtil.isoDate(funding.duration().startDate()));
-                    dto.setDateTo(conversionUtil.isoDate(funding.duration().endDate()));
+                    dto.setDateFrom(
+                        FlexibleDateDTO.of(conversionUtil.isoDate(funding.duration().startDate())));
+                    dto.setDateTo(
+                        FlexibleDateDTO.of(conversionUtil.isoDate(funding.duration().endDate())));
                 }
                 dto.setAmount(amount(funding.amount()));
             } catch (InvalidSourceValueException e) {

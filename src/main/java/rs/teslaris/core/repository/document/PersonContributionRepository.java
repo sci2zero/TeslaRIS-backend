@@ -34,6 +34,12 @@ public interface PersonContributionRepository extends JpaRepository<PersonContri
                                                                                    Integer documentId);
 
     @Modifying
+    @Query("UPDATE PublicationSeries ps SET ps.lastModification = CURRENT_TIMESTAMP " +
+        "WHERE ps.id IN (SELECT pjc.publicationSeries.id " +
+        "FROM PersonPublicationSeriesContribution pjc WHERE pjc.person.id = :personId)")
+    int markPublicationSeriesOfPersonChanged(Integer personId);
+
+    @Modifying
     @Query("UPDATE PersonEventContribution pec " +
         "SET pec.deleted = true WHERE pec.person.id = :personId")
     void deletePersonEventContributions(Integer personId);

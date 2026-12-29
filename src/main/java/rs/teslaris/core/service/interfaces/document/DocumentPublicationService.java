@@ -20,6 +20,7 @@ import rs.teslaris.core.util.functional.Pair;
 import rs.teslaris.core.util.functional.Triple;
 import rs.teslaris.core.util.institution.OrganisationUnitAssociationCalculator.Contribution;
 import rs.teslaris.core.util.search.SearchRequestType;
+import rs.teslaris.core.util.visibility.VisibilityFilter;
 
 @Service
 public interface DocumentPublicationService extends JPAService<Document> {
@@ -27,6 +28,8 @@ public interface DocumentPublicationService extends JPAService<Document> {
     Document findOne(Integer documentId);
 
     DocumentDTO readDocumentPublication(Integer documentId);
+
+    DocumentDTO readTypedDocumentPublication(Integer documentId);
 
     String readBibliographicMetadataById(Integer datasetId, BibliographicFormat format);
 
@@ -86,6 +89,21 @@ public interface DocumentPublicationService extends JPAService<Document> {
                                                               Boolean emptyProceedingsOnly,
                                                               Boolean noContributionsProceedingsOnly,
                                                               Integer authorId);
+
+    Page<DocumentPublicationIndex> searchDocumentPublications(List<String> tokens,
+                                                              Pageable pageable,
+                                                              SearchRequestType type,
+                                                              Integer institutionId,
+                                                              Integer commissionId,
+                                                              Boolean authorReprint,
+                                                              Boolean unmanaged,
+                                                              List<DocumentPublicationType> allowedTypes,
+                                                              Boolean notArchivedOnly,
+                                                              Boolean showProceedings,
+                                                              Boolean emptyProceedingsOnly,
+                                                              Boolean noContributionsProceedingsOnly,
+                                                              Integer authorId,
+                                                              VisibilityFilter visibilityFilter);
 
     Page<DocumentPublicationIndex> findDocumentDuplicates(List<String> titles, String doi,
                                                           String scopusId, String openAlexId,

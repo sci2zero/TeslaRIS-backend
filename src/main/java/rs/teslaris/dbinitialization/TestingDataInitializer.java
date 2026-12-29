@@ -20,9 +20,12 @@ import rs.teslaris.assessment.model.classification.EventAssessmentClassification
 import rs.teslaris.assessment.model.classification.PrizeAssessmentClassification;
 import rs.teslaris.assessment.model.classification.PublicationSeriesAssessmentClassification;
 import rs.teslaris.assessment.model.indicator.DocumentIndicator;
+import rs.teslaris.assessment.model.indicator.EntityIndicatorSource;
 import rs.teslaris.assessment.model.indicator.EventIndicator;
 import rs.teslaris.assessment.model.indicator.Indicator;
 import rs.teslaris.assessment.model.indicator.IndicatorContentType;
+import rs.teslaris.assessment.model.indicator.PersonIndicator;
+import rs.teslaris.assessment.model.indicator.PublicationSeriesIndicator;
 import rs.teslaris.assessment.repository.AssessmentMeasureRepository;
 import rs.teslaris.assessment.repository.AssessmentResearchAreaRepository;
 import rs.teslaris.assessment.repository.AssessmentRulebookRepository;
@@ -33,6 +36,8 @@ import rs.teslaris.assessment.repository.classification.PublicationSeriesAssessm
 import rs.teslaris.assessment.repository.indicator.DocumentIndicatorRepository;
 import rs.teslaris.assessment.repository.indicator.EventIndicatorRepository;
 import rs.teslaris.assessment.repository.indicator.IndicatorRepository;
+import rs.teslaris.assessment.repository.indicator.PersonIndicatorRepository;
+import rs.teslaris.assessment.repository.indicator.PublicationSeriesIndicatorRepository;
 import rs.teslaris.core.dto.commontypes.ExportFileType;
 import rs.teslaris.core.indexmodel.EventType;
 import rs.teslaris.core.model.commontypes.AccessLevel;
@@ -46,8 +51,10 @@ import rs.teslaris.core.model.commontypes.LanguageTag;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.commontypes.RecurrenceType;
 import rs.teslaris.core.model.commontypes.ResearchArea;
+import rs.teslaris.core.model.commontypes.SDGoal;
 import rs.teslaris.core.model.commontypes.ScheduledTaskMetadata;
 import rs.teslaris.core.model.commontypes.ScheduledTaskType;
+import rs.teslaris.core.model.commontypes.SdgGoalScore;
 import rs.teslaris.core.model.document.AccessRights;
 import rs.teslaris.core.model.document.AffiliationStatement;
 import rs.teslaris.core.model.document.BookSeries;
@@ -213,6 +220,10 @@ public class TestingDataInitializer {
 
     private final EventIndicatorRepository eventIndicatorRepository;
 
+    private final PublicationSeriesIndicatorRepository publicationSeriesIndicatorRepository;
+
+    private final PersonIndicatorRepository personIndicatorRepository;
+
     private final AssessmentClassificationRepository assessmentClassificationRepository;
 
     private final IndicatorRepository indicatorRepository;
@@ -255,6 +266,9 @@ public class TestingDataInitializer {
 
     private final PublicationSeriesIdentifierRepository publicationSeriesIdentifierRepository;
 
+    private static Set<SdgGoalScore> sdgs(SdgGoalScore... goals) {
+        return new HashSet<>(Set.of(goals));
+    }
 
     public void initializeIntegrationTestingData(LanguageTag serbianTag, Language serbianLanguage,
                                                  Language englishLanguage, LanguageTag englishTag,
@@ -275,7 +289,7 @@ public class TestingDataInitializer {
         var postalAddress = new PostalAddress(country, new HashSet<>(),
             new HashSet<>(), new HashSet<>(), null);
         var personalInfo =
-            new PersonalInfo(LocalDate.of(
+            new PersonalInfo(new FlexibleDate(
                 2000, 1, 25), "Serbia", Sex.MALE,
                 postalAddress, new PostalAddress(),
                 new Contact("john@ftn.uns.ac.com", "021555666", null, null),
@@ -287,7 +301,7 @@ public class TestingDataInitializer {
         }
 
         person1.setName(
-            new PersonName("Ivan", "Radomir", "Mrsulja", LocalDate.of(2000, 1, 25), null,
+            new PersonName("Ivan", "Radomir", "Mrsulja", new FlexibleDate(2000, 1, 25), null,
                 PersonNameType.FULL_NAME));
         person1.setApproveStatus(ApproveStatus.APPROVED);
         person1.setPersonalInfo(personalInfo);
@@ -365,8 +379,8 @@ public class TestingDataInitializer {
 
         var conferenceEvent1 = new Conference();
         conferenceEvent1.setName(Set.of(new MultiLingualContent(serbianTag, "Konferencija", 1)));
-        conferenceEvent1.setDateFrom(LocalDate.of(2021, 3, 6));
-        conferenceEvent1.setDateTo(LocalDate.of(2021, 3, 10));
+        conferenceEvent1.setDateFrom(new FlexibleDate(2021, 3, 6));
+        conferenceEvent1.setDateTo(new FlexibleDate(2021, 3, 10));
         conferenceEvent1.setSerialEvent(false);
         conferenceRepository.save(conferenceEvent1);
 
@@ -394,8 +408,8 @@ public class TestingDataInitializer {
 
         var conferenceEvent2 = new Conference();
         conferenceEvent2.setName(Set.of(new MultiLingualContent(serbianTag, "Konferencija2", 1)));
-        conferenceEvent2.setDateFrom(LocalDate.of(2020, 6, 13));
-        conferenceEvent2.setDateTo(LocalDate.of(2020, 6, 19));
+        conferenceEvent2.setDateFrom(new FlexibleDate(2020, 6, 13));
+        conferenceEvent2.setDateTo(new FlexibleDate(2020, 6, 19));
         conferenceEvent2.setSerialEvent(false);
         conferenceRepository.save(conferenceEvent2);
 
@@ -421,14 +435,14 @@ public class TestingDataInitializer {
         var postalAddress2 = new PostalAddress(country, new HashSet<>(),
             new HashSet<>(), new HashSet<>(), null);
         var personalInfo2 =
-            new PersonalInfo(LocalDate.of(2000, 1, 31), "Germany", Sex.MALE,
+            new PersonalInfo(new FlexibleDate(2000, 1, 31), "Germany", Sex.MALE,
                 postalAddress2, new PostalAddress(),
                 new Contact("joakim@email.com", "021555769", null, null), new Contact(),
                 new HashSet<>(), new HashSet<>());
         person2.setApproveStatus(ApproveStatus.APPROVED);
         person2.setPersonalInfo(personalInfo2);
         person2.setName(
-            new PersonName("Schöpfel", "", "Joachim", LocalDate.of(2000, 1, 31), null,
+            new PersonName("Schöpfel", "", "Joachim", new FlexibleDate(2000, 1, 31), null,
                 PersonNameType.FULL_NAME));
         person2.setScopusAuthorId("14619562900");
         person2.setOrcid("0000-0002-8096-5149");
@@ -451,6 +465,9 @@ public class TestingDataInitializer {
             patent.getOldIds().add(992);
         }
 
+        patent.setSdgs(sdgs(
+            new SdgGoalScore(SDGoal.INDUSTRY_INNOVATION_AND_INFRASTRUCTURE, 0.82),
+            new SdgGoalScore(SDGoal.AFFORDABLE_AND_CLEAN_ENERGY, 0.47)));
         intellectualPropertyRepository.save(patent);
 
         var dataset = new IntangibleProduct();
@@ -474,6 +491,8 @@ public class TestingDataInitializer {
                 new Contact("", "", "", "")));
 
         dataset.setContributors(Set.of(datasetContribution));
+        dataset.setSdgs(sdgs(
+            new SdgGoalScore(SDGoal.INDUSTRY_INNOVATION_AND_INFRASTRUCTURE, 0.64)));
         intangibleProductRepository.save(dataset);
 
         var sci2zero = new OrganisationUnit();
@@ -494,45 +513,45 @@ public class TestingDataInitializer {
         person1.getKeyword().add(new MultiLingualContent(englishTag,
             "Machine Learning\nCybersecurity\nReverse Engineering\nWeb Security", 1));
         person1.addInvolvement(
-            new Employment(LocalDate.of(2021, 10, 3), null, ApproveStatus.APPROVED,
+            new Employment(new FlexibleDate(2021, 10, 3), null, ApproveStatus.APPROVED,
                 new HashSet<>(), InvolvementType.EMPLOYED_AT, new HashSet<>(), null,
                 dummyOU, false, new HashSet<>(), new HashSet<>(),
-                new HashSet<>(), new HashSet<>(), new HashSet<>(),
+                new HashSet<>(), new HashSet<>(), new HashSet<>(), null,
                 EmploymentPosition.TEACHING_ASSISTANT,
                 Set.of(new MultiLingualContent(englishTag,
                     "Courses: Digital Documents Management, Secure IntangibleProduct Development",
-                    1))));
+                    1)), null));
         person1.addInvolvement(
-            new Employment(LocalDate.of(2021, 10, 3), null, ApproveStatus.APPROVED,
+            new Employment(new FlexibleDate(2021, 10), null, ApproveStatus.APPROVED,
                 new HashSet<>(), InvolvementType.HIRED_BY, new HashSet<>(), null,
                 sci2zero, true, new HashSet<>(), new HashSet<>(),
-                new HashSet<>(), new HashSet<>(), new HashSet<>(),
+                new HashSet<>(), new HashSet<>(), new HashSet<>(), null,
                 EmploymentPosition.COLLABORATOR,
                 Set.of(new MultiLingualContent(englishTag,
-                    "TeslaRIS - reingeneering of CRIS at the university of Novi Sad.", 1))));
+                    "TeslaRIS - reingeneering of CRIS at the university of Novi Sad.", 1)), null));
         person1.addInvolvement(
-            new Employment(LocalDate.of(2015, 2, 1), LocalDate.of(2019, 12, 31),
+            new Employment(new FlexibleDate(2015, 2), new FlexibleDate(2019),
                 ApproveStatus.APPROVED,
                 new HashSet<>(), InvolvementType.EMPLOYED_AT, new HashSet<>(), null,
                 dummyOU2, false, new HashSet<>(), new HashSet<>(),
-                new HashSet<>(), new HashSet<>(), new HashSet<>(),
+                new HashSet<>(), new HashSet<>(), new HashSet<>(), null,
                 EmploymentPosition.RESEARCHER,
-                Set.of(new MultiLingualContent(englishTag, "Research Assistant", 1))));
+                Set.of(new MultiLingualContent(englishTag, "Research Assistant", 1)), null));
         person1.addInvolvement(
-            new Membership(LocalDate.of(2021, 10, 3), null,
+            new Membership(new FlexibleDate(2021), null,
                 ApproveStatus.APPROVED, new HashSet<>(), InvolvementType.MEMBER_OF, new HashSet<>(),
                 null, sci2zero, false, new HashSet<>(),
-                new HashSet<>(), new HashSet<>(), new HashSet<>(), new HashSet<>(),
+                new HashSet<>(), new HashSet<>(), new HashSet<>(), new HashSet<>(), null,
                 Set.of(new MultiLingualContent(englishTag,
                     "I just wanted to be around cool kids...", 1)),
                 Set.of(new MultiLingualContent(englishTag,
                     "Gold member", 1)), MembershipType.ASSOCIATE_MEMBER));
         person1.addInvolvement(
-            new Education(LocalDate.of(2018, 10, 1), LocalDate.of(2023, 9, 1),
+            new Education(new FlexibleDate(2018, 10, 1), new FlexibleDate(2023, 9),
                 ApproveStatus.APPROVED,
                 new HashSet<>(), InvolvementType.STUDIED_AT, new HashSet<>(), null,
                 dummyOU, false, new HashSet<>(), new HashSet<>(),
-                new HashSet<>(), new HashSet<>(), new HashSet<>(),
+                new HashSet<>(), new HashSet<>(), new HashSet<>(), null,
                 Set.of(new MultiLingualContent(englishTag, "Master in Software", 1),
                     new MultiLingualContent(englishTag, "Master inženjer softvera", 1)),
                 Set.of(new MultiLingualContent(englishTag, "Msc", 1)),
@@ -606,7 +625,11 @@ public class TestingDataInitializer {
                 new HashSet<>(), "application/pdf", 127L, ResourceType.SUPPLEMENT,
                 AccessRights.OPEN_ACCESS, License.BY_NC, ApproveStatus.APPROVED, true,
                 LocalDateTime.now(), false, false, null, null, person1, false)),
-            LocalDate.of(2023, 4, 17), null, person1, PrizeType.AWARD, new HashSet<>(), true));
+            new FlexibleDate(2023, 4, 17), null, person1, PrizeType.AWARD, new HashSet<>(), true));
+        person1.setSdgs(sdgs(
+            new SdgGoalScore(SDGoal.INDUSTRY_INNOVATION_AND_INFRASTRUCTURE, 0.71),
+            new SdgGoalScore(SDGoal.QUALITY_EDUCATION, 0.55),
+            new SdgGoalScore(SDGoal.PEACE_JUSTICE_AND_STRONG_INSTITUTIONS, null)));
         personRepository.save(person1);
 
         country.getName().add(new MultiLingualContent(serbianTag, "Srbija", 1));
@@ -616,7 +639,7 @@ public class TestingDataInitializer {
         countryRepository.saveAll(List.of(country, country2));
 
         datasetContribution.getAffiliationStatement().setDisplayPersonName(
-            new PersonName("Ivan", "R.", "M.", LocalDate.of(2000, 1, 31), null,
+            new PersonName("Ivan", "R.", "M.", new FlexibleDate(2000, 1, 31), null,
                 PersonNameType.DISPLAY_NAME));
         personContributionRepository.save(datasetContribution);
 
@@ -634,7 +657,7 @@ public class TestingDataInitializer {
                 new PostalAddress(country, new HashSet<>(), new HashSet<>(), new HashSet<>(), null),
                 new Contact("", "", "", "")));
         intangibleProductContribution.getAffiliationStatement().setDisplayPersonName(
-            new PersonName("Ivan", "", "M.", LocalDate.of(2000, 1, 31), null,
+            new PersonName("Ivan", "", "M.", new FlexibleDate(2000, 1, 31), null,
                 PersonNameType.DISPLAY_NAME));
         personContributionRepository.save(intangibleProductContribution);
 
@@ -662,6 +685,9 @@ public class TestingDataInitializer {
             new PersonName("Joachim", "N.", "S.", null, null, PersonNameType.DISPLAY_NAME));
 
         monograph1.getContributors().add(monographContribution);
+        monograph1.setSdgs(sdgs(
+            new SdgGoalScore(SDGoal.QUALITY_EDUCATION, 0.77),
+            new SdgGoalScore(SDGoal.REDUCED_INEQUALITIES, 0.52)));
         monographRepository.save(monograph1);
 
         var monograph2 = new Monograph();
@@ -675,6 +701,7 @@ public class TestingDataInitializer {
             Set.of(new MultiLingualContent(serbianTag, "Monografija 2", 1)));
         monograph2.setMonographType(MonographType.EDITED_BOOK);
         monograph2.setDocumentDate(new FlexibleDate(2024));
+        monograph2.setSdgs(new HashSet<>());
         monographRepository.save(monograph2);
 
         var researcherUser2 =
@@ -688,7 +715,7 @@ public class TestingDataInitializer {
         var postalAddress3 = new PostalAddress(country, new HashSet<>(),
             new HashSet<>(), new HashSet<>(), null);
         var personalInfo3 =
-            new PersonalInfo(LocalDate.of(2000, 1, 31), "Serbia", Sex.MALE, postalAddress3,
+            new PersonalInfo(new FlexibleDate(2000, 1, 31), "Serbia", Sex.MALE, postalAddress3,
                 new PostalAddress(),
                 new Contact("test@email.com", "021555769", "", ""),
                 new Contact("private@email.com", "021111222", "", "067211332"),
@@ -696,7 +723,7 @@ public class TestingDataInitializer {
         person3.setApproveStatus(ApproveStatus.APPROVED);
         person3.setPersonalInfo(personalInfo3);
         person3.setName(
-            new PersonName("Dusan", "", "Nikolic", LocalDate.of(1976, 7, 16), null,
+            new PersonName("Dusan", "", "Nikolic", new FlexibleDate(1976, 7, 16), null,
                 PersonNameType.DISPLAY_NAME));
         person3.setScopusAuthorId("14419566900");
         personRepository.save(person3);
@@ -724,14 +751,14 @@ public class TestingDataInitializer {
         var postalAddress4 = new PostalAddress(country, new HashSet<>(),
             new HashSet<>(), new HashSet<>(), null);
         var personalInfo4 =
-            new PersonalInfo(LocalDate.of(1976, 6, 24), "Serbia", Sex.FEMALE, postalAddress4,
+            new PersonalInfo(new FlexibleDate(1976, 6, 24), "Serbia", Sex.FEMALE, postalAddress4,
                 new PostalAddress(),
                 new Contact("test1@email.com", "021555769", "", "065342221"),
                 null, new HashSet<>(), new HashSet<>());
         person4.setApproveStatus(ApproveStatus.APPROVED);
         person4.setPersonalInfo(personalInfo4);
         person4.setName(
-            new PersonName("Jovana", "", "Stankovic", LocalDate.of(1976, 7, 16), null,
+            new PersonName("Jovana", "", "Stankovic", new FlexibleDate(1976, 7, 16), null,
                 PersonNameType.DISPLAY_NAME));
         person4.setScopusAuthorId("14419566900");
         personRepository.save(person4);
@@ -743,21 +770,21 @@ public class TestingDataInitializer {
         var postalAddress5 = new PostalAddress(country, new HashSet<>(),
             new HashSet<>(), new HashSet<>(), null);
         var personalInfo5 =
-            new PersonalInfo(LocalDate.of(1983, 3, 11), "Serbia", Sex.MALE, postalAddress5,
+            new PersonalInfo(new FlexibleDate(1983, 3, 11), "Serbia", Sex.MALE, postalAddress5,
                 new PostalAddress(),
                 new Contact("deletable@email.com", "021555770", "", ""),
                 null, new HashSet<>(), new HashSet<>());
         person5.setApproveStatus(ApproveStatus.APPROVED);
         person5.setPersonalInfo(personalInfo5);
         person5.setName(
-            new PersonName("Nenad", "", "Deletic", LocalDate.of(1983, 3, 11), null,
+            new PersonName("Nenad", "", "Deletic", new FlexibleDate(1983, 3, 11), null,
                 PersonNameType.DISPLAY_NAME));
         personRepository.save(person5);
 
         var conferenceEvent3 = new Conference();
         conferenceEvent3.setName(Set.of(new MultiLingualContent(serbianTag, "Konferencija3", 1)));
-        conferenceEvent3.setDateFrom(LocalDate.of(2024, 6, 29));
-        conferenceEvent3.setDateTo(LocalDate.of(2024, 7, 3));
+        conferenceEvent3.setDateFrom(new FlexibleDate(2024, 6, 29));
+        conferenceEvent3.setDateTo(new FlexibleDate(2024, 7, 3));
         conferenceEvent3.setSerialEvent(true);
         conferenceRepository.save(conferenceEvent3);
 
@@ -780,6 +807,8 @@ public class TestingDataInitializer {
         monographPublication1.setMonographPublicationType(MonographPublicationType.PREFACE);
         monographPublication1.setTitle(
             Set.of(new MultiLingualContent(englishTag, "Monograph Publication 1", 1)));
+        monographPublication1.setSdgs(sdgs(
+            new SdgGoalScore(SDGoal.GOOD_HEALTH_AND_WELL_BEING, 0.68)));
         monographPublicationRepository.save(monographPublication1);
 
         var monographPublication2 = new MonographPublication();
@@ -804,7 +833,7 @@ public class TestingDataInitializer {
         thesis1.setTitle(
             Set.of(new MultiLingualContent(serbianTag, "Doktorska disertacija", 1)));
         thesis1.setLanguage(serbianLanguage);
-        thesis1.setThesisDefenceDate(LocalDate.of(2024, 1, 31));
+        thesis1.setThesisDefenceDate(new FlexibleDate(2024, 1, 31));
 
         var thesisContribution = new PersonDocumentContribution();
         thesisContribution.setPerson(person1);
@@ -821,6 +850,10 @@ public class TestingDataInitializer {
                     "21000"), new Contact("", "", "", "")));
 
         thesis1.setContributors(Set.of(thesisContribution));
+        thesis1.setSdgs(sdgs(
+            new SdgGoalScore(SDGoal.CLIMATE_ACTION, 0.91),
+            new SdgGoalScore(SDGoal.AFFORDABLE_AND_CLEAN_ENERGY, 0.63),
+            new SdgGoalScore(SDGoal.SUSTAINABLE_CITIES_AND_COMMUNITIES, 0.44)));
         thesisRepository.save(thesis1);
 
         var thesis2 = new Thesis();
@@ -830,12 +863,15 @@ public class TestingDataInitializer {
         thesis2.setOrganisationUnit(dummyOU2);
         thesis2.setTitle(
             Set.of(new MultiLingualContent(serbianTag, "Master rad", 1)));
+        thesis2.setTopicAcceptanceDate(new FlexibleDate(2023, 9));
+        thesis2.setSdgs(sdgs(
+            new SdgGoalScore(SDGoal.CLEAN_WATER_AND_SANITATION, 0.58)));
         thesisRepository.save(thesis2);
 
         var conferenceEvent4 = new Conference();
         conferenceEvent4.setName(Set.of(new MultiLingualContent(englishTag, "EURO CRIS", 1)));
-        conferenceEvent4.setDateFrom(LocalDate.of(2023, 5, 12));
-        conferenceEvent4.setDateTo(LocalDate.of(2023, 5, 17));
+        conferenceEvent4.setDateFrom(new FlexibleDate(2023, 5, 12));
+        conferenceEvent4.setDateTo(new FlexibleDate(2023, 5, 17));
         conferenceEvent4.setSerialEvent(false);
         conferenceRepository.save(conferenceEvent4);
 
@@ -860,6 +896,7 @@ public class TestingDataInitializer {
         indicator2.setTitle(Set.of(new MultiLingualContent(englishTag, "Indicator 2", 1)));
         indicator2.setDescription(
             Set.of(new MultiLingualContent(englishTag, "Indicator 2 description", 1)));
+        indicator2.setAccessLevel(AccessLevel.OPEN);
 
         var indicator3 = new Indicator();
         indicator3.setCode("Code 3");
@@ -923,7 +960,7 @@ public class TestingDataInitializer {
         assessmentRulebook1.setDescription(
             Set.of(new MultiLingualContent(englishTag, "Description 1", 1),
                 new MultiLingualContent(serbianTag, "Opis 1", 2)));
-        assessmentRulebook1.setIssueDate(LocalDate.of(2023, 10, 1));
+        assessmentRulebook1.setIssueDate(new FlexibleDate(2023, 10, 1));
 
         var assessmentRulebook2 = new AssessmentRulebook();
         assessmentRulebook2.setName(
@@ -932,7 +969,7 @@ public class TestingDataInitializer {
         assessmentRulebook2.setDescription(
             Set.of(new MultiLingualContent(englishTag, "Description 2", 1),
                 new MultiLingualContent(serbianTag, "Opis 2", 2)));
-        assessmentRulebook2.setIssueDate(LocalDate.of(2023, 10, 1));
+        assessmentRulebook2.setIssueDate(new FlexibleDate(2023, 10, 1));
         assessmentRulebook2.setAssessmentMeasures(List.of(assessmentMeasure3));
         assessmentMeasure3.setRulebook(assessmentRulebook2);
 
@@ -940,6 +977,8 @@ public class TestingDataInitializer {
 
         var documentIndicator1 = new DocumentIndicator();
         documentIndicator1.setTextualValue("ADMIN ACCESS INDICATOR");
+        documentIndicator1.setDateFrom(new FlexibleDate(2021, 3));
+        documentIndicator1.setDateTo(new FlexibleDate(2022));
         documentIndicator1.setIndicator(indicator4);
         documentIndicator1.setDocument(dataset);
 
@@ -974,6 +1013,94 @@ public class TestingDataInitializer {
         eventIndicator1.setIndicator(indicator1);
         eventIndicator1.setEvent(conferenceEvent2);
         eventIndicatorRepository.save(eventIndicator1);
+
+        var yearOnlyDocumentIndicator = new DocumentIndicator();
+        yearOnlyDocumentIndicator.setTextualValue("YEAR ONLY INDICATOR");
+        yearOnlyDocumentIndicator.setIndicator(indicator1);
+        yearOnlyDocumentIndicator.setDocument(dataset);
+        yearOnlyDocumentIndicator.setSource(EntityIndicatorSource.MANUAL);
+        yearOnlyDocumentIndicator.setDateFrom(new FlexibleDate(2020));
+        documentIndicatorRepository.save(yearOnlyDocumentIndicator);
+
+        var mergeSourceEventIndicator = new EventIndicator();
+        mergeSourceEventIndicator.setNumericValue(1d);
+        mergeSourceEventIndicator.setIndicator(indicator2);
+        mergeSourceEventIndicator.setEvent(conferenceEvent2);
+        mergeSourceEventIndicator.setSource(EntityIndicatorSource.MANUAL);
+        mergeSourceEventIndicator.setDateFrom(new FlexibleDate(2020, 3));
+
+        var mergeTargetEventIndicator1 = new EventIndicator();
+        mergeTargetEventIndicator1.setNumericValue(2d);
+        mergeTargetEventIndicator1.setIndicator(indicator2);
+        mergeTargetEventIndicator1.setEvent(conferenceEvent1);
+        mergeTargetEventIndicator1.setSource(EntityIndicatorSource.MANUAL);
+        mergeTargetEventIndicator1.setDateFrom(new FlexibleDate(2020, 9));
+
+        var mergeTargetEventIndicator2 = new EventIndicator();
+        mergeTargetEventIndicator2.setNumericValue(3d);
+        mergeTargetEventIndicator2.setIndicator(indicator2);
+        mergeTargetEventIndicator2.setEvent(conferenceEvent1);
+        mergeTargetEventIndicator2.setSource(EntityIndicatorSource.MANUAL);
+        mergeTargetEventIndicator2.setDateFrom(new FlexibleDate(2020, 3));
+
+        eventIndicatorRepository.saveAll(
+            List.of(mergeSourceEventIndicator, mergeTargetEventIndicator1,
+                mergeTargetEventIndicator2));
+
+        var wosIndicator = new PublicationSeriesIndicator();
+        wosIndicator.setNumericValue(2.5);
+        wosIndicator.setIndicator(indicatorRepository.findByCode("currentJIF"));
+        wosIndicator.setPublicationSeries(journal2);
+        wosIndicator.setSource(EntityIndicatorSource.WEB_OF_SCIENCE);
+        wosIndicator.setCategoryIdentifier("COMPUTER SCIENCE, INFORMATION SYSTEMS");
+        wosIndicator.setEdition("SCIE");
+        wosIndicator.setDateFrom(new FlexibleDate(2020));
+        wosIndicator.setDateTo(new FlexibleDate(2020));
+
+        var mksIndicator = new PublicationSeriesIndicator();
+        mksIndicator.setTextualValue("I kategorija");
+        mksIndicator.setIndicator(indicatorRepository.findByCode("slavistiCategory"));
+        mksIndicator.setPublicationSeries(journal2);
+        mksIndicator.setSource(EntityIndicatorSource.MKS_SLAVISTS);
+        mksIndicator.setCategoryIdentifier("I kategorija");
+        mksIndicator.setDateFrom(new FlexibleDate(1966));
+
+        var erihPlusIndicator = new PublicationSeriesIndicator();
+        erihPlusIndicator.setBooleanValue(true);
+        erihPlusIndicator.setIndicator(indicatorRepository.findByCode("erihPlus"));
+        erihPlusIndicator.setPublicationSeries(journal2);
+        erihPlusIndicator.setSource(EntityIndicatorSource.ERIH_PLUS);
+        erihPlusIndicator.setDateFrom(new FlexibleDate(2023, 8, 17));
+
+        var legacyScimagoIndicator = new PublicationSeriesIndicator();
+        legacyScimagoIndicator.setNumericValue(0.5);
+        legacyScimagoIndicator.setIndicator(indicatorRepository.findByCode("sjr"));
+        legacyScimagoIndicator.setPublicationSeries(journal2);
+        legacyScimagoIndicator.setSource(EntityIndicatorSource.SCIMAGO);
+        legacyScimagoIndicator.setCategoryIdentifier("Computer Science Applications");
+        legacyScimagoIndicator.setDateFrom(new FlexibleDate(2019, 1, 1));
+        legacyScimagoIndicator.setDateTo(new FlexibleDate(2019, 12, 31));
+
+        publicationSeriesIndicatorRepository.saveAll(
+            List.of(wosIndicator, mksIndicator, erihPlusIndicator, legacyScimagoIndicator));
+
+        var pastYearCitations = new PersonIndicator();
+        pastYearCitations.setNumericValue(10d);
+        pastYearCitations.setIndicator(indicatorRepository.findByCode("yearlyCitations"));
+        pastYearCitations.setPerson(person1);
+        pastYearCitations.setSource(EntityIndicatorSource.OPEN_ALEX);
+        pastYearCitations.setDateFrom(new FlexibleDate(2024));
+        pastYearCitations.setDateTo(new FlexibleDate(2024));
+
+        var currentYearCitations = new PersonIndicator();
+        currentYearCitations.setNumericValue(4d);
+        currentYearCitations.setIndicator(indicatorRepository.findByCode("yearlyCitations"));
+        currentYearCitations.setPerson(person1);
+        currentYearCitations.setSource(EntityIndicatorSource.OPEN_ALEX);
+        currentYearCitations.setDateFrom(new FlexibleDate(LocalDate.now().getYear()));
+        currentYearCitations.setDateTo(FlexibleDate.now());
+
+        personIndicatorRepository.saveAll(List.of(pastYearCitations, currentYearCitations));
 
         var eventAssessmentClassification1 = new EventAssessmentClassification();
         eventAssessmentClassification1.setEvent(conferenceEvent1);
@@ -1097,11 +1224,15 @@ public class TestingDataInitializer {
                 new PostalAddress(country, new HashSet<>(), new HashSet<>(), new HashSet<>(), null),
                 new Contact("", "", "", "")));
         intangibleProductContribution3.getAffiliationStatement().setDisplayPersonName(
-            new PersonName("Ivan", "", "R. M.", LocalDate.of(2000, 1, 31), null,
+            new PersonName("Ivan", "", "R. M.", new FlexibleDate(2000, 1, 31), null,
                 PersonNameType.DISPLAY_NAME));
         personContributionRepository.save(intangibleProductContribution3);
 
         intangibleProduct2.addDocumentContribution(intangibleProductContribution3);
+        intangibleProduct2.setSdgs(sdgs(
+            new SdgGoalScore(SDGoal.QUALITY_EDUCATION, 0.73),
+            new SdgGoalScore(SDGoal.INDUSTRY_INNOVATION_AND_INFRASTRUCTURE, 0.58),
+            new SdgGoalScore(SDGoal.PARTNERSHIPS_FOR_THE_GOALS, null)));
         intangibleProductRepository.save(intangibleProduct2);
 
         var promotion1 = new Promotion();
@@ -1119,7 +1250,7 @@ public class TestingDataInitializer {
         thesis3.setTitle(
             Set.of(new MultiLingualContent(serbianTag, "Doktorska disertacija 2", 1)));
         thesis3.setLanguage(serbianLanguage);
-        thesis3.setThesisDefenceDate(LocalDate.of(2024, 3, 31));
+        thesis3.setThesisDefenceDate(new FlexibleDate(2024, 3, 31));
 
         var thesisContribution2 = new PersonDocumentContribution();
         thesisContribution2.setPerson(person1);
@@ -1147,7 +1278,8 @@ public class TestingDataInitializer {
             Set.of(
                 new MultiLingualContent(serbianTag, "Jos neka test disertacija", 1)));
         thesis4.setLanguage(serbianLanguage);
-        thesis4.setThesisDefenceDate(LocalDate.of(2025, 3, 31));
+        thesis4.setThesisDefenceDate(new FlexibleDate(2025));
+        thesis4.setTopicAcceptanceDate(new FlexibleDate(2024));
         thesisRepository.save(thesis4);
 
         var yetAnotherJournal = new Journal();
@@ -1160,7 +1292,7 @@ public class TestingDataInitializer {
         publicationSeriesContribution.setPerson(person1);
         publicationSeriesContribution.setContributionType(
             PublicationSeriesContributionType.SCIENTIFIC_BOARD_MEMBER);
-        publicationSeriesContribution.setDateFrom(LocalDate.of(2020, 1, 12));
+        publicationSeriesContribution.setDateFrom(new FlexibleDate(2020, 1, 12));
         publicationSeriesContribution.setOrderNumber(1);
         publicationSeriesContribution.setPublicationSeries(yetAnotherJournal);
         publicationSeriesContribution.setApproveStatus(ApproveStatus.APPROVED);
@@ -1176,7 +1308,7 @@ public class TestingDataInitializer {
         publicationSeriesContribution2.setPerson(person2);
         publicationSeriesContribution2.setContributionType(
             PublicationSeriesContributionType.SCIENTIFIC_BOARD_MEMBER);
-        publicationSeriesContribution2.setDateFrom(LocalDate.of(2020, 3, 23));
+        publicationSeriesContribution2.setDateFrom(new FlexibleDate(2020, 3, 23));
         publicationSeriesContribution2.setOrderNumber(2);
         publicationSeriesContribution2.setPublicationSeries(yetAnotherJournal);
         publicationSeriesContribution2.setApproveStatus(ApproveStatus.APPROVED);
@@ -1231,7 +1363,7 @@ public class TestingDataInitializer {
         thesis6.setLanguage(serbianLanguage);
         thesis6.getPublicReviewStartDates().add(LocalDate.of(2024, 12, 20));
         thesis6.getPublicReviewEndDates().add(LocalDate.of(2025, 1, 20));
-        thesis6.setThesisDefenceDate(LocalDate.of(2025, 2, 20));
+        thesis6.setThesisDefenceDate(new FlexibleDate(2025, 2, 20));
         thesis6.setPublicReviewCompleted(true);
 
         if (addOldIdData) {
@@ -1365,15 +1497,15 @@ public class TestingDataInitializer {
 
         var exhibition1 = new Exhibition();
         exhibition1.setName(Set.of(new MultiLingualContent(serbianTag, "Izlozba 1", 1)));
-        exhibition1.setDateFrom(LocalDate.of(2025, 7, 1));
-        exhibition1.setDateTo(LocalDate.of(2025, 7, 7));
+        exhibition1.setDateFrom(new FlexibleDate(2025, 7, 1));
+        exhibition1.setDateTo(new FlexibleDate(2025, 7, 7));
         exhibition1.setSerialEvent(false);
         exhibitionRepository.save(exhibition1);
 
         var exhibition2 = new Exhibition();
         exhibition2.setName(Set.of(new MultiLingualContent(serbianTag, "Izlozba 2", 1)));
-        exhibition2.setDateFrom(LocalDate.of(2024, 11, 15));
-        exhibition2.setDateTo(LocalDate.of(2024, 11, 17));
+        exhibition2.setDateFrom(new FlexibleDate(2024, 11, 15));
+        exhibition2.setDateTo(new FlexibleDate(2024, 11, 17));
         exhibition2.setSerialEvent(false);
         exhibitionRepository.save(exhibition2);
 
@@ -1401,30 +1533,30 @@ public class TestingDataInitializer {
 
         var course1 = new Course();
         course1.setName(Set.of(new MultiLingualContent(serbianTag, "Kurs 1", 1)));
-        course1.setDateFrom(LocalDate.of(2025, 2, 1));
-        course1.setDateTo(LocalDate.of(2025, 6, 17));
+        course1.setDateFrom(new FlexibleDate(2025, 2, 1));
+        course1.setDateTo(new FlexibleDate(2025, 6, 17));
         course1.setSerialEvent(false);
         courseRepository.save(course1);
 
         var course2 = new Course();
         course2.setName(Set.of(new MultiLingualContent(serbianTag, "Kurs 2", 1)));
-        course2.setDateFrom(LocalDate.of(2024, 3, 15));
-        course2.setDateTo(LocalDate.of(2024, 3, 25));
+        course2.setDateFrom(new FlexibleDate(2024, 3, 15));
+        course2.setDateTo(new FlexibleDate(2024, 3, 25));
         course2.setSerialEvent(false);
         courseRepository.save(course2);
 
         var otherEvent1 = new OtherEvent();
         otherEvent1.setName(Set.of(new MultiLingualContent(serbianTag, "Predavanje 1", 1)));
-        otherEvent1.setDateFrom(LocalDate.of(2021, 2, 17));
-        otherEvent1.setDateTo(LocalDate.of(2021, 2, 17));
+        otherEvent1.setDateFrom(new FlexibleDate(2021, 2, 17));
+        otherEvent1.setDateTo(new FlexibleDate(2021, 2, 17));
         otherEvent1.setSerialEvent(false);
         otherEvent1.setType(OtherEventType.LECTURE);
         otherEventRepository.save(otherEvent1);
 
         var otherEvent2 = new OtherEvent();
         otherEvent2.setName(Set.of(new MultiLingualContent(serbianTag, "Ceremonija 1", 1)));
-        otherEvent2.setDateFrom(LocalDate.of(2023, 3, 25));
-        otherEvent2.setDateTo(LocalDate.of(2023, 4, 25));
+        otherEvent2.setDateFrom(new FlexibleDate(2023, 3, 25));
+        otherEvent2.setDateTo(new FlexibleDate(2023, 4, 25));
         otherEvent2.setSerialEvent(false);
         otherEvent2.setType(OtherEventType.CEREMONY);
         otherEventRepository.save(otherEvent2);
@@ -1444,8 +1576,8 @@ public class TestingDataInitializer {
         conferenceEvent2.addContribution(speaker);
 
         var keynoteSpeaker = eventContribution(person1, dummyOU, country,
-            EventContributionType.KEYNOTE_SPEAKER, LocalDate.of(2020, 6, 19),
-            LocalDate.of(2020, 6, 13), Set.of(), 2);
+            EventContributionType.KEYNOTE_SPEAKER, LocalDate.of(2020, 6, 13),
+            LocalDate.of(2020, 6, 19), Set.of(), 2);
         conferenceEvent2.addContribution(keynoteSpeaker);
 
         var teacher = eventContribution(person1, dummyOU, country,
@@ -1554,7 +1686,7 @@ public class TestingDataInitializer {
         thesisRepository.save(dummyDocument);
 
         projectDataInitializer.initializeProjectTestingData(englishTag, dummyOU, dummyOU2,
-            person1, dummyDocument);
+            person1, person2, dummyDocument);
     }
 
     private PersonEventContribution eventContribution(Person person, OrganisationUnit institution,
@@ -1588,8 +1720,8 @@ public class TestingDataInitializer {
                                   LocalDate dateFrom, LocalDate dateTo,
                                   Set<ResearchArea> researchAreas, int orderNumber) {
         contribution.setPerson(person);
-        contribution.setDateFrom(dateFrom);
-        contribution.setDateTo(dateTo);
+        contribution.setDateFrom(FlexibleDate.of(dateFrom));
+        contribution.setDateTo(FlexibleDate.of(dateTo));
         contribution.setResearchAreas(new HashSet<>(researchAreas));
         contribution.setOrderNumber(orderNumber);
         contribution.setApproveStatus(ApproveStatus.APPROVED);

@@ -79,8 +79,8 @@ public class MigrationController {
                             @RequestParam("recurrence") RecurrenceType recurrence,
                             @RequestHeader("Authorization") String bearerToken) {
         migrationService.scheduleRun(timestamp, new MigrationScheduleRequestDTO(
-            source, entityType, batchSize, performIndex, modifiedAfterDays, backfillOnlyCreated,
-            isUpdate, fixAfterMigration, tokenUtil.extractUserIdFromToken(bearerToken)),
+                source, entityType, batchSize, performIndex, modifiedAfterDays, backfillOnlyCreated,
+                isUpdate, fixAfterMigration, tokenUtil.extractUserIdFromToken(bearerToken)),
             recurrence);
     }
 

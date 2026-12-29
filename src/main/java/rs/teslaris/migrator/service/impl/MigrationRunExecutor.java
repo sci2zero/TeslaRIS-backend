@@ -11,6 +11,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import rs.teslaris.core.util.migration.MigrationContext;
+import rs.teslaris.core.util.migration.MigrationFollowUpGate;
 import rs.teslaris.migrator.model.MigrationRun;
 import rs.teslaris.migrator.model.MigrationRunStatus;
 import rs.teslaris.migrator.pipeline.MigrationPipelineRunner;
@@ -34,6 +35,8 @@ public class MigrationRunExecutor {
 
     private final MigrationRunAnnouncer runAnnouncer;
 
+    private final MigrationFollowUpGate followUpGate;
+
     private final Map<String, ReentrantLock> runLocks = new ConcurrentHashMap<>();
 
 
@@ -46,6 +49,15 @@ public class MigrationRunExecutor {
 
     @Async("migrationExecutor")
     public <S> void execute(ResolvedPipeline<S> resolved, MigrationRun run) {
+        var label = run.getSource() + "/" + run.getEntityType();
+
+        if (!followUpGate.acquire(run.getId(), label)) {
+            run.setStatus(MigrationRunStatus.FAILED);
+            run.setFinishedAt(Instant.now());
+            runRepository.save(run);
+            return;
+        }
+
         var lock = runLocks.computeIfAbsent(
             run.getSource() + "#" + run.getEntityType(), key -> new ReentrantLock());
 
@@ -56,6 +68,7 @@ public class MigrationRunExecutor {
             run.setStatus(MigrationRunStatus.FAILED);
             run.setFinishedAt(Instant.now());
             runRepository.save(run);
+            followUpGate.release(run.getId(), "run abandoned");
             return;
         }
 
@@ -75,6 +88,9 @@ public class MigrationRunExecutor {
         // Announced outside the migration context on purpose, so whatever the consumers do to make
         // up for the skipped bookkeeping is not suppressed in turn. A failed run is announced too:
         // it still created entities, and those need the same follow-up as a successful one.
+        log.info("Migration run {} ({}) finished with status {}, starting its follow-up.",
+            run.getId(), label, run.getStatus());
+
         runAnnouncer.announce(run);
     }
 

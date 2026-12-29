@@ -21,7 +21,7 @@ import rs.teslaris.core.dto.project.ProjectResearchInfrastructureDTO;
 import rs.teslaris.core.integration.BaseTest;
 import rs.teslaris.core.model.project.ProjectResearchInfrastructureType;
 
-// Seeded: research infrastructures 1-3, projects 1-4, fundings 1 and 3 of project 1, 4 of project 4
+// Seeded: research infrastructures 1-3, projects 1-4, fundings 1 and 3 of project 1, 6 of project 4
 @SpringBootTest
 public class ResearchInfrastructureProjectControllerTest extends BaseTest {
 
@@ -232,7 +232,7 @@ public class ResearchInfrastructureProjectControllerTest extends BaseTest {
     @WithMockUser(username = "test.admin@test.com", password = "testAdmin")
     public void testAddLinkWithFundingPartOfAnotherProject() throws Exception {
         String jwtToken = authenticateAdminAndGetToken();
-        var fundingPartId = createFundingPart(jwtToken, 4, "MOCK_KEY_RI_PROJECT_PART_OTHER");
+        var fundingPartId = createFundingPart(jwtToken, 6, "MOCK_KEY_RI_PROJECT_PART_OTHER");
 
         var dto = getTestPayload(1, ProjectResearchInfrastructureType.USED);
         dto.setFundingPartIds(List.of(fundingPartId));

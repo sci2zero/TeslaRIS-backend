@@ -62,8 +62,14 @@ public class ProjectIndex implements PubliclyVisibleIndex {
     @Field(type = FieldType.Date, name = "date_from")
     private LocalDate dateFrom;
 
+    @Field(type = FieldType.Keyword, name = "date_from_display", index = false)
+    private String dateFromDisplay;
+
     @Field(type = FieldType.Date, name = "date_to")
     private LocalDate dateTo;
+
+    @Field(type = FieldType.Keyword, name = "date_to_display", index = false)
+    private String dateToDisplay;
 
     @Field(type = FieldType.Keyword, name = "status")
     private ProjectStatus status;
@@ -89,9 +95,15 @@ public class ProjectIndex implements PubliclyVisibleIndex {
     @Field(type = FieldType.Integer, name = "organisation_unit_ids_active")
     private List<Integer> organisationUnitIdsActive = new ArrayList<>();
 
+    @Field(type = FieldType.Nested, name = "participations")
+    private List<ProjectParticipationIndex> participations = new ArrayList<>();
+
     @Field(type = FieldType.Integer, name = "activities_count", store = true)
     private Integer activitiesCount;
 
     @Field(type = FieldType.Boolean, name = "is_publicly_visible", store = true)
     private Boolean isPubliclyVisible = true;
+
+    @Field(type = FieldType.Keyword, name = "sdgs", store = true)
+    private List<String> sdgs = new ArrayList<>();
 }

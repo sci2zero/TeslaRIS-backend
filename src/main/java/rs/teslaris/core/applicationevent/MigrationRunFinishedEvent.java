@@ -29,6 +29,9 @@ import java.util.Set;
 public record MigrationRunFinishedEvent(
     String runId,
     String source,
+
+    List<String> migratedEntityTypes,
+
     Set<String> createdEntityTypes,
 
     @Nullable

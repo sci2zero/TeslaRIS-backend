@@ -1,6 +1,7 @@
 package rs.teslaris.project.converter.funding;
 
 import java.util.Objects;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.commontypes.MultilingualContentConverter;
 import rs.teslaris.core.converter.commontypes.ResearchAreaConverter;
 import rs.teslaris.core.converter.document.DocumentFileConverter;
@@ -43,12 +44,14 @@ public class FundingProgramConverter {
 
         dto.setFundingTypes(fundingProgram.getTypes());
         dto.setUris(fundingProgram.getUris());
-        dto.setDateFrom(fundingProgram.getDateFrom());
-        dto.setDateTo(fundingProgram.getDateTo());
+        dto.setDateFrom(FlexibleDateConverter.toDTO(fundingProgram.getDateFrom()));
+        dto.setDateTo(FlexibleDateConverter.toDTO(fundingProgram.getDateTo()));
 
-        dto.setFunderId(fundingProgram.getFunder().getId());
-        dto.setFunderName(MultilingualContentConverter.getMultilingualContentDTO(
-            fundingProgram.getFunder().getName()));
+        if (Objects.nonNull(fundingProgram.getFunder())) {
+            dto.setFunderId(fundingProgram.getFunder().getId());
+            dto.setFunderName(MultilingualContentConverter.getMultilingualContentDTO(
+                fundingProgram.getFunder().getName()));
+        }
 
         dto.setOaMandated(fundingProgram.getOaMandated());
         dto.setOaMandateUrl(fundingProgram.getOaMandateUrl());

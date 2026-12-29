@@ -48,10 +48,13 @@ import rs.teslaris.core.applicationevent.PublicVisibilityChangedEvent;
 import rs.teslaris.core.applicationevent.ReindexExternalIndicatorsEvent;
 import rs.teslaris.core.applicationevent.RevisionCreateEvent;
 import rs.teslaris.core.applicationevent.RevisionType;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.person.InvolvementConverter;
 import rs.teslaris.core.converter.person.PersonConverter;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.commontypes.ProfilePhotoOrLogoDTO;
+import rs.teslaris.core.dto.commontypes.SdgGoalScoreDTO;
 import rs.teslaris.core.dto.person.BasicPersonDTO;
 import rs.teslaris.core.dto.person.ContactDTO;
 import rs.teslaris.core.dto.person.ImportPersonDTO;
@@ -64,15 +67,19 @@ import rs.teslaris.core.dto.person.PersonUserResponseDTO;
 import rs.teslaris.core.dto.person.PersonalInfoDTO;
 import rs.teslaris.core.dto.person.PostalAddressDTO;
 import rs.teslaris.core.dto.person.involvement.InvolvementDTO;
+import rs.teslaris.core.export.ProjectExportSource;
 import rs.teslaris.core.indexmodel.DocumentPublicationType;
 import rs.teslaris.core.indexmodel.EntityType;
 import rs.teslaris.core.indexmodel.PersonIndex;
 import rs.teslaris.core.indexrepository.DocumentPublicationIndexRepository;
 import rs.teslaris.core.indexrepository.PersonIndexRepository;
+import rs.teslaris.core.indexrepository.PrizeIndexRepository;
 import rs.teslaris.core.model.commontypes.ApproveStatus;
 import rs.teslaris.core.model.commontypes.Country;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.MultiLingualContent;
 import rs.teslaris.core.model.commontypes.ProfilePhotoOrLogo;
+import rs.teslaris.core.model.commontypes.SdgClassificationTarget;
 import rs.teslaris.core.model.document.PersonDocumentContribution;
 import rs.teslaris.core.model.identifier.PersonIdentifier;
 import rs.teslaris.core.model.person.Contact;
@@ -87,6 +94,7 @@ import rs.teslaris.core.model.person.PersonNameType;
 import rs.teslaris.core.model.person.PersonalInfo;
 import rs.teslaris.core.model.person.PostalAddress;
 import rs.teslaris.core.model.user.User;
+import rs.teslaris.core.repository.document.DocumentRepository;
 import rs.teslaris.core.repository.document.PersonContributionRepository;
 import rs.teslaris.core.repository.identifier.PersonIdentifierRepository;
 import rs.teslaris.core.repository.person.ExpertiseOrSkillRepository;
@@ -94,6 +102,8 @@ import rs.teslaris.core.repository.person.InvolvementRepository;
 import rs.teslaris.core.repository.person.PersonFieldVisibilityRepository;
 import rs.teslaris.core.repository.person.PersonRepository;
 import rs.teslaris.core.repository.person.PrizeRepository;
+import rs.teslaris.core.sdg.SdgTextBuilders;
+import rs.teslaris.core.sdg.SdgTextChanges;
 import rs.teslaris.core.service.impl.JPAServiceImpl;
 import rs.teslaris.core.service.impl.person.worker.PersonEmploymentWorker;
 import rs.teslaris.core.service.interfaces.commontypes.CountryService;
@@ -118,13 +128,16 @@ import rs.teslaris.core.util.functional.Triple;
 import rs.teslaris.core.util.language.LanguageAbbreviations;
 import rs.teslaris.core.util.migration.MigrationContext;
 import rs.teslaris.core.util.persistence.IdentifierUtil;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 import rs.teslaris.core.util.restoration.RestorationSupport;
+import rs.teslaris.core.util.sdg.SdgGoalScoreUtil;
 import rs.teslaris.core.util.search.ExpressionTransformer;
 import rs.teslaris.core.util.search.SearchFieldsLoader;
 import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.core.util.session.SessionUtil;
 import rs.teslaris.core.util.visibility.PublicVisibility;
 import rs.teslaris.core.util.visibility.PublicVisibilityQueries;
+import rs.teslaris.core.util.visibility.VisibilityFilter;
 
 @Service
 @RequiredArgsConstructor
@@ -141,9 +154,9 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
             .thenComparing(PersonNameDTO::getOtherName,
                 Comparator.nullsFirst(String.CASE_INSENSITIVE_ORDER))
             .thenComparing(PersonNameDTO::getDateFrom,
-                Comparator.nullsFirst(LocalDate::compareTo))
+                Comparator.nullsFirst(FlexibleDateDTO.COMPONENT_ORDER))
             .thenComparing(PersonNameDTO::getDateTo,
-                Comparator.nullsFirst(LocalDate::compareTo))
+                Comparator.nullsFirst(FlexibleDateDTO.COMPONENT_ORDER))
             .thenComparing(PersonNameDTO::getPersonNameType,
                 Comparator.nullsFirst(Enum::compareTo));
 
@@ -175,6 +188,10 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
 
     private final PersonContributionRepository personContributionRepository;
 
+    private final DocumentRepository documentRepository;
+
+    private final ProjectExportSource projectExportSource;
+
     private final IndexBulkUpdateService indexBulkUpdateService;
 
     private final DocumentPublicationIndexRepository documentPublicationIndexRepository;
@@ -194,6 +211,8 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
     private final ExpertiseOrSkillRepository expertiseOrSkillRepository;
 
     private final PrizeRepository prizeRepository;
+
+    private final PrizeIndexRepository prizeIndexRepository;
 
     private final PersonFieldVisibilityRepository personFieldVisibilityRepository;
 
@@ -474,7 +493,7 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
             personNameDTO.getFirstname(),
             personNameDTO.getOtherName(),
             personNameDTO.getLastname(),
-            personDTO.getLocalBirthDate(),
+            FlexibleDateConverter.fromDTONullable(personDTO.getBirthDate()),
             null, PersonNameType.FULL_NAME
         );
 
@@ -516,7 +535,7 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
         }
 
         var personalInfo = new PersonalInfo(
-            personDTO.getLocalBirthDate(),
+            FlexibleDateConverter.fromDTONullable(personDTO.getBirthDate()),
             isImport ? ((ImportPersonDTO) personDTO).getPlaceOfBirth() : null,
             personDTO.getSex(),
             address, privateAddress,
@@ -553,7 +572,8 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
                 importDTO.getOtherNames().forEach(otherName ->
                     person.getOtherNames().add(new PersonName(otherName.getFirstname(),
                         otherName.getOtherName(), otherName.getLastname(),
-                        otherName.getDateFrom(), otherName.getDateTo(),
+                        FlexibleDateConverter.fromDTONullable(otherName.getDateFrom()),
+                        FlexibleDateConverter.fromDTONullable(otherName.getDateTo()),
                         otherName.getPersonNameType())));
             }
         }
@@ -568,8 +588,8 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
                 null, null, status, new HashSet<>(),
                 InvolvementType.EMPLOYED_AT, new HashSet<>(), null,
                 institution, false, new HashSet<>(),
-                new HashSet<>(), new HashSet<>(), new HashSet<>(), new HashSet<>(),
-                personDTO.getEmploymentPosition(), new HashSet<>()
+                new HashSet<>(), new HashSet<>(), new HashSet<>(), new HashSet<>(), null,
+                personDTO.getEmploymentPosition(), new HashSet<>(), null
             );
             person.addInvolvement(employment);
         }
@@ -581,6 +601,7 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
     @Transactional
     public void setPersonBiography(List<MultilingualContentDTO> biographyDTO, Integer personId) {
         var personToUpdate = findOne(personId);
+        var sdgTextBefore = SdgTextBuilders.forPerson(personToUpdate);
 
         var oldPerson = MigrationContext.isActive()
             ? null : PersonConverter.toSnapshotDTO(personToUpdate);
@@ -618,12 +639,30 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
             indexPersonBiography(index, personToUpdate);
             personIndexRepository.save(index);
         });
+
+        SdgTextChanges.onSave(applicationEventPublisher, SdgClassificationTarget.PERSON,
+            personToUpdate, sdgTextBefore, SdgTextBuilders.forPerson(personToUpdate));
+    }
+
+    @Override
+    @Transactional
+    public void setPersonSdgs(List<SdgGoalScoreDTO> sdgs, Integer personId) {
+        var personToUpdate = findOne(personId);
+        personToUpdate.setSdgs(
+            SdgGoalScoreUtil.applyUserSelection(personToUpdate.getSdgs(), sdgs));
+        save(personToUpdate);
+
+        personIndexRepository.findByDatabaseId(personId).ifPresent(index -> {
+            index.setSdgs(SdgGoalScoreUtil.goalNames(personToUpdate.getSdgs()));
+            personIndexRepository.save(index);
+        });
     }
 
     @Override
     @Transactional
     public void setPersonKeyword(List<MultilingualContentDTO> keywordDTO, Integer personId) {
         var personToUpdate = findOne(personId);
+        var sdgTextBefore = SdgTextBuilders.forPerson(personToUpdate);
 
         var oldPerson = MigrationContext.isActive()
             ? null : PersonConverter.toSnapshotDTO(personToUpdate);
@@ -661,6 +700,9 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
             setPersonIndexKeywords(index, personToUpdate);
             personIndexRepository.save(index);
         });
+
+        SdgTextChanges.onSave(applicationEventPublisher, SdgClassificationTarget.PERSON,
+            personToUpdate, sdgTextBefore, SdgTextBuilders.forPerson(personToUpdate));
     }
 
     @Override
@@ -674,8 +716,10 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
         personToUpdate.getName().setFirstname(personNameDTO.getFirstname());
         personToUpdate.getName().setOtherName(personNameDTO.getOtherName());
         personToUpdate.getName().setLastname(personNameDTO.getLastname());
-        personToUpdate.getName().setDateFrom(personNameDTO.getDateFrom());
-        personToUpdate.getName().setDateTo(personNameDTO.getDateTo());
+        personToUpdate.getName()
+            .setDateFrom(FlexibleDateConverter.fromDTONullable(personNameDTO.getDateFrom()));
+        personToUpdate.getName()
+            .setDateTo(FlexibleDateConverter.fromDTONullable(personNameDTO.getDateTo()));
         personToUpdate.getName().setNameType(
             Objects.requireNonNullElse(personNameDTO.getPersonNameType(),
                 PersonNameType.PRESENTED_NAME));
@@ -775,8 +819,8 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
                 dto.getFirstname(),
                 dto.getOtherName(),
                 dto.getLastname(),
-                dto.getDateFrom(),
-                dto.getDateTo(),
+                FlexibleDateConverter.fromDTONullable(dto.getDateFrom()),
+                FlexibleDateConverter.fromDTONullable(dto.getDateTo()),
                 dto.getPersonNameType()))
             .forEach(personToUpdate.getOtherNames()::add);
 
@@ -810,8 +854,10 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
 
             personToUpdate.getOtherNames().add(
                 new PersonName(personNameDTO.getFirstname(), personNameDTO.getOtherName(),
-                    personNameDTO.getLastname(), personNameDTO.getDateFrom(),
-                    personNameDTO.getDateTo(), personNameDTO.getPersonNameType()));
+                    personNameDTO.getLastname(),
+                    FlexibleDateConverter.fromDTONullable(personNameDTO.getDateFrom()),
+                    FlexibleDateConverter.fromDTONullable(personNameDTO.getDateTo()),
+                    personNameDTO.getPersonNameType()));
             personRepository.save(personToUpdate);
 
             if (!MigrationContext.isActive()) {
@@ -872,7 +918,8 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
 
         var personalInfoToUpdate = personToUpdate.getPersonalInfo();
         personalInfoToUpdate.setPlaceOfBrith(personalInfo.getPlaceOfBirth());
-        personalInfoToUpdate.setLocalBirthDate(personalInfo.getLocalBirthDate());
+        personalInfoToUpdate.setBirthDate(
+            FlexibleDateConverter.fromDTONullable(personalInfo.getBirthDate()));
         personalInfoToUpdate.setSex(personalInfo.getSex());
         IdentifierUtil.setUris(personalInfoToUpdate.getUris(), personalInfo.getUris());
         personalInfoToUpdate.setDisplayTitle(
@@ -1038,6 +1085,8 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
         person.getPrizes().forEach(prize -> {
             prize.setDeleted(true);
             prizeRepository.save(prize);
+            prizeIndexRepository.findPrizeIndexByDatabaseId(prize.getId())
+                .ifPresent(prizeIndexRepository::delete);
         });
 
         delete(personId);
@@ -1052,6 +1101,8 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
             throw new PersonReferenceConstraintViolationException(
                 "This person is already in use.");
         }
+
+        markRecordsOfPersonChanged(personId);
 
         personContributionRepository.deletePersonEventContributions(personId);
         personContributionRepository.deletePersonPublicationsSeriesContributions(personId);
@@ -1073,6 +1124,8 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
             throw new PersonReferenceConstraintViolationException(
                 "This person is already in use.");
         }
+
+        markRecordsOfPersonChanged(personId);
 
         personContributionRepository.deleteInstitutionsForForPersonContributions(personId);
         personContributionRepository
@@ -1141,16 +1194,11 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
     }
 
     public void deletePersonPublications(Integer personId, boolean switchToUnmanaged) {
-        int pageNumber = 0;
-        int chunkSize = 100;
-        boolean hasNextPage = true;
+        var firstPage = fetchDocumentContributions(personId, 0);
 
-        while (hasNextPage) {
-
-            List<PersonDocumentContribution> chunk =
-                personContributionRepository.fetchAllPersonDocumentContributions(personId,
-                        PageRequest.of(pageNumber, chunkSize, Sort.by(Sort.Direction.ASC, "id")))
-                    .getContent();
+        for (int pageNumber = firstPage.getTotalPages() - 1; pageNumber >= 0; pageNumber--) {
+            var chunk = pageNumber == 0 ? firstPage :
+                fetchDocumentContributions(personId, pageNumber);
 
             chunk.forEach((contribution) -> {
                 var index =
@@ -1225,10 +1273,19 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
                     contribution.getDocument().setDeleted(true);
                 }
             });
-
-            pageNumber++;
-            hasNextPage = chunk.size() == chunkSize;
         }
+    }
+
+    private Page<PersonDocumentContribution> fetchDocumentContributions(Integer personId,
+                                                                        int pageNumber) {
+        return personContributionRepository.fetchAllPersonDocumentContributions(personId,
+            PageRequest.of(pageNumber, 100, Sort.by(Sort.Direction.ASC, "id")));
+    }
+
+    private void markRecordsOfPersonChanged(Integer personId) {
+        documentRepository.markContributionsOfPersonChanged(personId);
+        personContributionRepository.markPublicationSeriesOfPersonChanged(personId);
+        projectExportSource.markProjectsOfPersonChanged(personId);
     }
 
     public void deleteOrUnbindPersonRelatedIndexes(Integer personId) {
@@ -1259,8 +1316,9 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
                         involvement.getInvolvementType().equals(InvolvementType.HIRED_BY) ||
                         involvement.getInvolvementType().equals(InvolvementType.MEMBER_OF))
                 .max(Comparator.comparing((involvement) -> {
-                    if (Objects.nonNull(involvement.getDateFrom())) {
-                        return involvement.getDateFrom();
+                    var start = FlexibleDate.toLocalDate(involvement.getDateFrom());
+                    if (Objects.nonNull(start)) {
+                        return start;
                     }
 
                     return LocalDate.now(); // Look at it as most recent involvement
@@ -1286,13 +1344,19 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
     @Override
     @Async("reindexExecutor")
     @Transactional(readOnly = true)
-    public CompletableFuture<Void> reindexPersons() {
-        personIndexRepository.deleteAll();
+    public CompletableFuture<Void> reindexPersons(ReindexResumeState resumeState) {
+        if (!resumeState.resume()) {
+            personIndexRepository.deleteAll();
+        }
 
         FunctionalUtil.performBulkOperation(
             this::findAll,
             Sort.by(Sort.Direction.ASC, "id"),
             (person) -> {
+                if (resumeState.isIndexed(person.getId())) {
+                    return;
+                }
+
                 var index = indexPerson(person);
                 personEmploymentWorker.savePersonEmploymentHierarchyIds(person, index);
                 applicationEventPublisher.publishEvent(
@@ -1404,13 +1468,10 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
         personIndex.setNameSortable(personIndex.getName());
         indexPersonBiography(personIndex, savedPerson);
         setPersonIndexKeywords(personIndex, savedPerson);
+        personIndex.setSdgs(SdgGoalScoreUtil.goalNames(savedPerson.getSdgs()));
 
-        if (Objects.nonNull(savedPerson.getPersonalInfo().getLocalBirthDate())) {
-            personIndex.setBirthdate(
-                savedPerson.getPersonalInfo().getLocalBirthDate().toString());
-        } else {
-            personIndex.setBirthdate(null);
-        }
+        personIndex.setBirthdate(
+            FlexibleDate.toISOString(savedPerson.getPersonalInfo().getBirthDate()));
         personIndex.setBirthdateSortable(personIndex.getBirthdate());
 
         if (Objects.nonNull(savedPerson.getUser())) {
@@ -1480,13 +1541,13 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
         var currentEmployments = savedPerson.getInvolvements().stream()
             .filter(i -> (i.getInvolvementType().equals(InvolvementType.EMPLOYED_AT) ||
                 i.getInvolvementType().equals(InvolvementType.HIRED_BY)) &&
-                (Objects.isNull(i.getDateTo()) || i.getDateTo().isAfter(LocalDate.now()))).toList();
+                FlexibleDate.endsAfter(i.getDateTo(), LocalDate.now())).toList();
 
         var employmentOrCandidateInstitutions = savedPerson.getInvolvements().stream()
             .filter(i -> (i.getInvolvementType().equals(InvolvementType.EMPLOYED_AT) ||
                 i.getInvolvementType().equals(InvolvementType.HIRED_BY) ||
                 i.getInvolvementType().equals(InvolvementType.CANDIDATE)) &&
-                (Objects.isNull(i.getDateTo()) || i.getDateTo().isAfter(LocalDate.now())) &&
+                FlexibleDate.endsAfter(i.getDateTo(), LocalDate.now()) &&
                 Objects.nonNull(i.getOrganisationUnit()))
             .map(inv -> inv.getOrganisationUnit().getId()).toList();
 
@@ -1506,7 +1567,7 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
         personIndex.setPastEmploymentInstitutionIds(savedPerson.getInvolvements().stream()
             .filter(i -> (i.getInvolvementType().equals(InvolvementType.EMPLOYED_AT) ||
                 i.getInvolvementType().equals(InvolvementType.HIRED_BY)) &&
-                (Objects.nonNull(i.getDateTo()) && i.getDateTo().isBefore(LocalDate.now())) &&
+                FlexibleDate.endsBefore(i.getDateTo(), LocalDate.now()) &&
                 Objects.nonNull(i.getOrganisationUnit()))
             .map(involvement -> involvement.getOrganisationUnit().getId())
             .filter(institutionId -> !personIndex.getEmploymentInstitutionsIdHierarchy()
@@ -1638,10 +1699,23 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
                                                            boolean onlyHarvestable,
                                                            boolean withoutInvolvements,
                                                            boolean withoutContributions) {
+        return findPeopleByNameAndEmployment(tokens, pageable, strict, institutionId,
+            onlyHarvestable, withoutInvolvements, withoutContributions, VisibilityFilter.ALL);
+    }
+
+    @Override
+    @Transactional
+    public Page<PersonIndex> findPeopleByNameAndEmployment(List<String> tokens, Pageable
+                                                               pageable,
+                                                           boolean strict, Integer institutionId,
+                                                           boolean onlyHarvestable,
+                                                           boolean withoutInvolvements,
+                                                           boolean withoutContributions,
+                                                           VisibilityFilter visibilityFilter) {
         var page = searchService.runQuery(
-            PublicVisibilityQueries.restrictForAnonymous(
+            PublicVisibilityQueries.restrictForCurrentUser(
                 buildNameAndEmploymentQuery(tokens, strict, institutionId, onlyHarvestable,
-                    withoutInvolvements, withoutContributions)),
+                    withoutInvolvements, withoutContributions), visibilityFilter),
             pageable,
             PersonIndex.class, "person");
 
@@ -1728,8 +1802,16 @@ public class PersonServiceImpl extends JPAServiceImpl<Person> implements PersonS
     @Transactional
     public Page<PersonIndex> advancedSearch(List<String> tokens,
                                             Pageable pageable) {
+        return advancedSearch(tokens, pageable, VisibilityFilter.ALL);
+    }
+
+    @Override
+    @Transactional
+    public Page<PersonIndex> advancedSearch(List<String> tokens, Pageable pageable,
+                                            VisibilityFilter visibilityFilter) {
         var query = expressionTransformer.parseAdvancedQuery(tokens);
-        var page = searchService.runQuery(PublicVisibilityQueries.restrictForAnonymous(query),
+        var page = searchService.runQuery(
+            PublicVisibilityQueries.restrictForCurrentUser(query, visibilityFilter),
             pageable, PersonIndex.class, "person");
 
         filterSensitiveInformation(page);

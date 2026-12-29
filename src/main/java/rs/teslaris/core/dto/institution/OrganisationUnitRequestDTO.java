@@ -1,8 +1,8 @@
 package rs.teslaris.core.dto.institution;
 
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -10,6 +10,8 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import rs.teslaris.core.annotation.ValidDateRange;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.GeoLocationDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.person.ContactDTO;
@@ -17,6 +19,7 @@ import rs.teslaris.core.dto.person.PostalAddressDTO;
 import rs.teslaris.core.model.document.ThesisType;
 import rs.teslaris.core.model.institution.OrganisationUnitSector;
 
+@ValidDateRange(from = "dateEstablished", to = "dateDissolved")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -92,9 +95,11 @@ public class OrganisationUnitRequestDTO {
 
     private Boolean startup;
 
-    private LocalDate dateEstablished;
+    @Valid
+    private FlexibleDateDTO dateEstablished;
 
-    private LocalDate dateDissolved;
+    @Valid
+    private FlexibleDateDTO dateDissolved;
 
     private PostalAddressDTO postalAddress;
 

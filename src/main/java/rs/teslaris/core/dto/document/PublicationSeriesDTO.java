@@ -32,6 +32,7 @@ public class PublicationSeriesDTO {
     private String openAlexId;
 
     @NotNull(message = "You have to provide contributions.")
+    @Valid
     private List<PersonPublicationSeriesContributionDTO> contributions = new ArrayList<>();
 
     @NotNull(message = "You have to provide languages.")

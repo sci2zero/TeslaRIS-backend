@@ -13,6 +13,7 @@ import rs.teslaris.core.model.document.LibraryFormat;
 import rs.teslaris.core.model.document.Thesis;
 import rs.teslaris.core.model.document.ThesisAttachmentType;
 import rs.teslaris.core.model.document.ThesisType;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 
 @Service
 public interface ThesisService {
@@ -31,7 +32,7 @@ public interface ThesisService {
 
     void deleteThesis(Integer thesisId);
 
-    void reindexTheses();
+    void reindexTheses(ReindexResumeState resumeState);
 
     void indexThesis(Thesis thesis);
 

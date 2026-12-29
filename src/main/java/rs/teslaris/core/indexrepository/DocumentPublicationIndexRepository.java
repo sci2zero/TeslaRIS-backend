@@ -225,8 +225,13 @@ public interface DocumentPublicationIndexRepository extends
               { "term": { "type": "THESIS" } },
               { "range": {
                   "thesis_defence_date": {
-                    "gte": "?0",
                     "lte": "?1"
+                  }
+                }
+              },
+              { "range": {
+                  "thesis_defence_date_end": {
+                    "gte": "?0"
                   }
                 }
               },
@@ -276,8 +281,13 @@ public interface DocumentPublicationIndexRepository extends
               { "term": { "type": "THESIS" } },
               { "range": {
                   "thesis_defence_date": {
-                    "gte": "?0",
                     "lte": "?1"
+                  }
+                }
+              },
+              { "range": {
+                  "thesis_defence_date_end": {
+                    "gte": "?0"
                   }
                 }
               },
@@ -303,8 +313,13 @@ public interface DocumentPublicationIndexRepository extends
               { "term": { "type": "THESIS" } },
               { "range": {
                   "topic_acceptance_date": {
-                    "gte": "?0",
                     "lte": "?1"
+                  }
+                }
+              },
+              { "range": {
+                  "topic_acceptance_date_end": {
+                    "gte": "?0"
                   }
                 }
               },
@@ -351,8 +366,13 @@ public interface DocumentPublicationIndexRepository extends
               { "term": { "type": "THESIS" } },
               { "range": {
                   "thesis_defence_date": {
-                    "gte": "?0",
                     "lte": "?1"
+                  }
+                }
+              },
+              { "range": {
+                  "thesis_defence_date_end": {
+                    "gte": "?0"
                   }
                 }
               },

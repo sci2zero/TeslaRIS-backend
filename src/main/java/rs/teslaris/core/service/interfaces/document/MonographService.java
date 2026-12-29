@@ -7,6 +7,7 @@ import rs.teslaris.core.dto.document.MonographDTO;
 import rs.teslaris.core.indexmodel.DocumentPublicationIndex;
 import rs.teslaris.core.model.document.Monograph;
 import rs.teslaris.core.service.interfaces.ExistenceCheckable;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 
 @Service
 public interface MonographService extends ExistenceCheckable {
@@ -29,7 +30,7 @@ public interface MonographService extends ExistenceCheckable {
 
     void forceDeleteMonograph(Integer monographId);
 
-    void reindexMonographs();
+    void reindexMonographs(ReindexResumeState resumeState);
 
     DocumentPublicationIndex indexMonograph(Monograph monograph, DocumentPublicationIndex index);
 

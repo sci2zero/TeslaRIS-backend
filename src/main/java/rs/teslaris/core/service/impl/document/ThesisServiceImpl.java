@@ -39,6 +39,7 @@ import rs.teslaris.core.applicationevent.ReindexExternalIndicatorsEvent;
 import rs.teslaris.core.applicationevent.RevisionCreateEvent;
 import rs.teslaris.core.applicationevent.RevisionType;
 import rs.teslaris.core.applicationevent.ThesisUnarchivedEvent;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.document.DocumentFileConverter;
 import rs.teslaris.core.converter.document.ThesisConverter;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
@@ -109,6 +110,7 @@ import rs.teslaris.core.util.functional.Triple;
 import rs.teslaris.core.util.language.LanguageAbbreviations;
 import rs.teslaris.core.util.migration.MigrationContext;
 import rs.teslaris.core.util.persistence.IdentifierUtil;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 import rs.teslaris.core.util.restoration.DegradationOutcome;
 import rs.teslaris.core.util.restoration.RestorationContext;
 import rs.teslaris.core.util.restoration.RestorationSupport;
@@ -392,7 +394,7 @@ public class ThesisServiceImpl extends DocumentPublicationServiceImpl implements
 
     @Override
     @Transactional(readOnly = true)
-    public void reindexTheses() {
+    public void reindexTheses(ReindexResumeState resumeState) {
         // Super service does the initial deletion
 
         FunctionalUtil.processAllPages(
@@ -400,6 +402,10 @@ public class ThesisServiceImpl extends DocumentPublicationServiceImpl implements
             Sort.by(Sort.Direction.ASC, "id"),
             thesisJPAService::findAll,
             thesis -> {
+                if (resumeState.isIndexed(thesis.getId())) {
+                    return;
+                }
+
                 var index = indexThesis(thesis, new DocumentPublicationIndex());
                 applicationEventPublisher.publishEvent(new ReindexExternalIndicatorsEvent(index));
             }
@@ -675,6 +681,15 @@ public class ThesisServiceImpl extends DocumentPublicationServiceImpl implements
         if (thesis.getPreliminaryFiles().size() > thesis.getCommissionReports().size()) {
             throw new ThesisException("missingAttachmentsMessage");
         }
+
+        if (isPartialDate(thesis.getTopicAcceptanceDate()) ||
+            isPartialDate(thesis.getThesisDefenceDate())) {
+            throw new ThesisException("partialDatesForPublicReviewMessage");
+        }
+    }
+
+    private boolean isPartialDate(FlexibleDate date) {
+        return Objects.nonNull(date) && !FlexibleDate.isFullDate(date);
     }
 
     private boolean isPhdThesis(Thesis thesis) {
@@ -868,7 +883,8 @@ public class ThesisServiceImpl extends DocumentPublicationServiceImpl implements
                 .equals(UserRole.HEAD_OF_LIBRARY.name());
 
         thesis.setThesisType(thesisDTO.getThesisType());
-        thesis.setTopicAcceptanceDate(thesisDTO.getTopicAcceptanceDate());
+        thesis.setTopicAcceptanceDate(
+            FlexibleDateConverter.fromDTONullable(thesisDTO.getTopicAcceptanceDate()));
 
         thesis.setAlternateTitle(
             multilingualContentService.getMultilingualContent(thesisDTO.getAlternateTitle()));
@@ -886,13 +902,14 @@ public class ThesisServiceImpl extends DocumentPublicationServiceImpl implements
         }});
 
         if (Objects.nonNull(thesisDTO.getThesisDefenceDate())) {
-            thesis.setDocumentDate(new FlexibleDate(thesisDTO.getThesisDefenceDate().getYear()));
+            thesis.setDocumentDate(new FlexibleDate(thesisDTO.getThesisDefenceDate().year()));
 
             if (thesis.getPublicReviewCompleted() || isAdmin || isHeadOfLibrary ||
                 Objects.isNull(thesis.getOrganisationUnit()) ||
                 (Objects.nonNull(thesis.getOrganisationUnit()) &&
                     !thesis.getOrganisationUnit().getIsClientInstitutionDl())) {
-                thesis.setThesisDefenceDate(thesisDTO.getThesisDefenceDate());
+                thesis.setThesisDefenceDate(
+                    FlexibleDateConverter.fromDTONullable(thesisDTO.getThesisDefenceDate()));
                 thesis.setPublicationStatus(PublicationStatus.PUBLISHED);
             }
         } else {
@@ -1013,8 +1030,11 @@ public class ThesisServiceImpl extends DocumentPublicationServiceImpl implements
 
         index.setResearchOutputIds(
             thesisResearchOutputRepository.findResearchOutputIdsForThesis(thesis.getId()));
-        index.setTopicAcceptanceDate(thesis.getTopicAcceptanceDate());
-        index.setThesisDefenceDate(thesis.getThesisDefenceDate());
+        index.setTopicAcceptanceDate(FlexibleDate.toLocalDate(thesis.getTopicAcceptanceDate()));
+        index.setTopicAcceptanceDateEnd(
+            FlexibleDate.toLocalDateEnd(thesis.getTopicAcceptanceDate()));
+        index.setThesisDefenceDate(FlexibleDate.toLocalDate(thesis.getThesisDefenceDate()));
+        index.setThesisDefenceDateEnd(FlexibleDate.toLocalDateEnd(thesis.getThesisDefenceDate()));
 
         index.setPublicReviewStartDates(
             thesis.getPublicReviewStartDates().stream().sorted().toList());

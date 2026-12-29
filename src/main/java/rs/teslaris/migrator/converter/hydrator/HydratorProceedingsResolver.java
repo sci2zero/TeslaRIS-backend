@@ -1,8 +1,6 @@
 package rs.teslaris.migrator.converter.hydrator;
 
 import java.time.Instant;
-import java.time.LocalDate;
-import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -14,6 +12,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.document.ConferenceBasicAdditionDTO;
 import rs.teslaris.core.dto.document.ConferenceDTO;
@@ -21,6 +20,7 @@ import rs.teslaris.core.dto.document.EventDTO;
 import rs.teslaris.core.dto.document.OtherEventDTO;
 import rs.teslaris.core.dto.document.PersonEventContributionDTO;
 import rs.teslaris.core.dto.document.ProceedingsDTO;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.document.Conference;
 import rs.teslaris.core.model.document.OtherEventType;
 import rs.teslaris.core.service.interfaces.commontypes.CountryService;
@@ -286,11 +286,10 @@ public class HydratorProceedingsResolver implements RunScopedCache {
         dto.setContributions(new ArrayList<>(contributions));
 
         var end = conversionUtil.flexibleDate(to);
-        if (Objects.nonNull(end)) {
-            var dateTo = lastDay(end);
-            if (!dateTo.isBefore(dto.getDateFrom())) {
-                dto.setDateTo(dateTo);
-            }
+        if (Objects.nonNull(end) && FlexibleDate.isRangeOrdered(
+            FlexibleDateConverter.fromDTONullable(dto.getDateFrom()),
+            FlexibleDateConverter.fromDTONullable(end))) {
+            dto.setDateTo(end);
         }
 
         var created = otherEventService.createOtherEvent(dto, performIndex);
@@ -298,18 +297,6 @@ public class HydratorProceedingsResolver implements RunScopedCache {
             created.getId(), name.trim());
 
         return created.getId();
-    }
-
-    private LocalDate lastDay(FlexibleDateDTO date) {
-        if (Objects.isNull(date.month())) {
-            return LocalDate.of(date.year(), 12, 31);
-        }
-
-        if (Objects.isNull(date.day())) {
-            return YearMonth.of(date.year(), date.month()).atEndOfMonth();
-        }
-
-        return LocalDate.of(date.year(), date.month(), date.day());
     }
 
     // A non-serial event needs both dates; the source has one, so it spans what it leaves open
@@ -326,17 +313,8 @@ public class HydratorProceedingsResolver implements RunScopedCache {
         dto.setResearchAreasId(new HashSet<>());
         dto.setSerialEvent(false);
 
-        if (Objects.isNull(date.month())) {
-            dto.setDateFrom(LocalDate.of(date.year(), 1, 1));
-            dto.setDateTo(LocalDate.of(date.year(), 12, 31));
-        } else if (Objects.isNull(date.day())) {
-            var month = YearMonth.of(date.year(), date.month());
-            dto.setDateFrom(month.atDay(1));
-            dto.setDateTo(month.atEndOfMonth());
-        } else {
-            dto.setDateFrom(LocalDate.of(date.year(), date.month(), date.day()));
-            dto.setDateTo(dto.getDateFrom());
-        }
+        dto.setDateFrom(date);
+        dto.setDateTo(date);
 
         if (Objects.isNull(location)) {
             return;

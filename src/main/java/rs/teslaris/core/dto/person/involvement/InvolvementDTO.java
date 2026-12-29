@@ -11,11 +11,15 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import rs.teslaris.core.annotation.ValidDateRange;
+import rs.teslaris.core.dto.commontypes.FlexibleDateDTO;
 import rs.teslaris.core.dto.commontypes.MultilingualContentDTO;
 import rs.teslaris.core.dto.commontypes.ResearchAreaHierarchyDTO;
+import rs.teslaris.core.dto.commontypes.SdgGoalScoreDTO;
 import rs.teslaris.core.dto.document.DocumentFileResponseDTO;
 import rs.teslaris.core.model.person.InvolvementType;
 
+@ValidDateRange(from = "dateFrom", to = "dateTo")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -24,9 +28,11 @@ public class InvolvementDTO {
 
     private Integer id;
 
-    private LocalDate dateFrom;
+    @Valid
+    private FlexibleDateDTO dateFrom;
 
-    private LocalDate dateTo;
+    @Valid
+    private FlexibleDateDTO dateTo;
 
     private List<DocumentFileResponseDTO> proofs;
 
@@ -53,6 +59,9 @@ public class InvolvementDTO {
 
     @NotNull(message = "You have to provide host institution IDs.")
     private Set<Integer> hostInstitutionIds = new HashSet<>();
+
+    @Valid
+    private List<SdgGoalScoreDTO> sdgs;
 
     // Only for responses
     private List<MultilingualContentDTO> organisationUnitName = new ArrayList<>();

@@ -1,6 +1,5 @@
 package rs.teslaris.exporter.model.converter;
 
-import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -15,6 +14,7 @@ import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Component;
 import rs.teslaris.core.export.ProjectExportSource;
+import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.MonetaryAmount;
 import rs.teslaris.core.model.oaipmh.common.Identifier;
 import rs.teslaris.core.model.oaipmh.common.MultilingualContent;
@@ -92,8 +92,8 @@ public class ExportProjectConverter extends ExportConverterBase {
         commonExportProject.setNationalId(project.nationalId());
         commonExportProject.setIdentifiers(toIdentifiers(project.identifiers()));
         commonExportProject.setUris(toList(project.uris()));
-        commonExportProject.setDateFrom(project.dateFrom());
-        commonExportProject.setDateTo(project.dateTo());
+        commonExportProject.setDateFrom(FlexibleDate.validCopyOf(project.dateFrom()));
+        commonExportProject.setDateTo(FlexibleDate.validCopyOf(project.dateTo()));
         commonExportProject.setStatus(project.status());
         commonExportProject.setCollaborationType(project.collaborationType());
         commonExportProject.setResearchType(project.researchType());
@@ -169,8 +169,8 @@ public class ExportProjectConverter extends ExportConverterBase {
         exportContribution.setDeclaredContributions(contribution.institutionIds());
         exportContribution.setContributionType(contribution.contributionType());
         exportContribution.setInvestigationRole(contribution.investigationRole());
-        exportContribution.setDateFrom(contribution.dateFrom());
-        exportContribution.setDateTo(contribution.dateTo());
+        exportContribution.setDateFrom(FlexibleDate.validCopyOf(contribution.dateFrom()));
+        exportContribution.setDateTo(FlexibleDate.validCopyOf(contribution.dateTo()));
 
         return exportContribution;
     }
@@ -207,8 +207,8 @@ public class ExportProjectConverter extends ExportConverterBase {
             ExportMultilingualContentConverter.toCommonExportModel(contribution.displayName()));
         exportContribution.setOrderNumber(contribution.orderNumber());
         exportContribution.setContributionType(contribution.contributionType());
-        exportContribution.setDateFrom(contribution.dateFrom());
-        exportContribution.setDateTo(contribution.dateTo());
+        exportContribution.setDateFrom(FlexibleDate.validCopyOf(contribution.dateFrom()));
+        exportContribution.setDateTo(FlexibleDate.validCopyOf(contribution.dateTo()));
 
         return exportContribution;
     }
@@ -235,8 +235,8 @@ public class ExportProjectConverter extends ExportConverterBase {
         addIdentifier(identifiers, exportProject.getDoi(), DOI_TYPE);
         project.setIdentifiers(nullIfEmpty(identifiers));
 
-        project.setStartDate(isoDate(exportProject.getDateFrom()));
-        project.setEndDate(isoDate(exportProject.getDateTo()));
+        project.setStartDate(isoStartDate(exportProject.getDateFrom()));
+        project.setEndDate(isoEndDate(exportProject.getDateTo()));
         project.setConsortium(toConsortium(exportProject, supportLegacyIdentifiers));
         project.setTeam(toTeam(exportProject, supportLegacyIdentifiers));
         project.setFunded(toFunded(exportProject, supportLegacyIdentifiers));
@@ -563,20 +563,31 @@ public class ExportProjectConverter extends ExportConverterBase {
             .map(ExportMultilingualContent::getContent).orElse(null);
     }
 
-    static String isoDate(LocalDate date) {
-        return Objects.nonNull(date) ? DateTimeFormatter.ISO_LOCAL_DATE.format(date) : null;
+    static String isoDate(FlexibleDate date) {
+        return FlexibleDate.toISOString(date);
     }
 
-    static void addDate(List<String> dates, LocalDate date) {
-        if (Objects.nonNull(date)) {
-            dates.add(DateTimeFormatter.ISO_LOCAL_DATE.format(date));
+    static String isoStartDate(FlexibleDate date) {
+        var start = FlexibleDate.toLocalDate(date);
+        return Objects.nonNull(start) ? DateTimeFormatter.ISO_LOCAL_DATE.format(start) : null;
+    }
+
+    static String isoEndDate(FlexibleDate date) {
+        var end = FlexibleDate.toLocalDateEnd(date);
+        return Objects.nonNull(end) ? DateTimeFormatter.ISO_LOCAL_DATE.format(end) : null;
+    }
+
+    static void addDate(List<String> dates, FlexibleDate date) {
+        var isoDate = isoDate(date);
+        if (Objects.nonNull(isoDate)) {
+            dates.add(isoDate);
         }
     }
 
-    static void addDimDate(Dim dim, LocalDate date) {
-        if (Objects.nonNull(date)) {
-            dim.getFields().add(new DimField("dc", "date", null, null, null, null,
-                DateTimeFormatter.ISO_LOCAL_DATE.format(date)));
+    static void addDimDate(Dim dim, FlexibleDate date) {
+        var isoDate = isoDate(date);
+        if (Objects.nonNull(isoDate)) {
+            dim.getFields().add(new DimField("dc", "date", null, null, null, null, isoDate));
         }
     }
 

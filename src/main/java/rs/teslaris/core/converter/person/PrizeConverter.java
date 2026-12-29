@@ -2,6 +2,7 @@ package rs.teslaris.core.converter.person;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import rs.teslaris.core.converter.commontypes.FlexibleDateConverter;
 import rs.teslaris.core.converter.commontypes.MultilingualContentConverter;
 import rs.teslaris.core.converter.commontypes.ResearchAreaConverter;
 import rs.teslaris.core.converter.document.DocumentFileConverter;
@@ -15,7 +16,8 @@ public class PrizeConverter {
             MultilingualContentConverter.getMultilingualContentDTO(prize.getTitle()),
             MultilingualContentConverter.getMultilingualContentDTO(prize.getDescription()),
             MultilingualContentConverter.getMultilingualContentDTO(prize.getKeywords()),
-            prize.getDate(), prize.getEndDate(), prize.getType(),
+            FlexibleDateConverter.toDTO(prize.getDateFrom()),
+            FlexibleDateConverter.toDTO(prize.getDateTo()), prize.getType(),
             prize.getFavorite(), new HashSet<>(), prize.getId(), new ArrayList<>(),
             new ArrayList<>());
 

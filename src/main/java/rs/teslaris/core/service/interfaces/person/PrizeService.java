@@ -12,6 +12,7 @@ import rs.teslaris.core.dto.person.PrizeResponseDTO;
 import rs.teslaris.core.indexmodel.PrizeIndex;
 import rs.teslaris.core.model.person.Prize;
 import rs.teslaris.core.service.interfaces.JPAService;
+import rs.teslaris.core.util.reindex.ReindexResumeState;
 
 @Service
 public interface PrizeService extends JPAService<Prize> {
@@ -30,7 +31,7 @@ public interface PrizeService extends JPAService<Prize> {
 
     void deleteProof(Integer proofId, Integer prizeId);
 
-    CompletableFuture<Void> reindexPrizes();
+    CompletableFuture<Void> reindexPrizes(ReindexResumeState resumeState);
 
     void reindexPrizeVolatileInformation(Prize prize, PrizeIndex prizeIndex,
                                          boolean indexRelations,
