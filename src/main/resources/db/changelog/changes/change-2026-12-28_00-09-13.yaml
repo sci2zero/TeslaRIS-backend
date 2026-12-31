@@ -1,0 +1,24 @@
+databaseChangeLog:
+
+  - changeSet:
+      id: 1798412954-1
+      author: constraints-drift-script
+      changes:
+        - sql:
+            splitStatements: false
+            stripComments: true
+            sql: |
+              ALTER TABLE public.scheduled_tasks
+              DROP CONSTRAINT scheduled_tasks_task_type_check;
+
+  - changeSet:
+      id: 1798412954-2
+      author: constraints-drift-script
+      changes:
+        - sql:
+            splitStatements: false
+            stripComments: true
+            sql: |
+              ALTER TABLE public.scheduled_tasks
+              ADD CONSTRAINT scheduled_tasks_task_type_check
+              CHECK (task_type >= 0 AND task_type <= 21);
