@@ -228,9 +228,8 @@ public class GrantConverter extends BaseConverter {
                 return;
             }
 
-            var by = agentReference(Objects.nonNull(personContribution.getPerson()) ?
-                    personContribution.getPerson().getDatabaseId() : null,
-                personContribution.getDisplayName(), "person");
+            var by = personReference(personContribution.getPerson(),
+                personContribution.getDisplayName());
 
             if (Objects.isNull(by)) {
                 return;

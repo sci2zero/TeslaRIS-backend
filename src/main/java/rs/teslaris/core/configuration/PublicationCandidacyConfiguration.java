@@ -24,6 +24,7 @@ import rs.teslaris.core.repository.institution.OrganisationUnitRepository;
 import rs.teslaris.core.repository.person.PersonRepository;
 import rs.teslaris.core.revision.PublicationCandidacyUpdater;
 import rs.teslaris.core.revision.RepositoryPublicationCandidacyUpdater;
+import rs.teslaris.core.util.visibility.ClientVisibility;
 import rs.teslaris.core.util.visibility.PublicVisibility;
 
 @Configuration
@@ -40,6 +41,7 @@ public class PublicationCandidacyConfiguration {
                 .collect(Collectors.toSet()),
             documentRepository,
             PublicVisibility::isPubliclyVisible,
+            (document, index) -> ClientVisibility.applyToDocument(index, document),
             documentPublicationIndexRepository::findDocumentPublicationIndexByDatabaseId,
             documentPublicationIndexRepository,
             applicationEventPublisher);
@@ -54,6 +56,7 @@ public class PublicationCandidacyConfiguration {
             personRepository,
             person -> PublicVisibility.isPubliclyVisible(person.getApproveStatus(),
                 person.getPublicationCandidate()),
+            (person, index) -> ClientVisibility.applyToPerson(index, person),
             personIndexRepository::findByDatabaseId,
             personIndexRepository,
             applicationEventPublisher);

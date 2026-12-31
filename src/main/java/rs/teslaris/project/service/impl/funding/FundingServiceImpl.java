@@ -51,6 +51,7 @@ import rs.teslaris.core.util.persistence.IdentifierUtil;
 import rs.teslaris.core.util.reindex.ReindexResumeState;
 import rs.teslaris.core.util.restoration.RestorationSupport;
 import rs.teslaris.core.util.search.StringUtil;
+import rs.teslaris.core.util.visibility.ClientVisibility;
 import rs.teslaris.core.util.visibility.PublicVisibility;
 import rs.teslaris.core.util.visibility.PublicVisibilityQueries;
 import rs.teslaris.project.converter.funding.FundingConverter;
@@ -124,7 +125,8 @@ public class FundingServiceImpl extends JPAServiceImpl<Funding> implements Fundi
     public FundingDTO readFunding(Integer fundingId) {
         var funding = findOne(fundingId);
 
-        if (PublicVisibility.isHiddenFromCurrentUser(funding.getPublicationCandidate())) {
+        if (ClientVisibility.isHiddenFromCurrentUser(funding.getPublicationCandidate(),
+            () -> fundingIndexRepository.findFundingIndexByDatabaseId(fundingId))) {
             throw new NotFoundException("Funding with given ID does not exist.");
         }
 
@@ -479,7 +481,8 @@ public class FundingServiceImpl extends JPAServiceImpl<Funding> implements Fundi
 
         index.setDatabaseId(funding.getId());
         index.setIsPubliclyVisible(
-            PublicVisibility.isPubliclyVisible(funding.getPublicationCandidate()));
+            PublicVisibility.isPubliclyVisible(funding.getPublicationCandidate()) &&
+                ClientVisibility.passesCrisCheck(index.getOrganisationUnitIds()));
         index.setDateFrom(FlexibleDate.toLocalDate(funding.getDateFrom()));
         index.setDateFromDisplay(FlexibleDate.toISOString(funding.getDateFrom()));
         index.setDateTo(FlexibleDate.toLocalDateEnd(funding.getDateTo()));

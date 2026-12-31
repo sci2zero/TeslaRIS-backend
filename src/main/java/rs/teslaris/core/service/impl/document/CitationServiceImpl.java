@@ -27,6 +27,7 @@ import rs.teslaris.core.service.interfaces.document.CitationService;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.core.util.session.SessionUtil;
+import rs.teslaris.core.util.visibility.ClientVisibility;
 
 @Component
 @RequiredArgsConstructor
@@ -220,7 +221,7 @@ public class CitationServiceImpl implements CitationService {
                     "Document with id " + documentId + " does not exist."));
 
         if (!SessionUtil.isUserLoggedIn() &&
-            !Boolean.TRUE.equals(documentIndex.getIsPubliclyVisible())) {
+            !ClientVisibility.isReadable(documentIndex)) {
             throw new NotFoundException("Document with id " + documentId + " does not exist.");
         }
 

@@ -37,6 +37,7 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import rs.teslaris.core.annotation.Traceable;
+import rs.teslaris.core.applicationevent.ClientInstitutionScopeChangedEvent;
 import rs.teslaris.core.applicationevent.OrganisationUnitDeletedEvent;
 import rs.teslaris.core.applicationevent.OrganisationUnitForceDeletionEvent;
 import rs.teslaris.core.applicationevent.OrganisationUnitSignificantChangeEvent;
@@ -124,6 +125,8 @@ public class OrganisationUnitServiceImpl extends JPAServiceImpl<OrganisationUnit
     private static final String LIBRARY_ONLY_KEY_PREFIX = "libraryOnly-";
 
     private static final String SUPER_HIERARCHY_KEY_PREFIX = "superOUs-";
+
+    private static final String CLIENT_KEY_PREFIX = "clientOUs-";
 
     private final OrganisationUnitsRelationJPAServiceImpl organisationUnitsRelationJPAService;
 
@@ -564,6 +567,16 @@ public class OrganisationUnitServiceImpl extends JPAServiceImpl<OrganisationUnit
         condition = "#sourceOUId != null")
     public List<Integer> getSuperOUsHierarchyRecursive(Integer sourceOUId) {
         return List.copyOf(organisationUnitsRelationRepository.getSuperOUsRecursive(sourceOUId));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    @Cacheable(cacheNames = CachingConfiguration.OU_HIERARCHY_CACHE,
+        key = "'" + CLIENT_KEY_PREFIX + "' + #digitalLibrary")
+    public Set<Integer> getClientOrganisationUnitIds(boolean digitalLibrary) {
+        return Set.copyOf(digitalLibrary ?
+            organisationUnitsRelationRepository.getDigitalLibraryClientsWithSubOUs() :
+            organisationUnitsRelationRepository.getCrisClientsWithSubOUs());
     }
 
     @Override
@@ -1278,6 +1291,8 @@ public class OrganisationUnitServiceImpl extends JPAServiceImpl<OrganisationUnit
     @Transactional
     @CacheEvict(cacheNames = CachingConfiguration.OU_HIERARCHY_CACHE, allEntries = true)
     public void forceDeleteOrganisationUnit(Integer organisationUnitId) {
+        publishClientScopeChange(getOrganisationUnitIdsFromSubHierarchy(organisationUnitId));
+
         organisationUnitRepository.markPersonsOfOrganisationUnitChanged(organisationUnitId);
         organisationUnitRepository.markSubUnitsOfOrganisationUnitChanged(organisationUnitId);
 
@@ -1362,6 +1377,7 @@ public class OrganisationUnitServiceImpl extends JPAServiceImpl<OrganisationUnit
         applicationEventPublisher.publishEvent(
             new OrganisationUnitSignificantChangeEvent(
                 savedRelation.getSourceOrganisationUnit().getId()));
+        publishClientScopeChange(savedRelation.getSourceOrganisationUnit());
 
         return savedRelation;
     }
@@ -1397,6 +1413,7 @@ public class OrganisationUnitServiceImpl extends JPAServiceImpl<OrganisationUnit
         applicationEventPublisher.publishEvent(
             new OrganisationUnitSignificantChangeEvent(
                 savedRelation.getSourceOrganisationUnit().getId()));
+        publishClientScopeChange(savedRelation.getSourceOrganisationUnit());
 
         return creationDTO;
     }
@@ -1439,6 +1456,7 @@ public class OrganisationUnitServiceImpl extends JPAServiceImpl<OrganisationUnit
         applicationEventPublisher.publishEvent(
             new OrganisationUnitSignificantChangeEvent(
                 relationToUpdate.getSourceOrganisationUnit().getId()));
+        publishClientScopeChange(relationToUpdate.getSourceOrganisationUnit());
     }
 
     @Override
@@ -1454,6 +1472,7 @@ public class OrganisationUnitServiceImpl extends JPAServiceImpl<OrganisationUnit
         applicationEventPublisher.publishEvent(
             new OrganisationUnitSignificantChangeEvent(
                 relationToDelete.getSourceOrganisationUnit().getId()));
+        publishClientScopeChange(relationToDelete.getSourceOrganisationUnit());
     }
 
     @Override
@@ -1476,6 +1495,7 @@ public class OrganisationUnitServiceImpl extends JPAServiceImpl<OrganisationUnit
 
         applicationEventPublisher.publishEvent(
             new OrganisationUnitSignificantChangeEvent(subOu.getId()));
+        publishClientScopeChange(subOu);
     }
 
     private void reindexSubUnitRelationsAndTerminateClientStatus(
@@ -1516,6 +1536,18 @@ public class OrganisationUnitServiceImpl extends JPAServiceImpl<OrganisationUnit
                 approve ? ApproveStatus.APPROVED : ApproveStatus.DECLINED);
         }
         organisationUnitsRelationJPAService.save(relationToApprove);
+        publishClientScopeChange(relationToApprove.getSourceOrganisationUnit());
+    }
+
+    private void publishClientScopeChange(List<Integer> organisationUnitIds) {
+        applicationEventPublisher.publishEvent(
+            new ClientInstitutionScopeChangedEvent(organisationUnitIds));
+    }
+
+    private void publishClientScopeChange(OrganisationUnit organisationUnit) {
+        if (Objects.nonNull(organisationUnit) && Objects.nonNull(organisationUnit.getId())) {
+            publishClientScopeChange(List.of(organisationUnit.getId()));
+        }
     }
 
     private void setCommonOURelationFields(OrganisationUnitsRelation relation,
@@ -1639,6 +1671,7 @@ public class OrganisationUnitServiceImpl extends JPAServiceImpl<OrganisationUnit
                                          OrganisationUnitRequestDTO dto) {
         if (!organisationUnit.getIsClientInstitutionCris().equals(dto.isClientInstitutionCris())) {
             organisationUnit.setIsClientInstitutionCris(dto.isClientInstitutionCris());
+            publishClientScopeChange(organisationUnit);
             collectUpdatableSubOrganisationUnits(organisationUnit.getId(), false)
                 .forEach(ouAndIndex ->
                     updateCrisConfigForSubUnit(ouAndIndex.b, ouAndIndex.a, dto));
@@ -1649,6 +1682,7 @@ public class OrganisationUnitServiceImpl extends JPAServiceImpl<OrganisationUnit
                                        OrganisationUnitRequestDTO dto) {
         if (!organisationUnit.getIsClientInstitutionDl().equals(dto.isClientInstitutionDl())) {
             organisationUnit.setIsClientInstitutionDl(dto.isClientInstitutionDl());
+            publishClientScopeChange(organisationUnit);
             collectUpdatableSubOrganisationUnits(organisationUnit.getId(), true)
                 .forEach(ouAndIndex ->
                     updateDlConfigForSubUnit(ouAndIndex.b, ouAndIndex.a, dto));

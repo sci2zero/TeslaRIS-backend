@@ -120,7 +120,7 @@ import rs.teslaris.core.util.search.SearchFieldsLoader;
 import rs.teslaris.core.util.search.SearchRequestType;
 import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.core.util.session.SessionUtil;
-import rs.teslaris.core.util.visibility.PublicVisibility;
+import rs.teslaris.core.util.visibility.ClientVisibility;
 import rs.teslaris.core.util.visibility.PublicVisibilityQueries;
 import rs.teslaris.core.util.visibility.VisibilityFilter;
 
@@ -211,7 +211,7 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
     private Document findPubliclyReadable(Integer documentId) {
         var document = findOne(documentId);
 
-        if (!SessionUtil.isUserLoggedIn() && !PublicVisibility.isPubliclyVisible(document)) {
+        if (!SessionUtil.isUserLoggedIn() && !ClientVisibility.isReadable(document)) {
             throw new NotFoundException("Document with given id does not exist.");
         }
 
@@ -441,13 +441,13 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
         documentPublicationIndexRepository.findDocumentPublicationIndexByDatabaseId(documentId)
             .ifPresent(index -> {
                 index.setIsApproved(isApproved);
-                index.setIsPubliclyVisible(PublicVisibility.isPubliclyVisible(documentToUpdate));
+                ClientVisibility.applyToDocument(index, documentToUpdate);
                 documentPublicationIndexRepository.save(index);
             });
 
         applicationEventPublisher.publishEvent(new PublicVisibilityChangedEvent(
             documentToUpdate.getDocumentType().name(), documentId,
-            PublicVisibility.isPubliclyVisible(documentToUpdate)));
+            ClientVisibility.isPubliclyVisible(documentToUpdate)));
     }
 
     @Override
@@ -583,6 +583,29 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
         clearCommonIndexFields(index);
 
         setContributors(document, index);
+        ClientVisibility.applyToDocument(index, document);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public void indexInstitutionScope(Document document, DocumentPublicationIndex index) {
+        setEmploymentIndexInformation(index, new ArrayList<>(document.getContributors()),
+            findSpecifiedInstitutionIds(document), document instanceof Thesis);
+        ClientVisibility.applyToDocument(index, document);
+    }
+
+    private Set<Integer> findSpecifiedInstitutionIds(Document document) {
+        if (document instanceof Thesis thesis) {
+            return Objects.nonNull(thesis.getOrganisationUnit()) ?
+                new HashSet<>(Set.of(thesis.getOrganisationUnit().getId())) : new HashSet<>();
+        }
+
+        return document.getContributors().stream()
+            .filter(contribution -> DocumentContributionType.AUTHOR.equals(
+                contribution.getContributionType()))
+            .flatMap(contribution -> contribution.getInstitutions().stream())
+            .map(BaseEntity::getId)
+            .collect(Collectors.toCollection(HashSet::new));
     }
 
     @Override
@@ -601,7 +624,7 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
 
         index.setIsApproved(Objects.nonNull(document.getApproveStatus()) &&
             document.getApproveStatus().equals(ApproveStatus.APPROVED));
-        index.setIsPubliclyVisible(PublicVisibility.isPubliclyVisible(document));
+        ClientVisibility.applyToDocument(index, document);
         index.setAreFilesValid(document.getAreFilesValid());
 
         if (isOldIndex && (!index.getYear().equals(oldYear) ||
@@ -965,6 +988,7 @@ public class DocumentPublicationServiceImpl extends JPAServiceImpl<Document>
                     new HashSet<>(index.getOrganisationUnitIdsSpecified()),
                     document instanceof Thesis
                 );
+                ClientVisibility.applyToDocument(index, document);
 
                 if (Objects.nonNull(document.getEvent())) {
                     eventService.indexActiveEmploymentRelations(null,

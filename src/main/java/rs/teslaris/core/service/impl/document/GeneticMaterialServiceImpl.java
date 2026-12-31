@@ -48,7 +48,7 @@ import rs.teslaris.core.util.restoration.RestorationSupport;
 import rs.teslaris.core.util.search.ExpressionTransformer;
 import rs.teslaris.core.util.search.SearchFieldsLoader;
 import rs.teslaris.core.util.session.SessionUtil;
-import rs.teslaris.core.util.visibility.PublicVisibility;
+import rs.teslaris.core.util.visibility.ClientVisibility;
 
 @Service
 @Traceable
@@ -117,7 +117,7 @@ public class GeneticMaterialServiceImpl extends DocumentPublicationServiceImpl i
         }
 
         if (!SessionUtil.isUserLoggedIn() &&
-            !PublicVisibility.isPubliclyVisible(geneticMaterial)) {
+            !ClientVisibility.isReadable(geneticMaterial)) {
             throw new NotFoundException("Document with given id does not exist.");
         }
 

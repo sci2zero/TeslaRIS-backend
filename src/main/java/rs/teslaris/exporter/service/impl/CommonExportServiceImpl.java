@@ -57,6 +57,7 @@ import rs.teslaris.core.repository.document.ProceedingsRepository;
 import rs.teslaris.core.repository.document.ThesisRepository;
 import rs.teslaris.core.repository.institution.OrganisationUnitRepository;
 import rs.teslaris.core.repository.person.PersonRepository;
+import rs.teslaris.core.util.visibility.ClientVisibility;
 import rs.teslaris.exporter.model.common.ExportDocument;
 import rs.teslaris.exporter.model.common.ExportEvent;
 import rs.teslaris.exporter.model.common.ExportFunding;
@@ -383,7 +384,12 @@ public class CommonExportServiceImpl implements CommonExportService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public void deleteHiddenRecordFromCommonModel(String entityType, Integer entityId) {
+        if (isReadableThesis(entityType, entityId)) {
+            return;
+        }
+
         var deletedCount = switch (entityType) {
             case "PERSON" ->
                 commonExportWorker.markExportEntityDeleted(entityId, ExportPerson.class, null);
@@ -408,6 +414,11 @@ public class CommonExportServiceImpl implements CommonExportService {
             log.info("Marked {} export record(s) of hidden {} with ID {} as deleted.",
                 deletedCount, entityType, entityId);
         }
+    }
+
+    private boolean isReadableThesis(String entityType, Integer entityId) {
+        return ExportPublicationType.THESIS.name().equals(entityType) &&
+            thesisRepository.findById(entityId).filter(ClientVisibility::isReadable).isPresent();
     }
 
     @Override

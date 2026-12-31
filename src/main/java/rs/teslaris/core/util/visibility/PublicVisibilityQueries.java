@@ -17,6 +17,14 @@ public final class PublicVisibilityQueries {
         return TermQuery.of(t -> t.field(PublicVisibility.INDEX_FIELD).value(true))._toQuery();
     }
 
+    public static Query publiclyVisibleInLibrary() {
+        if (!ClientVisibility.isAnyClientRequired()) {
+            return publiclyVisible();
+        }
+
+        return TermQuery.of(t -> t.field(PublicVisibility.DL_INDEX_FIELD).value(true))._toQuery();
+    }
+
     public static Query approved() {
         return TermQuery.of(t -> t.field("is_approved").value(true))._toQuery();
     }

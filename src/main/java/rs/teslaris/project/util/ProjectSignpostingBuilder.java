@@ -22,7 +22,8 @@ import rs.teslaris.core.util.signposting.FairSignpostingL2Utility;
 import rs.teslaris.core.util.signposting.FairSignpostingLinksetUtility;
 import rs.teslaris.core.util.signposting.FairSignpostingLinksetUtility.LinkEntry;
 import rs.teslaris.core.util.signposting.LinksetFormat;
-import rs.teslaris.core.util.visibility.PublicVisibility;
+import rs.teslaris.core.util.visibility.ClientVisibility;
+import rs.teslaris.project.indexrepository.funding.FundingIndexRepository;
 import rs.teslaris.project.model.funding.Funding;
 import rs.teslaris.project.repository.funding.FundingRepository;
 import rs.teslaris.project.repository.identifier.FundingIdentifierRepository;
@@ -43,6 +44,8 @@ public class ProjectSignpostingBuilder {
     private final FundingIdentifierRepository fundingIdentifierRepository;
 
     private final FundingRepository fundingRepository;
+
+    private final FundingIndexRepository fundingIndexRepository;
 
     @Value("${export.base.url}")
     private String baseUrl;
@@ -89,8 +92,9 @@ public class ProjectSignpostingBuilder {
             MediaType.APPLICATION_JSON_VALUE, anchor));
 
         fundingRepository.findByProjectId(project.getId()).stream()
-            .filter(funding -> PublicVisibility.isPubliclyVisible(
-                funding.getPublicationCandidate()))
+            .filter(funding -> ClientVisibility.isPubliclyVisible(
+                funding.getPublicationCandidate(),
+                () -> fundingIndexRepository.findFundingIndexByDatabaseId(funding.getId())))
             .filter(funding -> hasGrant(funding.getFundingTypes(), funding.getDateAwarded()))
             .sorted(Comparator.comparing(Funding::getId))
             .forEach(funding -> links.add(new LinkEntry(grantUrl(funding.getId()), "related",

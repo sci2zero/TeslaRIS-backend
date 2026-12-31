@@ -12,6 +12,8 @@ public final class PublicVisibility {
 
     public static final String INDEX_FIELD = "is_publicly_visible";
 
+    public static final String DL_INDEX_FIELD = "is_publicly_visible_dl";
+
     private PublicVisibility() {
     }
 

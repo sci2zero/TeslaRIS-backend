@@ -9,8 +9,10 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -77,6 +79,8 @@ public class SKGIFExportServiceImpl implements SKGIFExportService {
             throw new NotFoundException("Record with ID " + localIdentifier + " does not exist.");
         }
 
+        removeHiddenFundings(records, isVenue);
+
         SKGIFSingleResponse<?> response;
         try {
             var convertedEntity =
@@ -114,6 +118,7 @@ public class SKGIFExportServiceImpl implements SKGIFExportService {
 
         query.with(pageable);
         var records = mongoTemplate.find(query, entityClass);
+        removeHiddenFundings(records, isVenue);
 
         var convertedRecords = records.stream().map(record -> {
             try {
@@ -130,6 +135,43 @@ public class SKGIFExportServiceImpl implements SKGIFExportService {
         response.setMeta(getMetaInformation(requestUrl, pageable, totalCount));
         response.setGraph(convertedRecords);
         return response;
+    }
+
+    private void removeHiddenFundings(List<? extends BaseExportEntity> records, boolean isVenue) {
+        if (isVenue) {
+            return;
+        }
+
+        var documents = records.stream()
+            .filter(ExportDocument.class::isInstance)
+            .map(ExportDocument.class::cast)
+            .filter(document -> Objects.nonNull(document.getFundingIds()))
+            .toList();
+
+        var fundingIds = documents.stream()
+            .flatMap(document -> document.getFundingIds().stream())
+            .collect(Collectors.toSet());
+
+        if (fundingIds.isEmpty()) {
+            return;
+        }
+
+        var visibleQuery = new Query();
+        addVisibilityCriteria(visibleQuery, ExportFunding.class);
+        visibleQuery.addCriteria(Criteria.where("database_id").in(fundingIds));
+        visibleQuery.fields().include("database_id");
+
+        var visibleFundingIds = new HashSet<>(findFundingIds(visibleQuery));
+
+        documents.forEach(document -> document.setFundingIds(
+            document.getFundingIds().stream().filter(visibleFundingIds::contains).toList()));
+    }
+
+    private List<Integer> findFundingIds(Query query) {
+        return mongoTemplate.find(query, ExportFunding.class).stream()
+            .map(BaseExportEntity::getDatabaseId)
+            .filter(Objects::nonNull)
+            .toList();
     }
 
     private Class<?> getConverterClass(Class<? extends BaseExportEntity> entityClass,
@@ -214,7 +256,7 @@ public class SKGIFExportServiceImpl implements SKGIFExportService {
     }
 
     /**
-     * Resolves the product filters that name a property of the grant rather than its identifier.
+     * Resolves the product filters that name a grant, so that a hidden grant matches no product.
      * The matching grants are looked up first, then the products are filtered by their IDs.
      */
     private void addGrantSideFilters(Query query, SKGIFFilterCriteria criteria) {
@@ -230,7 +272,9 @@ public class SKGIFExportServiceImpl implements SKGIFExportService {
             }
         });
 
-        if (grantFilters.isEmpty()) {
+        var fundingIdentifier = criteria.getFilters().get("funding.local_identifier");
+
+        if (grantFilters.isEmpty() && Objects.isNull(fundingIdentifier)) {
             return;
         }
 
@@ -239,12 +283,12 @@ public class SKGIFExportServiceImpl implements SKGIFExportService {
         GrantFilteringUtil.addQueryFilters(SKGIFFilterCriteria.forFilters(grantFilters),
             grantQuery);
 
-        var fundingIds = mongoTemplate.find(grantQuery, ExportFunding.class).stream()
-            .map(BaseExportEntity::getDatabaseId)
-            .filter(Objects::nonNull)
-            .toList();
+        if (Objects.nonNull(fundingIdentifier)) {
+            grantQuery.addCriteria(Criteria.where("database_id").is(
+                SKGIFLocalIdentifier.parse(fundingIdentifier, SKGIFLocalIdentifier.GRANT)));
+        }
 
-        query.addCriteria(Criteria.where("funding_ids").in(fundingIds));
+        query.addCriteria(Criteria.where("funding_ids").in(findFundingIds(grantQuery)));
     }
 
     private SKGIFMeta getMetaInformation(String requestUrl, Pageable pageable, Long totalCount) {

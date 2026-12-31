@@ -16,6 +16,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.InjectMocks;
@@ -30,6 +31,7 @@ import rs.teslaris.core.indexmodel.DocumentPublicationIndex;
 import rs.teslaris.core.indexrepository.DocumentPublicationIndexRepository;
 import rs.teslaris.core.model.commontypes.ExportableEndpointType;
 import rs.teslaris.core.model.document.Thesis;
+import rs.teslaris.core.service.impl.TableExportHelper;
 import rs.teslaris.core.service.interfaces.document.CitationService;
 import rs.teslaris.core.service.interfaces.document.ThesisService;
 import rs.teslaris.thesislibrary.dto.ThesisSearchRequestDTO;
@@ -191,6 +193,8 @@ public class ThesisLibraryTableExportServiceTest {
 
         when(thesisService.getThesisById(1)).thenReturn(thesis1);
         when(thesisService.getThesisById(2)).thenReturn(thesis2);
+        when(documentPublicationIndexRepository.findDocumentPublicationIndexByDatabaseId(anyInt()))
+            .thenReturn(Optional.of(mockDocument));
 
         // mock conversion
         try (MockedStatic<DocumentPublicationConverter> mockedConverter = mockStatic(
@@ -258,6 +262,44 @@ public class ThesisLibraryTableExportServiceTest {
             // Then
             assertNotNull(result);
             verify(thesisService).getThesisById(1);
+        }
+    }
+
+    @Test
+    void shouldNotExportHiddenThesisToBibliographicFileForAnonymousUser() {
+        // Given
+        request.setExportFileType(ExportFileType.BIB);
+        request.setExportMaxPossibleAmount(false);
+        mockDocument.setIsPubliclyVisible(false);
+        when(documentPublicationIndexRepository.findDocumentPublicationIndexByDatabaseId(1))
+            .thenReturn(Optional.of(mockDocument));
+        when(documentPublicationIndexRepository.findDocumentPublicationIndexByDatabaseId(2))
+            .thenReturn(Optional.empty());
+
+        // When
+        thesisLibraryCSVExportService.exportThesesToBibliographicFile(request);
+
+        // Then
+        verify(thesisService, never()).getThesisById(any());
+    }
+
+    @Test
+    void shouldNotExportHiddenThesisToCSVForAnonymousUser() {
+        // Given
+        request.setExportFileType(ExportFileType.CSV);
+        request.setExportMaxPossibleAmount(false);
+        mockDocument.setIsPubliclyVisible(false);
+        when(documentPublicationIndexRepository.findDocumentPublicationIndexByDatabaseId(anyInt()))
+            .thenReturn(Optional.of(mockDocument));
+
+        // When
+        try (MockedStatic<TableExportHelper> tableExportHelper = mockStatic(
+            TableExportHelper.class)) {
+            thesisLibraryCSVExportService.exportThesesToCSV(request);
+
+            // Then
+            tableExportHelper.verify(
+                () -> TableExportHelper.constructRowData(any(), any(), any(), any()), never());
         }
     }
 }

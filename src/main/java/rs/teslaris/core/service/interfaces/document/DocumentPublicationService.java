@@ -67,6 +67,8 @@ public interface DocumentPublicationService extends JPAService<Document> {
 
     void indexContributionFields(Document document, DocumentPublicationIndex index);
 
+    void indexInstitutionScope(Document document, DocumentPublicationIndex index);
+
     void indexCommonFields(Document document, DocumentPublicationIndex index);
 
     void reindexDocumentVolatileInformation(Integer documentId);

@@ -3,6 +3,7 @@ package rs.teslaris.thesislibrary.service.impl;
 import jakarta.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.InputStreamResource;
@@ -19,6 +20,8 @@ import rs.teslaris.core.model.commontypes.ExportableEndpointType;
 import rs.teslaris.core.service.impl.TableExportHelper;
 import rs.teslaris.core.service.interfaces.document.CitationService;
 import rs.teslaris.core.service.interfaces.document.ThesisService;
+import rs.teslaris.core.util.session.SessionUtil;
+import rs.teslaris.core.util.visibility.ClientVisibility;
 import rs.teslaris.thesislibrary.dto.ThesisTableExportRequestDTO;
 import rs.teslaris.thesislibrary.service.interfaces.ThesisLibraryTableExportService;
 import rs.teslaris.thesislibrary.service.interfaces.ThesisSearchService;
@@ -67,18 +70,18 @@ public class ThesisLibraryTableExportServiceImpl implements ThesisLibraryTableEx
                     rowsData.add(rowData);
                 });
         } else {
-            request.getExportEntityIds().forEach(
-                entityId -> documentPublicationIndexRepository.findDocumentPublicationIndexByDatabaseId(
-                        entityId)
-                    .ifPresent(entity -> {
-                        var rowData =
-                            TableExportHelper.constructRowData(entity, request.getColumns(),
-                                configurationFile,
-                                request.getExportLanguage());
-                        TableExportHelper.addCitationData(rowData, entity, request,
-                            citationService);
-                        rowsData.add(rowData);
-                    }));
+            request.getExportEntityIds().stream()
+                .map(documentPublicationIndexRepository::findDocumentPublicationIndexByDatabaseId)
+                .flatMap(Optional::stream)
+                .filter(ClientVisibility::isVisibleInLibrary)
+                .forEach(entity -> {
+                    var rowData =
+                        TableExportHelper.constructRowData(entity, request.getColumns(),
+                            configurationFile,
+                            request.getExportLanguage());
+                    TableExportHelper.addCitationData(rowData, entity, request, citationService);
+                    rowsData.add(rowData);
+                });
         }
 
         return TableExportHelper.createExportFile(rowsData, request.getExportFileType());
@@ -102,12 +105,21 @@ public class ThesisLibraryTableExportServiceImpl implements ThesisLibraryTableEx
                             thesisService.getThesisById(entity.getDatabaseId())));
                 });
         } else {
-            request.getExportEntityIds().forEach(entityId -> exportedEntities.add(
-                DocumentPublicationConverter.getBibliographicExportEntity(request,
-                    thesisService.getThesisById(entityId))));
+            request.getExportEntityIds().stream()
+                .filter(this::isExportable)
+                .forEach(entityId -> exportedEntities.add(
+                    DocumentPublicationConverter.getBibliographicExportEntity(request,
+                        thesisService.getThesisById(entityId))));
         }
 
         return TableExportHelper.createExportFile(exportedEntities, request.getExportFileType());
+    }
+
+    private boolean isExportable(Integer thesisId) {
+        return SessionUtil.isUserLoggedIn() || documentPublicationIndexRepository
+            .findDocumentPublicationIndexByDatabaseId(thesisId)
+            .filter(ClientVisibility::isVisibleInLibrary)
+            .isPresent();
     }
 
     private Page<DocumentPublicationIndex> returnBulkDataFromDefinedEndpoint(

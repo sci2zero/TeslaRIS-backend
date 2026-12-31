@@ -11,6 +11,7 @@ import rs.teslaris.core.applicationevent.DocumentValidationStatusChangedEvent;
 import rs.teslaris.core.applicationevent.PersonEmploymentOUHierarchyStructureChangedEvent;
 import rs.teslaris.core.indexrepository.DocumentPublicationIndexRepository;
 import rs.teslaris.core.service.interfaces.document.DocumentPublicationService;
+import rs.teslaris.core.util.visibility.ClientVisibility;
 
 @Component
 @RequiredArgsConstructor
@@ -54,7 +55,8 @@ public class DocumentEventListener {
             event.documentId()).ifPresent(index -> {
             index.setIsApproved(event.metadataValid());
             index.setAreFilesValid(event.filesValid());
-            index.setIsPubliclyVisible(event.publiclyVisible());
+            ClientVisibility.applyToDocument(index, event.publiclyVisible(),
+                Boolean.TRUE.equals(index.getIsOnPublicReview()));
             documentPublicationIndexRepository.save(index);
         });
     }

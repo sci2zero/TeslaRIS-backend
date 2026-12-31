@@ -82,9 +82,11 @@ public class VenueFilteringUtil {
                     criteriaList.add(
                         new Criteria().orOperator(
                             Criteria.where("editors").elemMatch(
-                                Criteria.where("person.database_id").is(personId)),
+                                Criteria.where("person.database_id").is(personId)
+                                    .and("person.deleted").ne(true)),
                             Criteria.where("board_members").elemMatch(
-                                Criteria.where("person.database_id").is(personId))
+                                Criteria.where("person.database_id").is(personId)
+                                    .and("person.deleted").ne(true))
                         ));
                     break;
                 }

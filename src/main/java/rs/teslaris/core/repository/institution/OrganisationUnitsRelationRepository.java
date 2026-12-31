@@ -109,6 +109,36 @@ public interface OrganisationUnitsRelationRepository
         """, nativeQuery = true)
     Integer getOneLevelBelowTopOU(Integer sourceId, Integer topLevelId);
 
+    @Query(value = """
+        WITH RECURSIVE hierarchy AS (
+            SELECT ou.id
+            FROM organisation_units ou
+            WHERE ou.is_client_institution_cris = true AND ou.deleted = false
+            UNION
+            SELECT our.source_organisation_unit_id
+            FROM organisation_units_relations our
+            INNER JOIN hierarchy h ON our.target_organisation_unit_id = h.id
+            WHERE our.approve_status = 1 AND our.relation_type = 0 AND our.deleted = false
+        )
+        SELECT id FROM hierarchy
+        """, nativeQuery = true)
+    List<Integer> getCrisClientsWithSubOUs();
+
+    @Query(value = """
+        WITH RECURSIVE hierarchy AS (
+            SELECT ou.id
+            FROM organisation_units ou
+            WHERE ou.is_client_institution_dl = true AND ou.deleted = false
+            UNION
+            SELECT our.source_organisation_unit_id
+            FROM organisation_units_relations our
+            INNER JOIN hierarchy h ON our.target_organisation_unit_id = h.id
+            WHERE our.approve_status = 1 AND our.relation_type = 0 AND our.deleted = false
+        )
+        SELECT id FROM hierarchy
+        """, nativeQuery = true)
+    List<Integer> getDigitalLibraryClientsWithSubOUs();
+
 
     List<OrganisationUnitsRelation> findBySourceOrganisationUnitIdAndRelationType(
         Integer sourceOrganisationId, OrganisationUnitRelationType relationType);

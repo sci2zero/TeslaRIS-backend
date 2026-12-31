@@ -50,7 +50,7 @@ import rs.teslaris.core.util.search.CollectionOperations;
 import rs.teslaris.core.util.search.ExpressionTransformer;
 import rs.teslaris.core.util.search.SearchFieldsLoader;
 import rs.teslaris.core.util.session.SessionUtil;
-import rs.teslaris.core.util.visibility.PublicVisibility;
+import rs.teslaris.core.util.visibility.ClientVisibility;
 
 @Service
 @Traceable
@@ -128,7 +128,7 @@ public class PerformanceRelatedOutputServiceImpl extends DocumentPublicationServ
         }
 
         if (!SessionUtil.isUserLoggedIn() &&
-            !PublicVisibility.isPubliclyVisible(performanceRelatedOutput)) {
+            !ClientVisibility.isReadable(performanceRelatedOutput)) {
             throw new NotFoundException("Document with given id does not exist.");
         }
 
@@ -271,7 +271,7 @@ public class PerformanceRelatedOutputServiceImpl extends DocumentPublicationServ
         var performanceRelatedOutput =
             performanceRelatedOutputRepository.findPerformanceRelatedOutputByOldIdsContains(oldId);
         if (performanceRelatedOutput.isEmpty() || (!SessionUtil.isUserLoggedIn() &&
-            !PublicVisibility.isPubliclyVisible(performanceRelatedOutput.get()))) {
+            !ClientVisibility.isReadable(performanceRelatedOutput.get()))) {
             throw new NotFoundException("Document with given id does not exist.");
         }
 

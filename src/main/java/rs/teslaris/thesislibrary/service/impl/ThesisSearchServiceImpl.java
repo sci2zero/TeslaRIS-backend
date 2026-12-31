@@ -175,7 +175,7 @@ public class ThesisSearchServiceImpl implements ThesisSearchService {
             }
 
             if (!SessionUtil.isUserLoggedIn()) {
-                b.must(PublicVisibilityQueries.publiclyVisible());
+                b.must(PublicVisibilityQueries.publiclyVisibleInLibrary());
             }
 
             if (!SessionUtil.isUserLoggedInAndAdmin() &&

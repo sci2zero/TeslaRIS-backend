@@ -14,6 +14,7 @@ import rs.teslaris.core.util.persistence.IdentifierUtil;
 import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.exporter.model.common.ExportDocument;
 import rs.teslaris.exporter.model.common.ExportMultilingualContent;
+import rs.teslaris.exporter.model.common.ExportPerson;
 import rs.teslaris.exporter.util.skgif.SKGIFLocalIdentifier;
 
 public class BaseConverter {
@@ -36,6 +37,13 @@ public class BaseConverter {
         return new SKGIFAgentRef(
             IdentifierUtil.identifierPrefix + SKGIFAgentRef.GENERATED_PREFIX + entityType + "-" +
                 toSlug(displayName), entityType, displayName.trim());
+    }
+
+    protected static Object personReference(ExportPerson person, String displayName) {
+        var linkable = Objects.nonNull(person) && !Boolean.TRUE.equals(person.getDeleted());
+
+        return agentReference(linkable ? person.getDatabaseId() : null, displayName,
+            SKGIFLocalIdentifier.PERSON);
     }
 
     private static String toSlug(String value) {

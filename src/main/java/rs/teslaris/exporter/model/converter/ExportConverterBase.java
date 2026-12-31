@@ -37,6 +37,7 @@ import rs.teslaris.core.model.oaipmh.publication.PublicationType;
 import rs.teslaris.core.service.interfaces.institution.OrganisationUnitService;
 import rs.teslaris.core.util.exceptionhandling.exception.NotFoundException;
 import rs.teslaris.core.util.search.StringUtil;
+import rs.teslaris.core.util.visibility.ClientVisibility;
 import rs.teslaris.exporter.model.common.BaseExportEntity;
 import rs.teslaris.exporter.model.common.ExportDocument;
 import rs.teslaris.exporter.model.common.ExportPublicationType;
@@ -130,15 +131,17 @@ public class ExportConverterBase {
     }
 
     /**
-     * A record that is deleted or is not a publication candidate is exported without metadata, so
-     * every target removes it. A null candidacy means the quality assessment did not run yet.
+     * A record that is deleted, is not a publication candidate or lacks a required client
+     * institution is exported without metadata, so every target removes it. A null candidacy means
+     * the quality assessment did not run yet.
      * Also set on a person that another snapshot embeds, so a target links a contributor only
      * when the person is published.
      */
     public static boolean isTombstone(BaseEntity baseEntity) {
         return baseEntity.getDeleted() ||
             (baseEntity instanceof PublicationCandidacyHolder holder &&
-                Boolean.FALSE.equals(holder.getPublicationCandidate()));
+                Boolean.FALSE.equals(holder.getPublicationCandidate())) ||
+            ClientVisibility.lacksRequiredClient(baseEntity);
     }
 
     protected static void setDocumentDate(String documentDate, Consumer<Date> setter) {

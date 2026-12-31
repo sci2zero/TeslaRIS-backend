@@ -75,11 +75,11 @@ public class ResearchProductFilteringUtil {
                     criteriaList.add(
                         new Criteria().orOperator(
                             Criteria.where("authors").elemMatch(
-                                Criteria.where("person.database_id").is(personId)),
+                                visiblePerson("database_id", personId)),
                             Criteria.where("editors").elemMatch(
-                                Criteria.where("person.database_id").is(personId)),
-                            Criteria.where("advisor").elemMatch(
-                                Criteria.where("person.database_id").is(personId))
+                                visiblePerson("database_id", personId)),
+                            Criteria.where("advisors").elemMatch(
+                                visiblePerson("database_id", personId))
                         ));
                     break;
                 }
@@ -93,7 +93,7 @@ public class ResearchProductFilteringUtil {
                                 Criteria.where("declared_contributions").in(affiliationId)),
                             Criteria.where("editors").elemMatch(
                                 Criteria.where("declared_contributions").in(affiliationId)),
-                            Criteria.where("advisor").elemMatch(
+                            Criteria.where("advisors").elemMatch(
                                 Criteria.where("declared_contributions").in(affiliationId))
                         ));
                     break;
@@ -150,23 +150,23 @@ public class ResearchProductFilteringUtil {
                     criteriaList.add(
                         new Criteria().orOperator(
                             Criteria.where("authors")
-                                .elemMatch(Criteria.where("person.orcid").is(value)),
+                                .elemMatch(visiblePerson("orcid", value)),
                             Criteria.where("editors")
-                                .elemMatch(Criteria.where("person.orcid").is(value)),
-                            Criteria.where("advisor")
-                                .elemMatch(Criteria.where("person.orcid").is(value)),
+                                .elemMatch(visiblePerson("orcid", value)),
+                            Criteria.where("advisors")
+                                .elemMatch(visiblePerson("orcid", value)),
                             Criteria.where("authors")
-                                .elemMatch(Criteria.where("person.scopus_id").is(value)),
+                                .elemMatch(visiblePerson("scopus_id", value)),
                             Criteria.where("editors")
-                                .elemMatch(Criteria.where("person.scopus_id").is(value)),
-                            Criteria.where("advisor")
-                                .elemMatch(Criteria.where("person.scopus_id").is(value)),
+                                .elemMatch(visiblePerson("scopus_id", value)),
+                            Criteria.where("advisors")
+                                .elemMatch(visiblePerson("scopus_id", value)),
                             Criteria.where("authors")
-                                .elemMatch(Criteria.where("person.open_alex").is(value)),
+                                .elemMatch(visiblePerson("open_alex", value)),
                             Criteria.where("editors")
-                                .elemMatch(Criteria.where("person.open_alex").is(value)),
-                            Criteria.where("advisor")
-                                .elemMatch(Criteria.where("person.open_alex").is(value))
+                                .elemMatch(visiblePerson("open_alex", value)),
+                            Criteria.where("advisors")
+                                .elemMatch(visiblePerson("open_alex", value))
                         ));
                     break;
                 case "funding.local_identifier":
@@ -185,6 +185,10 @@ public class ResearchProductFilteringUtil {
                 new Criteria().andOperator(criteriaList.toArray(new Criteria[0]))
             );
         }
+    }
+
+    private static Criteria visiblePerson(String field, Object value) {
+        return Criteria.where("person." + field).is(value).and("person.deleted").ne(true);
     }
 
     private static String getIdentifierFieldName(String skgifFieldName) {

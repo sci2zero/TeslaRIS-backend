@@ -42,6 +42,7 @@ import rs.teslaris.core.service.interfaces.person.PersonService;
 import rs.teslaris.core.util.functional.Triple;
 import rs.teslaris.core.util.search.SearchRequestType;
 import rs.teslaris.core.util.session.SessionUtil;
+import rs.teslaris.core.util.visibility.ClientVisibility;
 import rs.teslaris.core.util.visibility.PublicVisibility;
 
 @Service
@@ -177,7 +178,7 @@ public class TableExportServiceImpl implements TableExportService {
             request.getExportEntityIds().stream()
                 .map(documentPublicationService::findOne)
                 .filter(document -> SessionUtil.isUserLoggedIn() ||
-                    PublicVisibility.isPubliclyVisible(document))
+                    ClientVisibility.isPubliclyVisible(document))
                 .forEach(document -> exportedEntities.add(
                     DocumentPublicationConverter.getBibliographicExportEntity(request, document)));
         }

@@ -310,6 +310,25 @@ public class VivoProjectAndFundingMapperTest {
     }
 
     @Test
+    public void shouldNotLinkGrantToHiddenProject() {
+        // Given
+        var hiddenProject = new ExportProject();
+        hiddenProject.setDatabaseId(4);
+        hiddenProject.setDeleted(true);
+        var funding = funding();
+        funding.setProject(hiddenProject);
+
+        // When
+        var mapping = fundingMapper.map(funding, target());
+
+        // Then
+        assertTrue(has(mapping.model(), FUNDING, RDF.type.getURI(), VIVO + "Grant"));
+        assertFalse(has(mapping.model(), FUNDING, VIVO + "fundingVehicleFor", PROJECT));
+        assertFalse(mapping.references().contains(
+            new EntityReference(PushEntityType.PROJECTS, 4)));
+    }
+
+    @Test
     public void shouldAddPrincipalInvestigatorsAndAdministratorToGrant() {
         // When
         var model = fundingMapper.toRdf(funding(), target());

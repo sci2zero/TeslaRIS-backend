@@ -120,7 +120,8 @@ public class GrantFilteringUtil {
                 case "contributions.by":
                     criteriaList.add(Criteria.where("project.persons")
                         .elemMatch(Criteria.where("person.database_id")
-                            .is(parseLocalIdentifier(value, SKGIFLocalIdentifier.PERSON))));
+                            .is(parseLocalIdentifier(value, SKGIFLocalIdentifier.PERSON))
+                            .and("person.deleted").ne(true)));
                     break;
                 case "beneficiaries":
                     criteriaList.add(Criteria.where("project.organisations")

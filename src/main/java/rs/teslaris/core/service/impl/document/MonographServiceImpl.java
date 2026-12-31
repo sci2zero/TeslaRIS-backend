@@ -67,7 +67,7 @@ import rs.teslaris.core.util.search.ExpressionTransformer;
 import rs.teslaris.core.util.search.SearchFieldsLoader;
 import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.core.util.session.SessionUtil;
-import rs.teslaris.core.util.visibility.PublicVisibility;
+import rs.teslaris.core.util.visibility.ClientVisibility;
 
 @Service
 @Traceable
@@ -157,7 +157,7 @@ public class MonographServiceImpl extends DocumentPublicationServiceImpl impleme
     public MonographDTO readMonographByOldId(Integer oldId) {
         var monograph = monographRepository.findMonographByOldIdsContains(oldId);
         if (monograph.isEmpty() || (!SessionUtil.isUserLoggedIn() &&
-            !PublicVisibility.isPubliclyVisible(monograph.get()))) {
+            !ClientVisibility.isReadable(monograph.get()))) {
             throw new NotFoundException("Document with given id does not exist.");
         }
 
@@ -193,7 +193,7 @@ public class MonographServiceImpl extends DocumentPublicationServiceImpl impleme
         }
 
         if (!SessionUtil.isUserLoggedIn() &&
-            !PublicVisibility.isPubliclyVisible(monograph)) {
+            !ClientVisibility.isReadable(monograph)) {
             throw new NotFoundException("Monograph with ID " + monographId + " does not exist.");
         }
 

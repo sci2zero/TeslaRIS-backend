@@ -119,7 +119,7 @@ import rs.teslaris.core.util.search.ExpressionTransformer;
 import rs.teslaris.core.util.search.SearchFieldsLoader;
 import rs.teslaris.core.util.search.StringUtil;
 import rs.teslaris.core.util.session.SessionUtil;
-import rs.teslaris.core.util.visibility.PublicVisibility;
+import rs.teslaris.core.util.visibility.ClientVisibility;
 import rs.teslaris.core.util.xmlutil.XMLUtil;
 
 @Service
@@ -252,7 +252,7 @@ public class ThesisServiceImpl extends DocumentPublicationServiceImpl implements
         }
 
         if (!SessionUtil.isUserLoggedIn() &&
-            !PublicVisibility.isPubliclyVisible(thesis)) {
+            !ClientVisibility.isReadable(thesis)) {
             throw new NotFoundException("Document with given id does not exist.");
         }
 
@@ -272,7 +272,7 @@ public class ThesisServiceImpl extends DocumentPublicationServiceImpl implements
     public ThesisResponseDTO readThesisByOldId(Integer oldId) {
         var thesis = thesisRepository.findThesisByOldIdsContains(oldId);
         if (thesis.isEmpty() || (!SessionUtil.isUserLoggedIn() &&
-            !PublicVisibility.isPubliclyVisible(thesis.get()))) {
+            !ClientVisibility.isReadable(thesis.get()))) {
             throw new NotFoundException("Document with given id does not exist.");
         }
 
@@ -1197,7 +1197,7 @@ public class ThesisServiceImpl extends DocumentPublicationServiceImpl implements
                 index.setIsOnPublicReviewShortened(false);
                 index.setIsPublicReviewCompleted(true);
                 index.getPublicReviewEndDates().add(publicReviewEndDate);
-                index.setIsPubliclyVisible(PublicVisibility.isPubliclyVisible(thesis));
+                ClientVisibility.applyToDocument(index, thesis);
                 documentPublicationIndexRepository.save(index);
             });
         publishVisibilityChange(thesis);
@@ -1206,7 +1206,7 @@ public class ThesisServiceImpl extends DocumentPublicationServiceImpl implements
     private void publishVisibilityChange(Thesis thesis) {
         applicationEventPublisher.publishEvent(new PublicVisibilityChangedEvent(
             DocumentPublicationType.THESIS.name(), thesis.getId(),
-            PublicVisibility.isPubliclyVisible(thesis)));
+            ClientVisibility.isPubliclyVisible(thesis)));
     }
 
     private String getAuthorName(Thesis thesis) {

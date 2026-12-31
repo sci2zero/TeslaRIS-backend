@@ -193,7 +193,8 @@ public class VivoFundingMapper implements RdfMapper<ExportFunding> {
     private void addProject(Model model, Resource grant, PushTarget target,
                             ExportFunding snapshot, List<EntityReference> references) {
         var project = snapshot.getProject();
-        if (Objects.isNull(project) || Objects.isNull(project.getDatabaseId())) {
+        if (Objects.isNull(project) || Objects.isNull(project.getDatabaseId()) ||
+            Boolean.TRUE.equals(project.getDeleted())) {
             return;
         }
 

@@ -57,6 +57,7 @@ import rs.teslaris.core.util.session.SessionUtil;
 import rs.teslaris.core.util.signposting.FairSignpostingL1Utility;
 import rs.teslaris.core.util.signposting.FairSignpostingL2Utility;
 import rs.teslaris.core.util.signposting.LinksetFormat;
+import rs.teslaris.core.util.visibility.ClientVisibility;
 import software.amazon.awssdk.core.ResponseInputStream;
 import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 
@@ -109,7 +110,7 @@ public class FileController {
                 documentIndex.getType().equals(DocumentPublicationType.THESIS.name());
 
             if (Objects.nonNull(documentIndex) && !authenticatedUser &&
-                !Boolean.TRUE.equals(documentIndex.getIsPubliclyVisible())) {
+                !ClientVisibility.isReadable(documentIndex)) {
                 return ErrorResponseUtil.buildUnavailableStreamingResponse(request,
                     "loginToViewDocumentMessage");
             }

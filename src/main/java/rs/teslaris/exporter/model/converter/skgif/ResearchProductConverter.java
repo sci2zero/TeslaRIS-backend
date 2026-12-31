@@ -80,9 +80,7 @@ public class ResearchProductConverter extends BaseConverter {
         contributions.forEach(author -> {
             var contribution = new SKGIFContribution();
 
-            contribution.setBy(agentReference(
-                Objects.nonNull(author.getPerson()) ? author.getPerson().getDatabaseId() : null,
-                author.getDisplayName(), "person"));
+            contribution.setBy(personReference(author.getPerson(), author.getDisplayName()));
             contribution.setRole(role);
             contribution.setContributionTypes(contributionTypes);
             contribution.setRank(author.getOrderNumber());

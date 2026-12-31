@@ -21,6 +21,8 @@ import rs.teslaris.core.model.commontypes.AccessLevel;
 import rs.teslaris.core.model.commontypes.BaseEntity;
 import rs.teslaris.core.model.commontypes.FlexibleDate;
 import rs.teslaris.core.model.commontypes.ResearchArea;
+import rs.teslaris.core.util.visibility.ClientVisibility;
+import rs.teslaris.core.util.visibility.PublicVisibility;
 import rs.teslaris.project.model.funding.Funding;
 import rs.teslaris.project.model.identifier.FundingIdentifier;
 import rs.teslaris.project.model.identifier.ProjectIdentifier;
@@ -193,6 +195,19 @@ public class ProjectExportSourceImpl implements ProjectExportSource {
                 .build();
         }
 
+        var institutionIds =
+            new LinkedHashSet<>(projectScopeCalculator.organisationUnitIds(project));
+
+        if (!PublicVisibility.isPubliclyVisible(project.getPublicationCandidate()) ||
+            !ClientVisibility.passesCrisCheck(institutionIds)) {
+            return ProjectRecord.builder()
+                .id(project.getId())
+                .lastModification(project.getLastModification())
+                .deleted(true)
+                .institutionIds(institutionIds)
+                .build();
+        }
+
         return ProjectRecord.builder()
             .id(project.getId())
             .lastModification(project.getLastModification())
@@ -227,14 +242,14 @@ public class ProjectExportSourceImpl implements ProjectExportSource {
                 .map(ProjectExportSourceImpl::toRecord).toList())
             .documents(pageData.documentLinks().getOrDefault(project.getId(), List.of()))
             .fundingCount(pageData.fundingCounts().getOrDefault(project.getId(), 0))
-            .institutionIds(
-                new LinkedHashSet<>(projectScopeCalculator.organisationUnitIds(project)))
+            .institutionIds(institutionIds)
             .researchAreaIds(researchAreaIds(project.getResearchAreas()))
             .build();
     }
 
     private FundingRecord toRecord(Funding funding, ProjectPageData pageData) {
-        if (funding.getDeleted()) {
+        if (funding.getDeleted() ||
+            !PublicVisibility.isPubliclyVisible(funding.getPublicationCandidate())) {
             return FundingRecord.builder()
                 .id(funding.getId())
                 .lastModification(funding.getLastModification())
@@ -295,6 +310,14 @@ public class ProjectExportSourceImpl implements ProjectExportSource {
         if (Objects.nonNull(funding.getFunder())) {
             projectScopeCalculator.addWithSuperHierarchy(institutionIds,
                 funding.getFunder().getId());
+        }
+
+        if (!ClientVisibility.passesCrisCheck(institutionIds)) {
+            return FundingRecord.builder()
+                .id(funding.getId())
+                .lastModification(funding.getLastModification())
+                .deleted(true)
+                .build();
         }
 
         return builder.institutionIds(institutionIds)

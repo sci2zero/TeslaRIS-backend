@@ -25,6 +25,7 @@ import rs.teslaris.core.model.funding.FundingType;
 import rs.teslaris.core.model.identifier.Identifier;
 import rs.teslaris.core.util.persistence.IdentifierUtil;
 import rs.teslaris.core.util.signposting.LinksetFormat;
+import rs.teslaris.project.indexrepository.funding.FundingIndexRepository;
 import rs.teslaris.project.model.funding.Funding;
 import rs.teslaris.project.model.identifier.ProjectIdentifier;
 import rs.teslaris.project.repository.funding.FundingRepository;
@@ -46,7 +47,7 @@ public class ProjectSignpostingBuilderTest {
 
     private final ProjectSignpostingBuilder builder =
         new ProjectSignpostingBuilder(projectIdentifierRepository, fundingIdentifierRepository,
-            fundingRepository);
+            fundingRepository, mock(FundingIndexRepository.class));
 
     private String originalPrefix;
 

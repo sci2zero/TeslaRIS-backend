@@ -52,7 +52,7 @@ import rs.teslaris.core.util.restoration.RestorationSupport;
 import rs.teslaris.core.util.search.ExpressionTransformer;
 import rs.teslaris.core.util.search.SearchFieldsLoader;
 import rs.teslaris.core.util.session.SessionUtil;
-import rs.teslaris.core.util.visibility.PublicVisibility;
+import rs.teslaris.core.util.visibility.ClientVisibility;
 
 @Service
 @Traceable
@@ -126,7 +126,7 @@ public class IntellectualPropertyServiceImpl extends DocumentPublicationServiceI
         }
 
         if (!SessionUtil.isUserLoggedIn() &&
-            !PublicVisibility.isPubliclyVisible(intellectualProperty)) {
+            !ClientVisibility.isReadable(intellectualProperty)) {
             throw new NotFoundException("Document with given id does not exist.");
         }
 
@@ -139,7 +139,7 @@ public class IntellectualPropertyServiceImpl extends DocumentPublicationServiceI
         var intellectualProperty =
             intellectualPropertyRepository.findIntellectualPropertyByOldIdsContains(oldId);
         if (intellectualProperty.isEmpty() || (!SessionUtil.isUserLoggedIn() &&
-            !PublicVisibility.isPubliclyVisible(intellectualProperty.get()))) {
+            !ClientVisibility.isReadable(intellectualProperty.get()))) {
             throw new NotFoundException("Document with given id does not exist.");
         }
 

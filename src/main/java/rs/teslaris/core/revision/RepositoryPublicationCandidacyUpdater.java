@@ -3,6 +3,7 @@ package rs.teslaris.core.revision;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import lombok.extern.slf4j.Slf4j;
@@ -24,6 +25,8 @@ public class RepositoryPublicationCandidacyUpdater<E extends PublicationCandidac
 
     private final Predicate<E> publicVisibility;
 
+    private final BiConsumer<E, I> indexVisibilityWriter;
+
     private final Function<Integer, Optional<I>> indexLookup;
 
     private final CrudRepository<I, String> indexRepository;
@@ -39,9 +42,23 @@ public class RepositoryPublicationCandidacyUpdater<E extends PublicationCandidac
         Function<Integer, Optional<I>> indexLookup,
         CrudRepository<I, String> indexRepository,
         ApplicationEventPublisher applicationEventPublisher) {
+        this(entityTypes, entityRepository, publicVisibility,
+            (record, index) -> index.setIsPubliclyVisible(publicVisibility.test(record)),
+            indexLookup, indexRepository, applicationEventPublisher);
+    }
+
+    public RepositoryPublicationCandidacyUpdater(
+        Set<String> entityTypes,
+        CrudRepository<E, Integer> entityRepository,
+        Predicate<E> publicVisibility,
+        BiConsumer<E, I> indexVisibilityWriter,
+        Function<Integer, Optional<I>> indexLookup,
+        CrudRepository<I, String> indexRepository,
+        ApplicationEventPublisher applicationEventPublisher) {
         this.entityTypes = Set.copyOf(entityTypes);
         this.entityRepository = entityRepository;
         this.publicVisibility = publicVisibility;
+        this.indexVisibilityWriter = indexVisibilityWriter;
         this.indexLookup = indexLookup;
         this.indexRepository = indexRepository;
         this.applicationEventPublisher = applicationEventPublisher;
@@ -72,11 +89,14 @@ public class RepositoryPublicationCandidacyUpdater<E extends PublicationCandidac
         record.setPublicationCandidate(publicationCandidate);
         entityRepository.save(record);
 
-        var visible = publicVisibility.test(record);
-        indexLookup.apply(entityId).ifPresent(index -> {
-            index.setIsPubliclyVisible(visible);
-            indexRepository.save(index);
+        var index = indexLookup.apply(entityId);
+        index.ifPresent(existingIndex -> {
+            indexVisibilityWriter.accept(record, existingIndex);
+            indexRepository.save(existingIndex);
         });
+
+        var visible = index.map(PubliclyVisibleIndex::getIsPubliclyVisible)
+            .orElseGet(() -> publicVisibility.test(record));
 
         applicationEventPublisher.publishEvent(
             new PublicVisibilityChangedEvent(entityType, entityId, visible));

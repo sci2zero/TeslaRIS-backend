@@ -2,6 +2,7 @@ package rs.teslaris.core.service.interfaces.institution;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -122,6 +123,8 @@ public interface OrganisationUnitService extends JPAService<OrganisationUnit> {
     CompletableFuture<Void> reindexOrganisationUnits(ReindexResumeState resumeState);
 
     List<Integer> getSuperOUsHierarchyRecursive(Integer sourceOUId);
+
+    Set<Integer> getClientOrganisationUnitIds(boolean digitalLibrary);
 
     boolean isIdentifierInUse(String identifier, Integer organisationUnitId);
 

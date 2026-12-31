@@ -57,9 +57,7 @@ public class VenueConverter extends BaseConverter {
 
         document.getEditors().forEach(editor -> {
             var contribution = new SKGIFContribution();
-            contribution.setBy(agentReference(
-                Objects.nonNull(editor.getPerson()) ? editor.getPerson().getDatabaseId() : null,
-                editor.getDisplayName(), "person"));
+            contribution.setBy(personReference(editor.getPerson(), editor.getDisplayName()));
             contribution.setRole("editor");
 
             venue.getContributions().add(contribution);
@@ -67,9 +65,8 @@ public class VenueConverter extends BaseConverter {
 
         document.getBoardMembers().forEach(boardMember -> {
             var contribution = new SKGIFContribution();
-            contribution.setBy(agentReference(Objects.nonNull(boardMember.getPerson()) ?
-                    boardMember.getPerson().getDatabaseId() : null,
-                boardMember.getDisplayName(), "person"));
+            contribution.setBy(
+                personReference(boardMember.getPerson(), boardMember.getDisplayName()));
 
             venue.getContributions().add(contribution);
         });

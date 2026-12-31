@@ -62,6 +62,7 @@ import rs.teslaris.core.util.reindex.ReindexResumeState;
 import rs.teslaris.core.util.restoration.RestorationSupport;
 import rs.teslaris.core.util.sdg.SdgGoalScoreUtil;
 import rs.teslaris.core.util.search.StringUtil;
+import rs.teslaris.core.util.visibility.ClientVisibility;
 import rs.teslaris.core.util.visibility.PublicVisibility;
 import rs.teslaris.core.util.visibility.PublicVisibilityQueries;
 import rs.teslaris.core.util.visibility.VisibilityFilter;
@@ -283,7 +284,8 @@ public class ProjectServiceImpl extends JPAServiceImpl<Project> implements Proje
     public ProjectDTO readProject(Integer projectId) {
         var project = findOne(projectId);
 
-        if (PublicVisibility.isHiddenFromCurrentUser(project.getPublicationCandidate())) {
+        if (ClientVisibility.isHiddenFromCurrentUser(project.getPublicationCandidate(),
+            () -> projectIndexRepository.findProjectIndexByDatabaseId(projectId))) {
             throw new NotFoundException("Project with given ID does not exist.");
         }
 
@@ -756,12 +758,13 @@ public class ProjectServiceImpl extends JPAServiceImpl<Project> implements Proje
         index.setDateTo(FlexibleDate.toLocalDateEnd(project.getDateTo()));
         index.setDateToDisplay(FlexibleDate.toISOString(project.getDateTo()));
         index.setDatabaseId(project.getId());
-        index.setIsPubliclyVisible(
-            PublicVisibility.isPubliclyVisible(project.getPublicationCandidate()));
         index.setStatus(project.getStatus());
         index.setHasContributions(project.hasContributions());
 
         indexContributorIds(project, index);
+        index.setIsPubliclyVisible(
+            PublicVisibility.isPubliclyVisible(project.getPublicationCandidate()) &&
+                ClientVisibility.passesCrisCheck(index.getOrganisationUnitIds()));
         indexCoordinatorFields(project, index);
         index.setActivitiesCount(countActivities(project));
 
